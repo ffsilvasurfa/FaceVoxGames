@@ -19,9 +19,9 @@ export function intro(app, { game }) {
   const daysPractised = new Set(app.store.sessions().map((s) => new Date(s.date).toLocaleDateString('en-CA'))).size;
   const src = daysPractised >= SHORT_AFTER_DAYS ? v.short : v.src;
   const el = h(`
-    <section class="screen center">
-      <h2 class="game-title">${v.title}</h2>
+    <section class="screen intro">
       <div class="video-wrap">
+        <h2 class="video-title">${v.title}</h2>
         <video id="intro" src="${src}" playsinline preload="auto"></video>
         <img class="poster" id="poster" src="${v.poster}" alt="">
         <div class="spinner" id="spin" hidden></div>

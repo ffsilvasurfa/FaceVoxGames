@@ -337,3 +337,13 @@ body.has-skip .screen { padding-top: 4.6rem; }
 .tile.needs-warmup { filter: none; opacity: 1; background: #c5cfd8; }
 .tile.needs-warmup .tile-icon, .tile.needs-warmup .tile-title { filter: grayscale(1); opacity: .5; }
 .lock.warm { font-size: 2rem; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+/* Intro: big video filling the screen, title over its top, play in the middle */
+.screen.intro { align-items: center; justify-content: flex-start; gap: .8rem; padding-top: .8rem; }
+body.has-skip .screen.intro { padding-top: .8rem; }
+.intro .video-wrap { height: calc(100dvh - 15.5rem); max-height: 44rem; }
+.video-title { position: absolute; z-index: 2; top: 0; left: 0; right: 0; margin: 0; padding: 1rem .8rem 2.4rem; text-align: center;
+  color: #fff; font-size: 1.9rem; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,.5);
+  background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); }
+.intro .go-btn.small { margin: 0 auto; }
+.video-title { padding-left: 3.8rem; padding-right: 3.8rem; }
+.intro .play-overlay { inset: auto 0 14% 0; }
