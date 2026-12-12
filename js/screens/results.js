@@ -30,7 +30,8 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   }
 
   let tiles;
-  if (game === 'golf') tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
+  if (game === 'plane') tiles = [['⭕', `${s.hoops}/${s.total}`, 'Hoops']];
+  else if (game === 'golf') tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
   else tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled']];
   const el = h(`
     <section class="screen center results">

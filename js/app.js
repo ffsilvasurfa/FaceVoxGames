@@ -19,8 +19,9 @@ import { sudoku } from './screens/sudoku.js';
 import { sudokuTrain } from './screens/sudoku-train.js';
 import { golf } from './screens/golf.js';
 import { golfDemo } from './screens/golf-demo.js';
+import { plane } from './screens/plane.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -104,6 +105,7 @@ const app = {
     // Quick practice before every Sudoku and a quick demo before every Golf (each has a skip button).
     else if (id === 'sudoku') app.go('sudokuTrain', { cal });
     else if (id === 'golf') app.go('golfDemo', { cal });
+    else if (id === 'plane') app.go('plane', { cal, demo: true });
     else app.go(id, { cal });
   },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
@@ -117,7 +119,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');

@@ -16,14 +16,18 @@ export function createCharacter(kind = 'mascot', { label = '' } = {}) {
   <svg viewBox="0 0 200 200" role="img" aria-label="${label || (kind === 'mascot' ? 'FaceVox teddy' : 'You')}">
     <defs>
       <radialGradient id="${id}g" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}s" cx="38%" cy="30%" r="80%"><stop offset=".55" stop-color="#001a40" stop-opacity="0"/><stop offset="1" stop-color="#001a40" stop-opacity=".28"/></radialGradient>
+      <radialGradient id="${id}m" cx="45%" cy="25%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#001a40" stop-opacity=".12"/></radialGradient>
       <clipPath id="${id}eL"><ellipse cx="70" cy="96" rx="17" ry="20"/></clipPath>
       <clipPath id="${id}eR"><ellipse cx="130" cy="96" rx="17" ry="20"/></clipPath>
     </defs>
     <ellipse cx="100" cy="194" rx="56" ry="5" fill="#000" opacity=".08"/>
-    <circle cx="44" cy="46" r="28" fill="${c.fur}"/><circle cx="44" cy="46" r="15" fill="${c.ear}"/>
-    <circle cx="156" cy="46" r="28" fill="${c.fur}"/><circle cx="156" cy="46" r="15" fill="${c.ear}"/>
+    <circle cx="44" cy="46" r="28" fill="${c.fur}"/><circle cx="44" cy="46" r="28" fill="url(#${id}s)"/><circle cx="44" cy="48" r="15" fill="${c.ear}"/><circle cx="44" cy="46" r="15" fill="url(#${id}s)"/>
+    <circle cx="156" cy="46" r="28" fill="${c.fur}"/><circle cx="156" cy="46" r="28" fill="url(#${id}s)"/><circle cx="156" cy="48" r="15" fill="${c.ear}"/><circle cx="156" cy="46" r="15" fill="url(#${id}s)"/>
     <circle cx="100" cy="108" r="82" fill="${c.fur}"/>
     <circle cx="100" cy="108" r="82" fill="url(#${id}g)"/>
+    <circle cx="100" cy="108" r="82" fill="url(#${id}s)"/>
+    <ellipse cx="72" cy="58" rx="26" ry="12" fill="#fff" opacity=".22" transform="rotate(-20 72 58)"/>
     <path d="M86 30 Q92 18 100 28 Q108 16 114 30" fill="${c.fur}" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/>
     <g class="eyeL" clip-path="url(#${id}eL)">
       <ellipse cx="70" cy="96" rx="17" ry="20" fill="#fff"/>
@@ -38,6 +42,7 @@ export function createCharacter(kind = 'mascot', { label = '' } = {}) {
     <path class="browL" d="M54 70 Q68 62 82 68" stroke="${c.dark}" stroke-width="5" fill="none" stroke-linecap="round"/>
     <path class="browR" d="M118 68 Q132 62 146 70" stroke="${c.dark}" stroke-width="5" fill="none" stroke-linecap="round"/>
     <ellipse cx="100" cy="146" rx="46" ry="34" fill="${c.light}"/>
+    <ellipse cx="100" cy="146" rx="46" ry="34" fill="url(#${id}m)"/>
     <ellipse class="cheekL" cx="50" cy="134" rx="12" ry="7" fill="#ff8fa8" opacity=".55"/>
     <ellipse class="cheekR" cx="150" cy="134" rx="12" ry="7" fill="#ff8fa8" opacity=".55"/>
     <path d="M89 126 Q100 120 111 126 Q108 136 100 138 Q92 136 89 126Z" fill="#17242c"/>
