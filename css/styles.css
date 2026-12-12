@@ -523,3 +523,11 @@ body.has-skip .plane-stage canvas { height: calc(100dvh - 19rem); }
 .plane-demo { right: 4rem; }
 .plane-demo .cue-say { font-size: 1.25rem; }
 .plane-stage .go-btn.small { position: absolute; left: 50%; top: 38%; margin: 0 0 0 -3rem; z-index: 3; }
+/* Smile Tower */
+.tower-stage { position: relative; }
+.tower-stage canvas { width: 100%; height: calc(100dvh - 16rem); max-height: 34rem; border-radius: var(--radius); display: block;
+  box-shadow: 0 6px 0 rgba(150,90,130,.2), 0 14px 24px rgba(20,60,100,.18); }
+body.has-skip .tower-stage canvas { height: calc(100dvh - 19rem); }
+.tower-you { position: absolute; right: .5rem; top: .5rem; }
+.character.tower-you-char { width: 4.6rem; }
+.tower-stage .go-btn.small { position: absolute; left: 50%; top: 38%; margin: 0 0 0 -3rem; z-index: 3; }

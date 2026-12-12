@@ -17,7 +17,7 @@ export const GAMES = [
   { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
   { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', type: 'voice', unlock: 8, soon: true },
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 4, soon: true },
-  { id: 'stack', title: 'Tower', icon: '🧱', color: 'pink', type: 'face', unlock: 5, soon: true },
+  { id: 'stack', title: 'Tower', icon: '🧱', color: 'pink', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
   { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', unlock: 6, soon: true },
   { id: 'beetle', title: 'Beetle', icon: '🐞', color: 'green', type: 'face', unlock: 7, soon: true },
 ];
@@ -29,6 +29,7 @@ export function starsFor(id, s) {
     // Warm-ups are the same basic exercise every day: no stars shown, but doing one still counts 1 towards the level.
     case 'aah': case 'smile': return 1;
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
+    case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;
     case 'golf': return s.score >= s.maxScore * 0.8 ? 3 : s.score >= s.maxScore * 0.5 ? 2 : 1;
     default: return 1;
@@ -45,6 +46,7 @@ export function highScore(id) {
     case 'smile': return Math.round(max((s) => s.peakPct || 0) * 100) + '%';
     case 'sudoku': return max((s) => s.stars || 0) + '★';
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
+    case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;
     default: return null;
   }

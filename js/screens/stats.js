@@ -6,11 +6,11 @@ import { GAMES, isUnlocked, playerLevel, levelProgress, totalStars, gameLevel, h
 const SERIES = [
   { type: 'aah', icon: `<span class="legend-svg">${ICONS.aah}</span>`, color: '#2f8fe0', label: 'Aah' },
   { type: 'smile', icon: `<span class="legend-svg">${ICONS.smile}</span>`, color: '#c98a00', label: 'Smile' },
-  { type: 'play', icon: `<span class="legend-svg">${ICONS.games}</span>`, color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf', 'plane'] },
+  { type: 'play', icon: `<span class="legend-svg">${ICONS.games}</span>`, color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf', 'plane', 'stack'] },
 ];
 
 // What each game's best number means.
-const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops' };
+const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops', stack: 'Widest tower top' };
 
 export function stats(app) {
   const s = app.store;
