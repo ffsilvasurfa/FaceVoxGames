@@ -42,9 +42,9 @@ export function results(app, { game, summary: s, prevBest }) {
       </div>
     </section>`);
   app.root.append(el);
-  const goHome = () => app.go('home');
+  const goHome = () => app.go('games');
   $(el, '#home').onclick = goHome;
-  $(el, '#again').onclick = () => app.go('calibrate', { kind: game === 'aah' ? 'voice' : 'face', next: game });
+  $(el, '#again').onclick = () => app.go(game, { cal: app.store.lastCalibration(game === 'aah' ? 'voice' : 'face') });
   const dwell = new Dwell([{ el: $(el, '#home'), test: tests.smile(app.store.lastCalibration('face')), action: goHome }]);
   // Wait a few seconds so the user can read the results first.
   const readyAt = performance.now() + 3000;

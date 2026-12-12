@@ -1,8 +1,11 @@
-// App shell: a tiny screen router plus the shared input engine.
+// App shell: a tiny screen router, the shared input engine, and the bottom menu.
 import { Engine } from './engine/engine.js';
 import { store } from './store.js';
-import { start } from './screens/start.js';
+import { ICONS } from './ui/icons.js';
 import { home } from './screens/home.js';
+import { name } from './screens/name.js';
+import { games } from './screens/games.js';
+import { stats } from './screens/stats.js';
 import { intro } from './screens/intro.js';
 import { calibrate } from './screens/calibrate.js';
 import { aah } from './screens/aah.js';
@@ -10,30 +13,64 @@ import { smile } from './screens/smile.js';
 import { results } from './screens/results.js';
 import { settings } from './screens/settings.js';
 
-const SCREENS = { start, home, intro, calibrate, aah, smile, results, settings };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings };
+// Which menu item is highlighted on each screen.
+const SECTION = { home: 'home', name: 'home', calibrate: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
+
+// Short message banner, used when there is no status line on screen.
+function toast(text) {
+  if (!/^(We need|Something)/.test(text)) return; // progress messages aren't worth a banner
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = text;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 6000);
+}
+
+const nav = document.createElement('nav');
+nav.className = 'bottom-nav';
+nav.innerHTML = `
+  <button data-go="home" aria-label="Home">${ICONS.home}<span>Home</span></button>
+  <button data-go="games" aria-label="Games">${ICONS.games}<span>Games</span></button>
+  <button data-go="stats" aria-label="Progress">${ICONS.stats}<span>Progress</span></button>`;
+document.body.append(nav);
+nav.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.go === 'games' && !(await app.ensureEngine())) return;
+  app.go(b.dataset.go);
+});
 
 const app = {
   root: document.getElementById('app'),
   engine: new Engine(document.getElementById('camera')),
   store,
+  // Camera and mic need a tap to start; every route into a game passes through here.
+  async ensureEngine(onStatus = toast) {
+    if (app.engine.running) return true;
+    try {
+      await app.engine.start(onStatus);
+      return true;
+    } catch (err) {
+      console.error(err);
+      const msg = err && err.name === 'NotAllowedError'
+        ? 'We need the camera and microphone. Please allow them and try again.'
+        : 'Something went wrong starting the camera or microphone: ' + (err.message || err);
+      onStatus(msg);
+      return false;
+    }
+  },
   go(name, params = {}) {
     if (typeof cleanup === 'function') cleanup();
     cleanup = null;
     app.root.replaceChildren();
     app.screen = name;
     cleanup = SCREENS[name](app, params);
-    // Escape hatch on every screen: Home (or, on the home screen itself, back to the start screen).
-    if (name !== 'start') {
-      const toStart = name === 'home';
-      const b = document.createElement('button');
-      b.className = 'home-btn';
-      b.innerHTML = toStart ? '<span aria-hidden="true">⏮</span> Start' : '<span aria-hidden="true">⌂</span> Home';
-      b.onclick = () => app.go(toStart ? 'start' : 'home');
-      app.root.prepend(b);
-    }
+    const section = SECTION[name] || 'games';
+    for (const b of nav.children) b.classList.toggle('active', b.dataset.go === section);
     window.scrollTo(0, 0);
   },
 };
 window.app = app; // handy for debugging in the console
-app.go('start');
+app.go('home');

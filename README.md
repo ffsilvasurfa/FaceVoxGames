@@ -27,13 +27,15 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 
 ## Flow
 
-1. **PLAY**: the only tap needed. It grants camera and microphone.
-2. **Home**: choose by holding a smile (Smile) or saying "aaah" (Voice), or by tapping.
-   A green bar fills while you hold, so it never triggers by accident.
-3. **Therapist video** (Sarah-Jane), then **calibration**, which runs before every game:
-   - Voice: 3 s of quiet (background noise), then a comfortable sustained "aah" (starting level).
-   - Smile: relaxed face, then biggest smile.
-4. **Game**, then a **results** screen (smile to go home).
+- **Home**: first visit says "Welcome to FaceVox Games!"; later visits say "Hi NAME, let's start".
+  The big arrow starts the camera and mic (the only tap needed), asks for a name the first time,
+  then runs **calibration**.
+- **Calibration**: 3 s of quiet (background noise), a comfortable sustained "aah" (voice level),
+  a relaxed face, then the biggest smile. Every calibration is kept, so it shows in Progress.
+- **Games**: choose Aah or Smile by saying "aaah", holding a smile, or tapping. Each game opens with
+  Sarah-Jane's video and uses the latest calibration (or calibrates first if there has never been one).
+- **Progress**: streak, days practised, games played, bests, and recent calibrations. Settings live here.
+- The bottom menu (Home, Games, Progress) is on every screen, so you can always leave a game.
 
 ## The exercises
 

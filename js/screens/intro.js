@@ -23,7 +23,7 @@ export function intro(app, { game }) {
   app.root.append(el);
   const video = $(el, '#intro');
   const playBtn = $(el, '#playvid');
-  const next = () => app.go('calibrate', { kind: v.calibrate, next: game });
+  const next = () => app.go(game, { cal: app.store.lastCalibration(v.calibrate) });
   video.addEventListener('ended', next);
   const playNow = () => { playBtn.hidden = true; video.play(); };
   // Some phones block videos with sound until a tap; then offer a big button that a smile can also press.

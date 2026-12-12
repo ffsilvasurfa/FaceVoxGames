@@ -4,10 +4,11 @@
 import { h, $, sleep, median, percentile, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 
-export function calibrate(app, { kind, next }) {
+export function calibrate(app, { next = 'games' }) {
+  let kind = 'voice';
   const el = h(`
     <section class="screen center">
-      <p class="step-label">Getting set up</p>
+      <p class="step-label" id="step">Calibration: voice and smile</p>
       <h2 class="headline" id="instr"></h2>
       <div class="count" id="count"></div>
       <div class="hmeter"><div class="hfill" id="fill"></div></div>
@@ -25,7 +26,6 @@ export function calibrate(app, { kind, next }) {
     const v = kind === 'voice' ? clamp((f.db + 70) / 60) : (f.facePresent ? clamp(f.smileRaw) : 0);
     fill.style.width = (v * 100).toFixed(1) + '%';
   });
-  if (kind === 'face') document.body.classList.add('show-cam');
 
   async function countdown(n) {
     for (let i = n; i > 0 && alive; i--) { count.textContent = i; await sleep(800); }
@@ -104,12 +104,19 @@ export function calibrate(app, { kind, next }) {
   }
 
   (async () => {
-    const result = kind === 'voice' ? await runVoice() : await runFace();
-    if (!alive || !result) return;
-    app.store.addCalibration(kind, result);
+    const voice = await runVoice();
+    if (!alive || !voice) return;
+    app.store.addCalibration('voice', voice);
+    instr.textContent = 'Great voice!';
+    await sleep(1200);
+    kind = 'face';
+    document.body.classList.add('show-cam');
+    const face = await runFace();
+    if (!alive || !face) return;
+    app.store.addCalibration('face', face);
     instr.textContent = 'All set!';
     await sleep(900);
-    if (alive) app.go(next, { cal: result });
+    if (alive) app.go(next);
   })();
 
   return () => { alive = false; unsub(); document.body.classList.remove('show-cam'); };

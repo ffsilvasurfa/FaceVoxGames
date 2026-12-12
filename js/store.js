@@ -17,6 +17,8 @@ function set(key, value) {
 
 export const store = {
   demo: DEMO,
+  profile() { return get('profile', {}); },
+  saveProfile(p) { set('profile', { ...this.profile(), ...p }); },
   settings() { return get('settings', {}); },
   saveSettings(s) { set('settings', { ...this.settings(), ...s }); },
 
@@ -31,6 +33,7 @@ export const store = {
     set('calibrations', all);
   },
 
+  calibrations(kind) { return get('calibrations', []).filter((c) => !kind || c.kind === kind); },
   sessions() { return get('sessions', []); },
   addSession(type, metrics) {
     const all = this.sessions();
@@ -57,7 +60,7 @@ export const store = {
   },
 
   clearAll() {
-    for (const k of ['settings', 'calibrations', 'sessions']) {
+    for (const k of ['profile', 'settings', 'calibrations', 'sessions']) {
       if (DEMO) delete mem[k]; else localStorage.removeItem('puk.' + k);
     }
   },
