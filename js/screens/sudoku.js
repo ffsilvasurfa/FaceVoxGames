@@ -64,7 +64,7 @@ export function sudoku(app, { cal }) {
         cell.classList.add('filled', 'pop');
         sfx.pop();
         fb.say('repDone', true);
-        await sleep(1000);
+        await sleep(1600);
         return;
       }
       // Wrong: quick shake and clear. After two misses, show the answer faintly in the square.

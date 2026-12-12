@@ -28,7 +28,9 @@ export function calibrate(app, { next = 'games' }) {
   });
   const set = (n, icon, text) => { step.textContent = `${n}/4`; cue.innerHTML = icon; instr.textContent = text; };
   // Each step is shown first and starts only when the player taps.
-  const ready = async () => { await waitTap(dialwrap); return alive; };
+  // One tap to start (step 1); the later steps follow on by themselves after a calm pause.
+  let started = false;
+  const ready = async () => { if (!started) { started = true; await waitTap(dialwrap); } else await sleep(1800); return alive; };
 
   async function countdown() {
     const save = cue.innerHTML;
@@ -106,7 +108,7 @@ export function calibrate(app, { next = 'games' }) {
     step.textContent = '';
     cue.innerHTML = '<div class="cue-emoji">👍</div>';
     instr.textContent = 'All set!';
-    await waitTap(dialwrap, { label: 'Continue', icon: '➜' });
+    await sleep(2200);
     if (!alive) return;
     if (next === 'dose') app.nextDose();
     else if (next === 'dose-retry') app.playGame(app.DOSE[app.dose.i].id);

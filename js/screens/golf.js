@@ -161,14 +161,14 @@ export function golf(app, { cal }) {
         if (sink) { made = t; drawSpares(0); if (t === 1) sfx.levelUp(); else sfx.yay(); break; }
         sfx.miss();
         fb.text(sec < target ? 'A bit longer' : 'A bit shorter');
-        await sleep(1300);
+        await sleep(2000);
       }
       const pts = made ? G.tries + 1 - made : 0;
       score += pts;
       if (made === 1) holesInOne++;
       holes.push({ target, tries: made || null, pts });
       fb.text(made === 1 ? 'Hole in one! 🎉' : made ? 'In the hole!' : 'Next hole');
-      await sleep(1600);
+      await sleep(2400);
     }
     if (!alive) return;
     const summary = { score, maxScore: G.holes.length * G.tries, holesInOne, holes };

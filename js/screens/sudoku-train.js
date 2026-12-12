@@ -43,7 +43,7 @@ export function sudokuTrain(app, { cal }) {
       if (!alive || n === null) return;
       flashZone(0);
       say.innerHTML = n ? `You selected ${big(n)}!` : 'Missed! The hand goes back to the start.';
-      await sleep(1500);
+      await sleep(2200);
       if (n === target) {
         correct++; showScore(); retry = false; sfx.pop();
         let next; do { next = 1 + Math.floor(Math.random() * 4); } while (next === target);

@@ -174,7 +174,7 @@ export function tower(app, { cal, demo = false }) {
         if (!autopilot) { count.textContent = `${placed}/${BLOCKS}`; msg.textContent = res === 'perfect' ? 'Perfect!' : ['Nice!', 'Good!', 'Up it goes!'][placed % 3]; }
       } else if (!autopilot) msg.textContent = 'Missed! Try again';
       // Next block only once you've relaxed.
-      await sleep(500);
+      await sleep(1000);
       while (alive && smiling) await sleep(50);
     }
     return got;

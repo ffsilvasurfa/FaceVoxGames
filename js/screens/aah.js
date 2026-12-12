@@ -115,19 +115,19 @@ export function aah(app, { cal }) {
     attemptLabel.textContent = `${i + 1}/${A.attempts}`;
     dial.update(0);
     fb.text('');
-    // Wait for the player before every try.
+    // One tap to start; after that the tries follow on by themselves, at a calm pace.
     side.classList.remove('both');
     showBuddy(0);
-    await waitTap(side, { label: i ? 'Next try' : 'Start' });
+    if (i === 0) await waitTap(side, { label: 'Start' });
     if (!alive) return null;
     showCue('<div class="cue-text">Let\'s go!</div>');
-    await sleep(1400);
+    await sleep(2000);
     // Every try counts, however long. If nothing is heard for 15 s, move on gently.
     // Clear start signal: relaxed face, then it opens into 'aah' with "Say AAH!".
     side.classList.remove('both');
     showBuddy(0);
     await waitForQuiet(app, gate, () => alive);
-    await sleep(900);
+    await sleep(1300);
     if (!alive) return null;
     showBuddy(1, 'Say AAH!');
     cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
@@ -144,7 +144,7 @@ export function aah(app, { cal }) {
     const r = { hold: s.hold / 1000, zonePct: s.zoneMs / v, steadyPct: 1 - s.wobbleMs / v, shoutPct: s.shoutMs / v };
     if (r.hold > 0.5) sfx.yay();
     fb.say(r.hold > 0 && r.zonePct > 0.6 && r.steadyPct > 0.7 ? 'attemptGood' : 'attemptOk', true);
-    await sleep(2000);
+    await sleep(3500); // time to enjoy the 'well done' and breathe before the next try
     return r;
   }
 

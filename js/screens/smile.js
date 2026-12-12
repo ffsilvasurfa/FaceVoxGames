@@ -117,7 +117,7 @@ export function smile(app, { cal }) {
       // Wait until the face has properly relaxed before the next round.
       const t0 = performance.now();
       let relaxedFor = 0;
-      while (alive && (performance.now() - t0 < 2000 || relaxedFor < 800)) {
+      while (alive && (performance.now() - t0 < 3000 || relaxedFor < 1000)) {
         relaxedFor = present && p < S.relaxThreshold ? relaxedFor + 100 : 0;
         await sleep(100);
       }
