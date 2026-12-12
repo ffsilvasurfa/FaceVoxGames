@@ -18,8 +18,9 @@ import { newgame, doseDone } from './screens/dose.js';
 import { sudoku } from './screens/sudoku.js';
 import { sudokuTrain } from './screens/sudoku-train.js';
 import { golf } from './screens/golf.js';
+import { golfDemo } from './screens/golf-demo.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -100,8 +101,9 @@ const app = {
     const cal = store.lastCalibration(g.cal);
     if (!cal) return app.go('calibrate', { next: app.dose ? 'dose-retry' : 'games' });
     if (id === 'aah' || id === 'smile') app.go('intro', { game: id });
-    // First time: practise picking numbers before the puzzle.
-    else if (id === 'sudoku' && !store.profile().sudokuTrained) app.go('sudokuTrain', { cal });
+    // Quick practice before every Sudoku and a quick demo before every Golf (each has a skip button).
+    else if (id === 'sudoku') app.go('sudokuTrain', { cal });
+    else if (id === 'golf') app.go('golfDemo', { cal });
     else app.go(id, { cal });
   },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
@@ -115,7 +117,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');
@@ -127,17 +129,20 @@ const app = {
     }
     const section = SECTION[name] || (app.dose ? 'home' : 'games');
     for (const b of nav.children) b.classList.toggle('active', b.dataset.go === section);
-    if (quiet) {
+    // Music on/off button: on the home screen, under the play arrow (see home.js).
+    const slot = app.root.querySelector('#music-slot');
+    if (slot) {
       const m = document.createElement('button');
       m.className = 'music-btn';
-      const show = () => { m.textContent = music.muted ? '🔇' : '🎵'; m.setAttribute('aria-label', music.muted ? 'Turn music on' : 'Turn music off'); };
+      const show = () => { m.textContent = music.muted ? '🔇' : '🎵'; m.classList.toggle('off', music.muted); m.setAttribute('aria-label', music.muted ? 'Turn music on' : 'Turn music off'); };
       show();
-      m.onclick = () => { music.setMuted(!music.muted); store.saveSettings({ musicOff: music.muted }); show(); };
-      app.root.append(m);
+      m.onclick = () => { music.setMuted(!music.muted); store.saveSettings({ musicOn: !music.muted }); show(); };
+      slot.replaceWith(m);
     }
     window.scrollTo(0, 0);
   },
 };
 window.app = app; // handy for debugging in the console
-music.init(store.settings().musicOff);
+// Music starts off (phones block it until a tap); the player turns it on with the 🎵 button.
+music.init(!store.settings().musicOn);
 app.go('home');

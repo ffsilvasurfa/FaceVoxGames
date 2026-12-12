@@ -13,6 +13,7 @@ export function sudokuTrain(app, { cal }) {
       <div class="train-dial"><div id="dialwrap"></div><div id="lbwrap"></div></div>
       <div class="train-score" id="score"></div>
       <button class="go-btn small" id="go" aria-label="Try Sudoku" hidden>${ICONS.next}</button>
+      <button class="btn skip-train" id="skiptrain" aria-label="Skip practice, go to Sudoku">⏩ <span class="mini-grid">1 2<br>3 4</span></button>
     </section>`);
   app.root.append(el);
   const picker = createZonePicker(app, cal);
@@ -26,6 +27,7 @@ export function sudokuTrain(app, { cal }) {
   const showScore = () => { score.innerHTML = Array.from({ length: NEED }, (_, i) => `<span class="${i < correct ? 'on' : ''}">✔</span>`).join(''); };
   showScore();
 
+  $(el, '#skiptrain').onclick = () => { app.store.saveProfile({ sudokuTrained: true }); app.go('sudoku', { cal }); };
   go.onclick = () => { app.store.saveProfile({ sudokuTrained: true }); app.go('sudoku', { cal }); };
 
   (async () => {
@@ -48,6 +50,7 @@ export function sudokuTrain(app, { cal }) {
     // The dial isn't used any more here, so take it away and just show the way on.
     picker.cancel();
     $(el, '.train-dial').hidden = true;
+    $(el, '#skiptrain').hidden = true;
     sfx.fanfare();
     say.textContent = 'Try Sudoku!';
     go.hidden = false;

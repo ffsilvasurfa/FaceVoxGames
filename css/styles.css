@@ -403,3 +403,56 @@ body.has-skip .screen.intro { padding-top: .8rem; }
 .legend-svg { display: inline-flex; width: 1.7rem; height: 1.7rem; color: var(--ink); }
 .legend-svg svg { width: 100%; height: 100%; }
 .home .brand { padding: 0 3.2rem; font-size: clamp(1.7rem, 7vw, 2.3rem); }
+
+/* ---- Mobile feedback round ---- */
+/* The teddy sits on a soft yellow disc so it never blends into blue backgrounds */
+.character.mascot svg { background: radial-gradient(circle at 50% 54%, #ffe796 0 58%, rgba(255,231,150,0) 59%); border-radius: 50%; }
+.hero { background: #d4ebfc; color: var(--blue-dark); }
+.home .brand { text-shadow: none; color: var(--blue-dark); }
+/* Home: music and help under the play arrow */
+.home-extras { display: flex; flex-direction: column; align-items: center; gap: .9rem; margin-top: .2rem; }
+.home-extras .music-btn { position: static; }
+.music-btn.off { opacity: .75; }
+.help-link { font-size: 1.15rem; font-weight: 700; color: var(--blue-dark); }
+/* Aah: teddy aahing above the timer */
+.aah-side.both { flex-direction: column; gap: .4rem; display: flex; align-items: center; }
+.aah-side.both .character.cue-face { width: min(34vw, 150px); }
+.aah-side.both .dial { width: min(36vw, 170px); }
+/* Smile warm-up: blue teddy above with its bubble; your camera and your purple teddy side by side */
+.smile-me { display: flex; align-items: center; justify-content: center; gap: .4rem; margin-bottom: .5rem; }
+.smile-me .character { width: min(36vw, 9.5rem); }
+.smile-me .say-bubble { align-self: center; margin: 0; }
+.smile-me .say-bubble::after { left: -14px; top: 50%; bottom: auto; margin-top: -9px; border: 9px solid transparent; border-right: 14px solid var(--blue); border-left: 0; }
+.match.cam { border-radius: 22px; overflow: hidden; background: #000; aspect-ratio: 1; align-self: center; }
+.match.cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.match-stage { align-items: center; }
+.match.you .character { width: 92%; margin: 0 auto; }
+.green { max-height: calc(100dvh - 19.5rem); }
+body.has-skip .golf .green { max-height: calc(100dvh - 22rem); }
+/* Golf demo */
+.golf-demo { gap: .6rem; }
+.demo-row { display: flex; align-items: flex-end; justify-content: center; gap: .8rem; }
+.demo-buddy { width: min(36vw, 9rem); }
+.demo-green { height: min(44dvh, 22rem); width: auto; }
+.demo-buddy.aahing { animation: breathe 1.2s ease-in-out infinite; }
+.skip-train { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.6rem; padding: .5rem 1rem; border-radius: 18px; border: 3px solid var(--line); background: #fff; cursor: pointer; }
+.skip-train .mini-grid { font-size: .8rem; line-height: 1.1; font-weight: 700; border: 2px solid var(--ink); border-radius: 6px; padding: .15rem .3rem; }
+/* Progress: plain level card, labelled bests, black-and-white key */
+.level-card { background: var(--panel); border-radius: var(--radius); padding: .6rem 1rem; text-align: center; }
+.lv-title { font-size: 1.6rem; font-weight: 700; color: var(--blue-dark); }
+.lv-slots { display: flex; align-items: center; gap: .15rem; font-size: 1.7rem; color: #d6e4f0; }
+.lv-slots .on { color: #f7b500; }
+.lv-next { font-size: 1rem; font-weight: 700; color: var(--muted); margin-left: .3rem; }
+.game-row { grid-template-columns: 3.6rem 1fr auto; }
+.gr-what { font-size: 1.05rem; font-weight: 700; line-height: 1.15; text-align: left; }
+.gr-what small { display: block; font-size: .85rem; color: var(--muted); }
+.gr-hs { font-size: 1.5rem; font-weight: 700; text-align: right; }
+.legend-svg { color: #17242c; }
+.smile-me .character { width: min(28vw, 7.5rem); }
+.smile-me { margin-bottom: .2rem; }
+.screen .match-stage { max-width: 19rem; width: 100%; margin: 0 auto; gap: 1rem; }
+.match-mid { min-height: 4.6rem; }
+.match-mid .dial.small { width: 4.4rem; }
+.lv-slots { font-size: 1.35rem; white-space: nowrap; }
+.lv-next { white-space: nowrap; }
+.top-badges { gap: .8rem; flex-wrap: wrap; }

@@ -25,10 +25,10 @@ export function smile(app, { cal }) {
     <section class="screen">
       <h2 class="game-title">Smile Warm-up</h2>
       <div class="counter" id="rep"></div>
-      <div class="say-bubble" id="say">SMILE WHEN I SMILE!</div>
+      <div class="smile-me"><div id="me"></div><div class="say-bubble">SMILE WHEN<br>I SMILE!</div></div>
       <div class="match-stage">
-        <figure class="match me"><div id="me"></div><figcaption>ME</figcaption></figure>
-        <figure class="match you"><div id="you"></div><figcaption>YOU</figcaption></figure>
+        <figure class="match cam"><video id="selfie" muted playsinline autoplay></video></figure>
+        <figure class="match you"><div id="you"></div></figure>
       </div>
       <div class="match-mid"><div id="hold"></div><p class="feedback big" id="msg"></p></div>
       <div class="real" aria-label="Your real smile against the target">
@@ -40,7 +40,10 @@ export function smile(app, { cal }) {
       <div class="lost" id="lost" hidden>📱🙂</div>
     </section>`);
   app.root.append(el);
-  document.body.classList.add('show-cam');
+  // Your own camera picture, side by side with your purple teddy (mirrored, like a mirror).
+  const selfie = $(el, '#selfie');
+  selfie.srcObject = app.engine.stream;
+  selfie.play().catch(() => {});
   // ME = the blue mascot (shows the target smile), YOU = the purple player character (mirrors you).
   const me = createCharacter('mascot', { label: 'Me' });
   const you = createCharacter('player', { label: 'You' });
@@ -128,5 +131,5 @@ export function smile(app, { cal }) {
     app.go('results', { game: 'smile', summary, prevBest, progress });
   })();
 
-  return () => { alive = false; unsub(); document.body.classList.remove('show-cam'); };
+  return () => { alive = false; unsub(); selfie.srcObject = null; };
 }

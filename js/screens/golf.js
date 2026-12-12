@@ -12,6 +12,8 @@ import { createLevelBar } from '../ui/levelbar.js';
 import { sfx } from '../ui/sound.js';
 
 const W = 300, H = 520, TEE = 480, TOP = 40;
+// Dark flag with yellow stripes: stands out from the green by shade and texture, not just colour.
+export const FLAG_PATTERN = '<pattern id="flagstripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#1d2433"/><rect width="5" height="10" fill="#ffd23f"/></pattern>';
 
 export function golf(app, { cal }) {
   const G = CONFIG.golf, A = CONFIG.aah;
@@ -33,12 +35,13 @@ export function golf(app, { cal }) {
       <div class="golf-field">
         <svg viewBox="0 0 ${W} ${H}" class="green" aria-hidden="true">
           <defs><pattern id="stripes" width="60" height="60" patternUnits="userSpaceOnUse">
-            <rect width="60" height="30" fill="#5cc46a"/><rect y="30" width="60" height="30" fill="#52b860"/></pattern></defs>
+            <rect width="60" height="30" fill="#5cc46a"/><rect y="30" width="60" height="30" fill="#52b860"/></pattern>
+            ${FLAG_PATTERN}</defs>
           <rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="60" fill="url(#stripes)" stroke="#3d9a4a" stroke-width="6"/>
           <circle id="zone" r="${Math.max(tolPx, 22)}" fill="#fff59a" opacity=".55" stroke="#fff" stroke-width="4" stroke-dasharray="8 8" class="golf-zone"/>
           <circle id="cupring" r="21" fill="#fff"/>
           <circle id="cup" r="16" fill="#1d3b22"/>
-          <g id="flag"><line x1="0" y1="0" x2="0" y2="-70" stroke="#fff" stroke-width="4"/><path d="M0 -70 L40 -58 L0 -46Z" fill="#e0453a"/></g>
+          <g id="flag"><line x1="0" y1="0" x2="0" y2="-70" stroke="#fff" stroke-width="4"/><path d="M0 -70 L40 -58 L0 -46Z" fill="url(#flagstripes)" stroke="#1d2433" stroke-width="2"/></g>
           <line id="aim" x1="${W / 2}" x2="${W / 2}" y1="${TEE}" y2="${TEE}" stroke="#fff" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
           <circle id="aimdot" cx="${W / 2}" cy="${TEE}" r="9" fill="none" stroke="#fff" stroke-width="4" opacity="0"/>
           <rect x="${W / 2 - 22}" y="${TEE - 4}" width="44" height="12" rx="6" fill="#3d9a4a"/>

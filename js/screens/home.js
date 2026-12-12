@@ -1,6 +1,7 @@
 // Home: mascot greeting and one big arrow.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
+import { CONFIG } from '../config.js';
 import { createCharacter } from '../ui/character.js';
 
 export function home(app) {
@@ -19,6 +20,7 @@ export function home(app) {
         ${first ? '<p class="headline">Let\'s start</p>' : ''}
         <button class="go-btn" id="go" aria-label="Start">${ICONS.next}</button>
         <p class="status" id="status"></p>
+        <div class="home-extras"><span id="music-slot"></span><a class="help-link" href="${CONFIG.helpUrl}" target="_blank" rel="noopener">FaceVox Web Help</a></div>
       </div>
     </section>`);
   app.root.append(el);

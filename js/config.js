@@ -2,6 +2,9 @@
 export const CONFIG = {
   // MediaPipe Face Landmarker (runs fully on the device; only the library and model files are downloaded).
   mediapipeVersion: '1.4.0',
+  // 'FaceVox Web Help' link on the home screen: detailed instructions and the full videos.
+  // For now a page in this repo (help.html); change to the website address when it exists.
+  helpUrl: 'help.html',
   wasmBase: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm',
   bundleUrl: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs',
   faceModelUrl: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',

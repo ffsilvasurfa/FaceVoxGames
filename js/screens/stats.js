@@ -4,10 +4,13 @@ import { h, $ } from '../ui/dom.js';
 import { GAMES, isUnlocked, playerLevel, levelProgress, totalStars, gameLevel, highScore } from '../progress.js';
 
 const SERIES = [
-  { type: 'aah', icon: '😮', color: '#2f8fe0', label: 'Aah' },
-  { type: 'smile', icon: '😁', color: '#c98a00', label: 'Smile' },
+  { type: 'aah', icon: `<span class="legend-svg">${ICONS.aah}</span>`, color: '#2f8fe0', label: 'Aah' },
+  { type: 'smile', icon: `<span class="legend-svg">${ICONS.smile}</span>`, color: '#c98a00', label: 'Smile' },
   { type: 'play', icon: `<span class="legend-svg">${ICONS.games}</span>`, color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf'] },
 ];
+
+// What each game's best number means.
+const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku' };
 
 export function stats(app) {
   const s = app.store;
@@ -49,8 +52,10 @@ export function stats(app) {
     <section class="screen">
       <header class="bar"><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button><span></span></header>
       <div class="top-badges">
-        <div class="level-badge" aria-label="Level ${level}"><span class="lv">${level}</span>
-          <div class="lv-bar"><div style="width:${prog * 100}%"></div></div><span class="lv-stars">★ ${stars}</span></div>
+        <div class="level-card" aria-label="Level ${level}. ${Math.round(prog * 5)} of 5 stars to the next level">
+          <div class="lv-title">Level ${level}</div>
+          <div class="lv-slots">${[0, 1, 2, 3, 4].map((i) => `<span class="${i < Math.round(prog * 5) ? 'on' : ''}">★</span>`).join('')}<span class="lv-next">→ ${level + 1}</span></div>
+        </div>
         <div class="streak-big" aria-label="${streak} days in a row"><span class="flame">🔥</span><span class="streak-n">${streak}</span></div>
       </div>
       <div class="chart-card">
@@ -64,8 +69,8 @@ export function stats(app) {
         ${played.map((g) => {
           const hs = highScore(g.id);
           return `<div class="game-row"><span class="mini-tile ${g.color}">${g.icon}</span>
-            <span class="gr-lv" aria-label="Level">${g.kind === 'warmup' ? '' : '⭐ ' + gameLevel(g.id)}</span>
-            <span class="gr-hs" aria-label="Best">${hs ? '🏆 ' + hs : '–'}</span></div>`;
+            <span class="gr-what">${BEST_LABEL[g.id] || 'Best'}${g.kind === 'warmup' ? '' : `<small>Level ${gameLevel(g.id)}</small>`}</span>
+            <span class="gr-hs">${hs || '–'}</span></div>`;
         }).join('')}
       </div>
     </section>`);

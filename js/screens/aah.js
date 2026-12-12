@@ -67,7 +67,8 @@ export function aah(app, { cal }) {
     };
     openAnim = requestAnimationFrame(step);
   }
-  const showDial = () => side.replaceChildren(dial.el);
+  // While the player holds the aah, the teddy keeps aahing above the timer until they stop.
+  const showDial = () => { side.replaceChildren(buddy.el, dial.el); side.classList.add('both'); };
 
   let alive = true;
   let cur = null; // live attempt state
@@ -117,6 +118,7 @@ export function aah(app, { cal }) {
     await sleep(1400);
     // Every try counts, however long. If nothing is heard for 15 s, move on gently.
     // Clear start signal: relaxed face, then it opens into 'aah' with "Say AAH!".
+    side.classList.remove('both');
     showBuddy(0);
     await waitForQuiet(app, gate, () => alive);
     await sleep(900);
@@ -130,6 +132,7 @@ export function aah(app, { cal }) {
       await sleep(50);
     }
     const s = cur; cur = null;
+    animateOpen(0);
     if (!alive) return null;
     const v = Math.max(1, s.voicedMs);
     const r = { hold: s.hold / 1000, zonePct: s.zoneMs / v, steadyPct: 1 - s.wobbleMs / v, shoutPct: s.shoutMs / v };
