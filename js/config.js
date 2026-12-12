@@ -23,8 +23,8 @@ export const CONFIG = {
 
   aah: {
     attempts: 3,
-    targetBoostDb: 2,         // target = calibrated comfortable 'aah' + this
-    zoneHalfWidthDb: 3,       // target zone is target +/- this
+    targetBoostDb: 0,         // target = calibrated comfortable 'aah' + this (0 = their normal speaking level)
+    zoneHalfWidthDb: 4,       // target zone is target +/- this (generous, so normal speech is enough)
     shoutAboveTargetDb: 9,    // above target + this counts as shouting
     voiceAboveNoiseDb: 8,     // voice is "on" when this far above the noise floor
     endAfterSilenceMs: 700,   // the hold ends after this much quiet
@@ -42,7 +42,8 @@ export const CONFIG = {
     defaultAvatarGain: 1.6,   // avatar shows smile x gain (capped), so small smiles still show
   },
 
-  handsFree: {
-    dwellMs: 1500,            // hold a smile or an 'aah' this long to choose
+  sudoku: {
+    blanks: 5,                // squares to fill in one puzzle
+    stepMs: 1500,             // each quarter of the dial (= the next number) takes this much sustained aah
   },
 };

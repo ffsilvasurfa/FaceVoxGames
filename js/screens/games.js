@@ -4,10 +4,11 @@ import { h, $ } from '../ui/dom.js';
 const GAMES = [
   { id: 'aah', title: 'Aah', icon: '😮', color: 'blue' },
   { id: 'smile', title: 'Smile', icon: '😁', color: 'yellow' },
-  { id: 'plane', title: 'Plane', icon: '✈️', color: 'teal', locked: true },
+  { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal' },
+  { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', locked: true },
   { id: 'football', title: 'Football', icon: '⚽', color: 'green', locked: true },
   { id: 'stack', title: 'Stack', icon: '🧱', color: 'pink', locked: true },
-  { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'purple', locked: true },
+  { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', locked: true },
 ];
 
 export function games(app) {
@@ -30,8 +31,10 @@ export function games(app) {
       if (!(await app.ensureEngine())) return;
       const game = t.dataset.id;
       // Games use the latest calibration; if there has never been one, calibrate first.
-      const cal = app.store.lastCalibration(game === 'aah' ? 'voice' : 'face');
-      app.go(cal ? 'intro' : 'calibrate', { game, next: 'games' });
+      const cal = app.store.lastCalibration(game === 'smile' ? 'face' : 'voice');
+      if (!cal) return app.go('calibrate', { next: 'games' });
+      // Sudoku has no therapist video; the others open with one.
+      app.go(game === 'sudoku' ? 'sudoku' : 'intro', game === 'sudoku' ? { cal } : { game });
     };
   });
 }

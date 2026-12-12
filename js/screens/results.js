@@ -10,6 +10,9 @@ export function results(app, { game, summary: s, prevBest }) {
   if (game === 'aah') {
     best = prevBest > 0 && s.bestHold > prevBest;
     tiles = [['⏱️', s.bestHold.toFixed(1) + 's', 'Longest hold'], ['🎯', pct(s.zonePct), 'On target'], ['〰️', pct(s.steadyPct), 'Steady']];
+  } else if (game === 'sudoku') {
+    best = false;
+    tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled'], ['⏱️', Math.round(s.voicedSec) + 's', 'Aah time']];
   } else {
     best = prevBest > 0 && s.peakRaw > prevBest;
     tiles = [['😁', `${s.repsReached}/${s.reps}`, 'Smiles held'], ['⭐', pct(s.peakPct), 'Biggest smile']];
@@ -28,5 +31,5 @@ export function results(app, { game, summary: s, prevBest }) {
     </section>`);
   app.root.append(el);
   $(el, '#done').onclick = () => (app.dose ? app.nextDose() : app.go('games'));
-  $(el, '#again').onclick = () => app.go(game, { cal: app.store.lastCalibration(game === 'aah' ? 'voice' : 'face') });
+  $(el, '#again').onclick = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' ? 'face' : 'voice') });
 }

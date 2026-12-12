@@ -29,7 +29,7 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 
 - **Home**: mascot greeting ("Welcome to FaceVox Games!" first time, "Hi NAME, let's start" after) and one big arrow.
 - **Daily dose** (the arrow): name (first visit) → calibration (if not done today) → Aah warm-up →
-  Smile warm-up → a new game (placeholder for now) → "All done for today!". A row of step icons
+  Smile warm-up → Aah Sudoku → "All done for today!". A row of step icons
   shows where you are.
 - **Calibration**: quiet room, comfortable "aah", relaxed face, biggest smile. Saved for Progress.
 - **Bottom menu** on every screen: Home, Games (all games; future ones greyed and locked), Progress
@@ -38,7 +38,7 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 ## The exercises
 
 **Voice: sustained "aah"** (`js/screens/aah.js`)
-- Target = the user's calibrated comfortable level + 2 dB (settable), with a ±3 dB green zone.
+- Target = the user's calibrated comfortable level (a boost is settable), with a ±4 dB green zone.
 - Sliding vertical bar shows the live level against the target; a watch-style dial shows how long the hold lasts.
 - Scores per attempt (3 attempts): hold time, % of time on target, steadiness (wavering = level
   varying more than 2.5 dB over 0.8 s), and shouting (more than 9 dB above target).
@@ -50,6 +50,14 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
   calibrated biggest smile.
 - Both cartoons are scaled to the player's own biggest smile, so a small smile can still fill the
   cartoon; the bar underneath shows the real amount against the target.
+
+**Aah Sudoku** (`js/screens/sudoku.js`, puzzle in `js/games/sudoku-grid.js`)
+- 4x4 sudoku. The game picks the square (flashing yellow) in an order that never needs guessing.
+- Hold an "aah" and a watch-style dial split into quarters fills: each quarter (1.5 s) is the next
+  number, and stopping selects it. It trains sustain, not loudness: any aah at normal speaking level
+  counts, and only shouting gets a gentle "Softer".
+- Wrong answer: gentle shake, try again; after two misses the answer shows faintly in the square.
+- It is the third step of the daily dose and has its own tile in Games.
 
 ## About the dB numbers
 

@@ -13,8 +13,9 @@ import { smile } from './screens/smile.js';
 import { results } from './screens/results.js';
 import { settings } from './screens/settings.js';
 import { newgame, doseDone } from './screens/dose.js';
+import { sudoku } from './screens/sudoku.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -69,7 +70,7 @@ const app = {
   DOSE: [
     { id: 'aah', icon: '😮' },
     { id: 'smile', icon: '😁' },
-    { id: 'new', icon: '⭐' },
+    { id: 'sudoku', icon: '🔢' },
   ],
   startDose(askName) {
     app.dose = { i: -1 };
@@ -86,7 +87,7 @@ const app = {
     if (!app.dose) return app.go('games');
     const step = app.DOSE[++app.dose.i];
     if (!step) { app.dose = null; return app.go('doseDone'); }
-    if (step.id === 'new') return app.go('newgame');
+    if (step.id === 'sudoku') return app.go('sudoku', { cal: store.lastCalibration('voice') });
     app.go('intro', { game: step.id });
   },
   // Row of step icons shown during the daily flow, so people always know where they are.
