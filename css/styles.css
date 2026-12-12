@@ -352,3 +352,8 @@ body.has-skip .screen.intro { padding-top: .8rem; }
 .cue-say { font-size: 2.2rem; font-weight: 700; color: var(--blue-dark); animation: pop .35s ease-out; }
 .intro .play-overlay { inset: 4.4rem 0 auto 0; width: 5.5rem; height: 5.5rem; font-size: 2.8rem; }
 .video-title { white-space: nowrap; font-size: 1.6rem; padding-left: 3.6rem; padding-right: 3.6rem; }
+.video-title { padding: .7rem 1rem 1.6rem; font-size: 1.45rem; }
+.intro .play-overlay { inset: 3.3rem 0 auto 0; width: 4.6rem; height: 4.6rem; font-size: 2.3rem; }
+/* Play sits in the wall above Sarah-Jane's head: sized and placed relative to the video's height. */
+.intro .video-wrap { container-type: size; }
+.intro .play-overlay { inset: 2.7rem 0 auto 0; width: min(4.6rem, 13cqh); height: min(4.6rem, 13cqh); font-size: min(2.3rem, 6.5cqh); }
