@@ -245,3 +245,32 @@ body.show-cam #camera { opacity: 1; }
 .golf-dial { position: absolute; right: 0; bottom: 0; }
 .golf-dial .dial.small { width: 5.5rem; }
 #flag { transition: opacity .3s; }
+
+/* Progression */
+.stars-row { display: flex; gap: .4rem; justify-content: center; font-size: 3.4rem; line-height: 1; }
+.stars-row span { color: #d6e0ea; }
+.stars-row span.on { color: #f7b500; animation: starpop .5s ease-out both; text-shadow: 0 3px 0 #d08f00; }
+@keyframes starpop { from { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.25); } to { transform: scale(1); opacity: 1; } }
+.levelup { background: #fff3c4; border-radius: 999px; padding: .5rem 1.1rem; font-size: 1.4rem; font-weight: 700; }
+.unlocked { white-space: nowrap; margin-left: .4rem; }
+.lock b { position: absolute; right: -4px; bottom: -6px; font-size: .9rem; background: var(--ink); color: #fff; border-radius: 999px;
+  min-width: 1.5em; height: 1.5em; display: flex; align-items: center; justify-content: center; }
+.top-badges { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+.level-badge { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.level-badge .lv { width: 4.6rem; height: 4.6rem; border-radius: 50%; background: var(--blue); color: #fff; font-size: 2.4rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 var(--blue-dark); }
+.lv-bar { width: 5rem; height: 12px; border-radius: 999px; background: #d6e4f0; overflow: hidden; }
+.lv-bar div { height: 100%; background: #f7b500; }
+.lv-stars { font-size: .9rem; color: #b07a00; }
+.game-rows { display: grid; gap: .6rem; }
+.game-row { display: grid; grid-template-columns: 3.6rem 1fr 1.6fr; align-items: center; gap: .6rem; background: var(--panel);
+  border-radius: 20px; padding: .5rem .8rem; font-size: 1.4rem; font-weight: 700; }
+.mini-tile { width: 3.2rem; height: 3.2rem; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; }
+.mini-tile.blue { background: linear-gradient(#5cc0ff, #2e94e6); }
+.mini-tile.yellow { background: linear-gradient(#ffd54a, #f2b400); }
+.mini-tile.teal { background: linear-gradient(#3ee6d8, #16bfae); }
+.mini-tile.green { background: linear-gradient(#7bd67a, #3fae46); }
+.mini-tile.purple { background: linear-gradient(#b99cff, #8a6bef); }
+.mini-tile.pink { background: linear-gradient(#ff9fc4, #ef6aa0); }
+.setting.check { flex-direction: row; align-items: center; gap: .7rem; }
+.setting.check input { width: 1.6rem; height: 1.6rem; }

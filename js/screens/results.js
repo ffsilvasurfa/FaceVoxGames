@@ -5,7 +5,7 @@ import { MASCOT } from '../ui/art.js';
 
 const pct = (x) => Math.round(x * 100) + '%';
 
-export function results(app, { game, summary: s, prevBest }) {
+export function results(app, { game, summary: s, prevBest, progress = { stars: 0 } }) {
   let best, tiles;
   if (game === 'aah') {
     best = prevBest > 0 && s.bestHold > prevBest;
@@ -24,6 +24,8 @@ export function results(app, { game, summary: s, prevBest }) {
     <section class="screen center">
       ${app.doseTrail()}
       <div class="hero-row compact">${MASCOT}<div class="bubble">${best ? 'New best! 🎉' : 'Well done!'}</div></div>
+      <div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>
+      ${progress.levelUp ? `<div class="levelup">⬆️ Level ${progress.levelUp}!${(progress.newlyUnlocked || []).map((g) => ` <span class="unlocked">🔓 ${g.icon} ${g.title}</span>`).join('')}</div>` : ''}
       <div class="stats">
         ${tiles.map(([i, v, k]) => `<div class="stat" aria-label="${k}"><div class="stat-i">${i}</div><div class="stat-v">${v}</div></div>`).join('')}
       </div>

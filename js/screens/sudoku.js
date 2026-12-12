@@ -4,6 +4,7 @@
 // Gentle on volume: any aah at the user's normal speaking level counts; loudness never matters.
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
+import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { AAH_FACE } from '../ui/art.js';
 import { createDial } from '../ui/dial.js';
@@ -15,7 +16,8 @@ export function sudoku(app, { cal }) {
   const voiceDb = Math.max(cal.noiseDb + A.voiceAboveNoiseDb, cal.aahDb - 15);
   const shoutDb = cal.aahDb + A.shoutAboveTargetDb + 3;
 
-  const { solution, grid, order } = makePuzzle(Z.blanks);
+  // More empty squares as the player's Sudoku level rises.
+  const { solution, grid, order } = makePuzzle(Math.min(10, Z.blanks + gameLevel('sudoku') - 1));
   const el = h(`
     <section class="screen sudoku">
       <div class="counter" id="count"></div>
@@ -95,8 +97,8 @@ export function sudoku(app, { cal }) {
     fb.text('Solved!');
     await sleep(1600);
     const summary = { cells: order.length, wrong: stats.wrong, voicedSec: stats.voicedMs / 1000 };
-    app.store.addSession('sudoku', summary);
-    app.go('results', { game: 'sudoku', summary });
+    const progress = recordGame('sudoku', summary);
+    app.go('results', { game: 'sudoku', summary, progress });
   })();
 
   return () => { alive = false; unsub(); };

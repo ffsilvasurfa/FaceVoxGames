@@ -4,6 +4,7 @@
 // small smile can fill the cartoon, while the bar shows the real amount.
 import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
+import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createAvatar } from '../ui/avatar.js';
 import { createDial } from '../ui/dial.js';
@@ -118,8 +119,8 @@ export function smile(app, { cal }) {
       avgPeakPct: results.reduce((a, r) => a + r.peakPct, 0) / results.length,
       peakRaw, calRest: cal.rest, calMax: cal.max, rounds: results,
     };
-    app.store.addSession('smile', summary);
-    app.go('results', { game: 'smile', summary, prevBest });
+    const progress = recordGame('smile', summary);
+    app.go('results', { game: 'smile', summary, prevBest, progress });
   })();
 
   return () => { alive = false; unsub(); document.body.classList.remove('show-cam'); };

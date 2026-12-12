@@ -2,6 +2,7 @@
 import { Engine } from './engine/engine.js';
 import { store } from './store.js';
 import { ICONS } from './ui/icons.js';
+import { game, pickDailyGame } from './progress.js';
 import { home } from './screens/home.js';
 import { name } from './screens/name.js';
 import { games } from './screens/games.js';
@@ -68,13 +69,10 @@ const app = {
   // Daily dose: the guided flow from the home arrow.
   // calibrate (if not done today) -> aah warm-up -> smile warm-up -> a new game -> done.
   dose: null,
-  DOSE: [
-    { id: 'aah', icon: '😮' },
-    { id: 'smile', icon: '😁' },
-    { id: 'sudoku', icon: '🔢' },
-  ],
+  // Steps: the two warm-ups, then a random unlocked game (picked when the dose starts).
+  get DOSE() { return app.dose ? app.dose.steps : []; },
   startDose(askName) {
-    app.dose = { i: -1 };
+    app.dose = { i: -1, steps: [game('aah'), game('smile'), pickDailyGame()] };
     const today = new Date().toLocaleDateString('en-CA');
     const calToday = ['voice', 'face'].every((k) => {
       const c = store.lastCalibration(k);
@@ -88,8 +86,16 @@ const app = {
     if (!app.dose) return app.go('games');
     const step = app.DOSE[++app.dose.i];
     if (!step) { app.dose = null; return app.go('doseDone'); }
-    if (step.id === 'sudoku') return app.go('sudoku', { cal: store.lastCalibration('voice') });
-    app.go('intro', { game: step.id });
+    app.playGame(step.id);
+  },
+  // Start a game: calibrate first if there has never been one; Aah and Smile open with the therapist video.
+  async playGame(id) {
+    if (!(await app.ensureEngine())) return;
+    const g = game(id);
+    const cal = store.lastCalibration(g.cal);
+    if (!cal) return app.go('calibrate', { next: app.dose ? 'dose-retry' : 'games' });
+    if (id === 'aah' || id === 'smile') app.go('intro', { game: id });
+    else app.go(id, { cal });
   },
   // Row of step icons shown during the daily flow, so people always know where they are.
   doseTrail() {

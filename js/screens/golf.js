@@ -4,6 +4,7 @@
 // Gentle on volume: any aah at normal speaking level counts.
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
+import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
 
@@ -14,7 +15,9 @@ export function golf(app, { cal }) {
   const voiceDb = Math.max(cal.noiseDb + A.voiceAboveNoiseDb, cal.aahDb - 15);
   const shoutDb = cal.aahDb + A.shoutAboveTargetDb + 3;
   const yAt = (sec) => TEE - (Math.min(sec, G.fieldS) / G.fieldS) * (TEE - TOP);
-  const tolPx = (G.toleranceS / G.fieldS) * (TEE - TOP);
+  // The hole gets a little smaller as the player's Golf level rises.
+  const tol = Math.max(0.25, G.toleranceS - 0.04 * (gameLevel('golf') - 1));
+  const tolPx = (tol / G.fieldS) * (TEE - TOP);
 
   const el = h(`
     <section class="screen golf">
@@ -107,7 +110,7 @@ export function golf(app, { cal }) {
         const sec = cur.ms / 1000;
         cur = null;
         if (sec < 0.3) { t--; continue; } // a cough or a click doesn't use up a try
-        const sink = Math.abs(sec - target) <= G.toleranceS;
+        const sink = Math.abs(sec - target) <= tol;
         await roll(sink ? yAt(target) : yAt(sec), sink);
         if (sink) { made = t; break; }
         fb.text(sec < target ? 'A bit longer' : 'A bit shorter');
@@ -122,8 +125,8 @@ export function golf(app, { cal }) {
     }
     if (!alive) return;
     const summary = { score, maxScore: G.holes.length * G.tries, holesInOne, holes };
-    app.store.addSession('golf', summary);
-    app.go('results', { game: 'golf', summary });
+    const progress = recordGame('golf', summary);
+    app.go('results', { game: 'golf', summary, progress });
   })();
 
   return () => { alive = false; unsub(); };

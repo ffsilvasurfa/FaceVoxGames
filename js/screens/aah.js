@@ -4,6 +4,7 @@
 // a sliding bar against the target, and a watch-style dial for the hold.
 import { h, $, sleep, clamp, std } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
+import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
 import { AAH_FACE } from '../ui/art.js';
@@ -118,8 +119,8 @@ export function aah(app, { cal }) {
       zonePct: avg('zonePct'), steadyPct: avg('steadyPct'), shoutPct: avg('shoutPct'),
       targetDbfs: target, noiseDbfs: noise, attempts: results,
     };
-    app.store.addSession('aah', summary);
-    app.go('results', { game: 'aah', summary, prevBest });
+    const progress = recordGame('aah', summary);
+    app.go('results', { game: 'aah', summary, prevBest, progress });
   })();
 
   return () => { alive = false; unsub(); };

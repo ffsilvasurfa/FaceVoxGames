@@ -1,5 +1,6 @@
-// Progress: visual only. Streak flame, and this week's practice as stacked bars per game.
+// Progress: visual only. Level, streak, this week's games, and each game's level and best.
 import { h, $ } from '../ui/dom.js';
+import { GAMES, isUnlocked, playerLevel, levelProgress, totalStars, gameLevel, highScore } from '../progress.js';
 
 const SERIES = [
   { type: 'aah', icon: '😮', color: '#2f8fe0', label: 'Aah' },
@@ -12,8 +13,9 @@ export function stats(app) {
   const streak = s.streak();
   const sessions = s.sessions();
   const dayKey = (d) => new Date(d).toLocaleDateString('en-CA');
+  const level = playerLevel(), prog = levelProgress(), stars = totalStars();
 
-  // Last 7 days ending today.
+  // Last 7 days ending today, stacked by game type.
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (6 - i));
     const k = dayKey(d);
@@ -21,8 +23,6 @@ export function stats(app) {
     return { d, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), today: i === 6 };
   });
   const max = Math.max(3, ...days.map((d) => d.total));
-
-  // Chart geometry
   const W = 340, H = 200, base = 168, top = 22, bw = 30, gap = (W - 7 * bw) / 8;
   const unit = (base - top) / max;
   const bars = days.map((d, i) => {
@@ -33,7 +33,6 @@ export function stats(app) {
       if (!n) return '';
       const hgt = n * unit;
       y -= hgt;
-      // 2px surface gap between stacked segments; rounded top only on the top segment.
       return `<rect x="${x}" y="${y + 1}" width="${bw}" height="${Math.max(0, hgt - 2)}" rx="4" fill="${ser.color}"/>`;
     }).join('');
     const tip = `${d.d.toLocaleDateString(undefined, { weekday: 'long' })}: ` + SERIES.map((x) => `${x.label} ${d.counts[x.type]}`).join(', ');
@@ -44,14 +43,14 @@ export function stats(app) {
       <text x="${x + bw / 2}" y="${base + 22}" class="bar-day">${d.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</text></g>`;
   }).join('');
 
+  const played = GAMES.filter((g) => isUnlocked(g));
   const el = h(`
     <section class="screen">
       <header class="bar"><span></span><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button></header>
-      <div class="streak-big" aria-label="${streak} days in a row">
-        <span class="flame">🔥</span><span class="streak-n">${streak}</span>
-      </div>
-      <div class="week-dots" aria-hidden="true">
-        ${days.map((d) => `<i class="${d.total ? 'on' : ''}${d.today ? ' today' : ''}"></i>`).join('')}
+      <div class="top-badges">
+        <div class="level-badge" aria-label="Level ${level}"><span class="lv">${level}</span>
+          <div class="lv-bar"><div style="width:${prog * 100}%"></div></div><span class="lv-stars">★ ${stars}</span></div>
+        <div class="streak-big" aria-label="${streak} days in a row"><span class="flame">🔥</span><span class="streak-n">${streak}</span></div>
       </div>
       <div class="chart-card">
         <svg viewBox="0 0 ${W} ${H}" class="week-chart" role="img" aria-label="Games played each day this week">
@@ -59,6 +58,14 @@ export function stats(app) {
           ${bars}
         </svg>
         <div class="legend">${SERIES.map((x) => `<span><i style="background:${x.color}"></i>${x.icon}</span>`).join('')}</div>
+      </div>
+      <div class="game-rows">
+        ${played.map((g) => {
+          const hs = highScore(g.id);
+          return `<div class="game-row"><span class="mini-tile ${g.color}">${g.icon}</span>
+            <span class="gr-lv" aria-label="Level">⭐ ${gameLevel(g.id)}</span>
+            <span class="gr-hs" aria-label="Best">${hs ? '🏆 ' + hs : '–'}</span></div>`;
+        }).join('')}
       </div>
     </section>`);
   app.root.append(el);

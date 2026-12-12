@@ -29,7 +29,7 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 
 - **Home**: mascot greeting ("Welcome to FaceVox Games!" first time, "Hi NAME, let's start" after) and one big arrow.
 - **Daily dose** (the arrow): name (first visit) → calibration (if not done today) → Aah warm-up →
-  Smile warm-up → Aah Sudoku → "All done for today!". A row of step icons
+  Smile warm-up → a random unlocked game (Sudoku or Golf) → "All done for today!". A row of step icons
   shows where you are.
 - **Calibration**: quiet room, comfortable "aah", relaxed face, biggest smile. Saved for Progress.
 - **Bottom menu** on every screen: Home, Games (all games; future ones greyed and locked), Progress
@@ -58,6 +58,17 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
   counts, and only shouting gets a gentle "Softer".
 - Wrong answer: gentle shake, try again; after two misses the answer shows faintly in the square.
 - It is the third step of the daily dose and has its own tile in Games.
+
+**Aah Mini-golf** (`js/screens/golf.js`)
+- Hold an "aah" to putt: the longer the hold, the further the ball rolls. A dotted aim line grows
+  while you hold. 5 holes, each further away; 3 tries each; 3/2/1 points; score out of 15.
+
+## Progression (`js/progress.js`)
+
+- Every game earns 1–3 stars. Every 5 stars is a new player level; levels unlock games
+  (Golf at level 2, future games at 3–6). Settings has "Unlock all games" for testing.
+- Each game also has its own level (every 6 stars), which raises difficulty: more Sudoku squares,
+  a smaller golf hole. Progress shows level, streak, the week's chart, and each game's level and best.
 
 ## About the dB numbers
 

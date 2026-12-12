@@ -13,6 +13,7 @@ export function settings(app) {
     <section class="screen">
       <header class="bar"><span class="home-space"></span></header>
       <h2 class="headline">Settings</h2>
+      <label class="setting check"><input type="checkbox" id="unlock" ${s.unlockAll ? 'checked' : ''}> Unlock all games (for testing)</label>
       <label class="setting">Voice target above comfortable level <output id="o-boost"></output>
         <input type="range" id="boost" min="0" max="8" step="1" value="${val.targetBoostDb}"></label>
       <label class="setting">dB estimate offset <output id="o-off"></output>
@@ -31,6 +32,7 @@ export function settings(app) {
   };
   bind('boost', 'o-boost', 'targetBoostDb', (v) => `+${v} dB`);
   bind('off', 'o-off', 'dbOffset', (v) => `${v}`);
+  $(el, '#unlock').onchange = (e) => app.store.saveSettings({ unlockAll: e.target.checked });
   $(el, '#clear').onclick = (e) => {
     if (e.target.dataset.confirm) { app.store.clearAll(); app.go('home'); return; }
     e.target.dataset.confirm = '1';

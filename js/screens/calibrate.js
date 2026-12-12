@@ -100,7 +100,10 @@ export function calibrate(app, { next = 'games' }) {
     cue.innerHTML = '<div class="cue-emoji">👍</div>';
     instr.textContent = 'All set!';
     await sleep(1000);
-    if (alive) (next === 'dose' ? app.nextDose() : app.go(next));
+    if (!alive) return;
+    if (next === 'dose') app.nextDose();
+    else if (next === 'dose-retry') app.playGame(app.DOSE[app.dose.i].id);
+    else app.go(next);
   })();
 
   return () => { alive = false; unsub(); document.body.classList.remove('show-cam'); };
