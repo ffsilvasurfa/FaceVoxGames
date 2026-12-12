@@ -61,7 +61,8 @@ export function intro(app, { game }) {
     requestAnimationFrame(loop);
   })(performance.now());
   const next = () => app.go(game, { cal: app.store.lastCalibration(v.cal) });
-  video.addEventListener('ended', next);
+  // When the video ends it stays on the last picture; the arrow moves on (no rushing).
+  video.addEventListener('ended', () => $(el, '#skip').classList.add('nudge-glow'));
   video.addEventListener('error', () => {
     if (video.getAttribute('src') === v.src) return;
     video.src = v.src;

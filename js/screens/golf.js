@@ -2,6 +2,7 @@
 // A dotted aim line grows up the green while you hold, so you can see when to stop.
 // 5 holes, each further away; 3 tries per hole. Score: 3 points for a hole in one, 2, 1, or 0.
 // Gentle on volume: any aah at normal speaking level counts.
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
@@ -130,6 +131,11 @@ export function golf(app, { cal }) {
   }
 
   (async () => {
+    q('#hole').innerHTML = `Hole 1 <small>of ${G.holes.length}</small>`;
+    placeHole(G.holes[0], G.angles[0] || 0);
+    await resetBall(G.tries - 1, false);
+    await waitTap(el, { float: true });
+    if (!alive) return;
     let score = 0, holesInOne = 0;
     const holes = [];
     for (let i = 0; i < G.holes.length && alive; i++) {

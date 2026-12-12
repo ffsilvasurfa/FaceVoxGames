@@ -456,3 +456,12 @@ body.has-skip .golf .green { max-height: calc(100dvh - 22rem); }
 .lv-slots { font-size: 1.35rem; white-space: nowrap; }
 .lv-next { white-space: nowrap; }
 .top-badges { gap: .8rem; flex-wrap: wrap; }
+/* Tap-to-start button: every game and calibration step waits for the player */
+.ready-btn { width: 6.2rem; height: 6.2rem; border-radius: 50%; border: none; background: var(--blue); color: #fff; font-size: 2.8rem; flex: none;
+  padding-left: .3rem; margin: .4rem auto; box-shadow: 0 6px 0 var(--blue-dark), 0 0 0 10px rgba(63,164,236,.18); cursor: pointer; animation: readypulse 1.6s ease-in-out infinite; }
+.ready-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--blue-dark); }
+.ready-btn.float { position: fixed; left: 50%; top: 42%; margin: 0 0 0 -3.1rem; z-index: 11; }
+.ready-btn.float:active { transform: translateY(4px); }
+.aah-side { flex-direction: column; }
+@keyframes readypulse { 50% { box-shadow: 0 6px 0 var(--blue-dark), 0 0 0 20px rgba(63,164,236,.08); } }
+.nudge-glow { animation: readypulse 1.6s ease-in-out infinite; }

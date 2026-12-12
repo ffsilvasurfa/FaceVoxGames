@@ -1,5 +1,6 @@
 // Calibration: measures voice and smile strength and saves them (shown in Progress).
 //  1 quiet room (noise floor)  2 comfortable sustained 'aah'  3 relaxed face  4 biggest smile
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep, median, percentile, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { createDial } from '../ui/dial.js';
@@ -26,6 +27,8 @@ export function calibrate(app, { next = 'games' }) {
     fill.style.width = (v * 100).toFixed(1) + '%';
   });
   const set = (n, icon, text) => { step.textContent = `${n}/4`; cue.innerHTML = icon; instr.textContent = text; };
+  // Each step is shown first and starts only when the player taps.
+  const ready = async () => { await waitTap(dialwrap); return alive; };
 
   async function countdown() {
     const save = cue.innerHTML;
@@ -58,11 +61,13 @@ export function calibrate(app, { next = 'games' }) {
 
   async function runVoice() {
     set(1, '<div class="cue-emoji">🤫</div>', 'Quiet');
-    await sleep(1000);
+    if (!(await ready())) return null;
+    await sleep(600);
     const quiet = await record(C.quietSeconds, (f) => f.db);
     const noiseDb = percentile(quiet, 0.2); // low percentile: robust to a brief noise during the quiet step
     for (let tries = 0; alive; tries++) {
       set(2, aahFace(), tries ? 'Aah, a bit louder' : 'Aah');
+      if (!(await ready())) return null;
       await countdown();
       const vals = await record(C.aahSeconds, (f) => f.db);
       const voiced = vals.filter((d) => d > noiseDb + CONFIG.aah.voiceAboveNoiseDb);
@@ -74,12 +79,14 @@ export function calibrate(app, { next = 'games' }) {
   async function runFace() {
     await waitForFace();
     set(3, '<div class="cue-emoji">😐</div>', 'Relax');
-    await sleep(1200);
+    if (!(await ready())) return null;
+    await sleep(600);
     const restVals = await record(C.restFaceSeconds, (f) => (f.facePresent ? f.smileRaw : null));
     const rest = median(restVals) || 0;
     for (let tries = 0; alive; tries++) {
       await waitForFace();
       set(4, '<div class="cue-emoji">😁</div>', tries ? 'Bigger smile!' : 'Big smile!');
+      if (!(await ready())) return null;
       await countdown();
       const vals = await record(C.bigSmileSeconds, (f) => (f.facePresent ? f.smileRaw : null));
       const max = percentile(vals, 0.9) || 0;
@@ -99,7 +106,7 @@ export function calibrate(app, { next = 'games' }) {
     step.textContent = '';
     cue.innerHTML = '<div class="cue-emoji">👍</div>';
     instr.textContent = 'All set!';
-    await sleep(1000);
+    await waitTap(dialwrap, { label: 'Continue', icon: '➜' });
     if (!alive) return;
     if (next === 'dose') app.nextDose();
     else if (next === 'dose-retry') app.playGame(app.DOSE[app.dose.i].id);

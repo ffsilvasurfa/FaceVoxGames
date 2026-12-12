@@ -1,5 +1,6 @@
 // Sudoku onboarding: practise picking numbers on the dial.
 // "Say aah to select [flashing number]" -> "You selected N!" -> after 3 correct, "Try Sudoku".
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { sfx } from '../ui/sound.js';
@@ -31,6 +32,9 @@ export function sudokuTrain(app, { cal }) {
   go.onclick = () => { app.store.saveProfile({ sudokuTrained: true }); app.go('sudoku', { cal }); };
 
   (async () => {
+    say.innerHTML = 'Pick a number with aah';
+    await waitTap($(el, '.train-dial'), { float: true });
+    if (!alive) return;
     let target = 1 + Math.floor(Math.random() * 4), retry = false;
     while (alive && correct < NEED) {
       say.innerHTML = `${retry ? 'Try again! ' : ''}Say aah to select ${big(target)}`;

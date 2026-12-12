@@ -2,6 +2,7 @@
 // "YOU" copies the player's smile live. Match it and hold to win the round.
 // Both faces are scaled to the player's own calibrated biggest smile, so even a
 // small smile can fill the cartoon, while the bar shows the real amount.
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
@@ -92,6 +93,8 @@ export function smile(app, { cal }) {
   }
 
   (async () => {
+    await waitTap($(el, '.match-mid'));
+    if (!alive) return;
     fb.text("Let's go!");
     await sleep(1500);
     for (let i = 0; i < reps && alive; i++) {

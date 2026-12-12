@@ -2,6 +2,7 @@
 // Scores volume (time in the personal target zone), sustain (hold time),
 // steadiness (no wavering) and flags shouting. Visual feedback only:
 // a sliding bar against the target, and a watch-style dial for the hold.
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep, clamp, std } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
@@ -114,6 +115,11 @@ export function aah(app, { cal }) {
     attemptLabel.textContent = `${i + 1}/${A.attempts}`;
     dial.update(0);
     fb.text('');
+    // Wait for the player before every try.
+    side.classList.remove('both');
+    showBuddy(0);
+    await waitTap(side, { label: i ? 'Next try' : 'Start' });
+    if (!alive) return null;
     showCue('<div class="cue-text">Let\'s go!</div>');
     await sleep(1400);
     // Every try counts, however long. If nothing is heard for 15 s, move on gently.

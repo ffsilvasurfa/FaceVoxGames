@@ -2,6 +2,7 @@
 // with a sustained 'aah' on the zone dial (see zone-picker.js). A miss resets the hand at once;
 // a wrong number shakes and clears; Skip square fills in the answer and moves on.
 // Gentle on volume: any aah at the user's normal speaking level counts.
+import { waitTap } from '../ui/ready.js';
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
@@ -78,6 +79,8 @@ export function sudoku(app, { cal }) {
   }
 
   (async () => {
+    await waitTap(el, { float: true });
+    if (!alive) return;
     fb.text('Aah… stop on your number');
     await sleep(2000);
     for (let i = 0; i < order.length && alive; i++) await askCell(...order[i], i);
