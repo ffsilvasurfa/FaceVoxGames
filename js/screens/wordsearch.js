@@ -1,0 +1,152 @@
+// Spoken Word Search. Find a word in the grid and SAY it clearly: speech-to-text listens,
+// and when it understands a word on the list, the word is coloured in on the grid.
+// What it heard is shown live, so people can see how clearly they spoke.
+// Level 1: across and down. Level 2: plus diagonals. Level 3+: any direction, including backwards.
+// If the browser has no speech recognition, tapping the word on the list marks it instead.
+// With { demo: true } a short teddy demo comes first.
+import { h, $, sleep } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
+import { recordGame, gameLevel } from '../progress.js';
+import { createCharacter } from '../ui/character.js';
+import { waitTap } from '../ui/ready.js';
+import { sfx } from '../ui/sound.js';
+import { music } from '../ui/music.js';
+import { makeWordSearch } from '../games/wordsearch-grid.js';
+import { createListener, speechSupported, bestMatch } from '../engine/speech.js';
+
+const COLORS = ['#3fa4ec', '#f2b400', '#8a6bef', '#3fae46', '#ef6aa0', '#16bfae', '#e0662c'];
+const CELL = 60;
+
+function gridSvg(grid, id = 'ws') {
+  const n = grid.length;
+  return `<svg viewBox="0 0 ${n * CELL} ${n * CELL}" class="ws-grid" id="${id}" aria-hidden="true">
+    <g class="ws-found"></g>
+    <g class="ws-hint"></g>
+    ${grid.map((row, r) => row.map((ch, c) => `<text x="${c * CELL + CELL / 2}" y="${r * CELL + CELL / 2 + 1}" data-r="${r}" data-c="${c}">${ch}</text>`).join('')).join('')}
+  </svg>`;
+}
+// A rounded coloured band from the first to the last letter of a word.
+function band(cells, color) {
+  const [r0, c0] = cells[0], [r1, c1] = cells[cells.length - 1];
+  const x1 = c0 * CELL + CELL / 2, y1 = r0 * CELL + CELL / 2, x2 = c1 * CELL + CELL / 2, y2 = r1 * CELL + CELL / 2;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${CELL * 0.78}" stroke-linecap="round" opacity=".55" class="ws-band"/>`;
+}
+
+export function wordsearch(app, { cal, demo = false }) {
+  return demo ? wordsearchDemo(app, cal) : wordsearchGame(app, cal);
+}
+
+function wordsearchDemo(app, cal) {
+  const grid = [['D', 'C', 'A', 'T'], ['O', 'R', 'U', 'E'], ['G', 'S', 'N', 'K'], ['B', 'H', 'P', 'L']];
+  const el = h(`
+    <section class="screen center ws-demo">
+      <h2 class="game-title">Word Search</h2>
+      <div class="ws-demo-row"><div id="buddy"></div><div class="say-bubble" id="say">Find a word…</div></div>
+      <div class="ws-demo-grid">${gridSvg(grid, 'demogrid')}</div>
+      <button class="go-btn small" id="go" aria-label="Your turn">${ICONS.next}</button>
+    </section>`);
+  app.root.append(el);
+  const buddy = createCharacter('player');
+  buddy.el.classList.add('demo-buddy');
+  $(el, '#buddy').replaceWith(buddy.el);
+  const svg = $(el, '#demogrid'), say = $(el, '#say');
+  let alive = true;
+  $(el, '#go').onclick = () => app.go('words', { cal });
+  (async () => {
+    while (alive) {
+      svg.querySelector('.ws-found').innerHTML = '';
+      svg.querySelectorAll('text').forEach((t) => t.classList.remove('lit', 'scan'));
+      say.textContent = 'Find a word…'; buddy.update({ look: { x: 0.3, y: 0.6 } });
+      await sleep(1600); if (!alive) return;
+      for (const c of [1, 2, 3]) { svg.querySelector(`text[data-r="0"][data-c="${c}"]`).classList.add('scan'); await sleep(450); }
+      say.textContent = 'Say it: "CAT!"'; buddy.update({ open: 0.6, smileL: 0.3, smileR: 0.3 });
+      await sleep(900); if (!alive) return;
+      buddy.update({ smileL: 1, smileR: 1 });
+      svg.querySelector('.ws-found').innerHTML = band([[0, 1], [0, 3]], COLORS[0]);
+      svg.querySelectorAll('text.scan').forEach((t) => t.classList.replace('scan', 'lit'));
+      sfx.pop();
+      say.textContent = 'Found it!';
+      await sleep(2600);
+    }
+  })();
+  return () => { alive = false; };
+}
+
+function wordsearchGame(app, cal) {
+  const level = gameLevel('words');
+  const { grid, placed, theme } = makeWordSearch(level);
+  const canSpeak = speechSupported();
+  const el = h(`
+    <section class="screen ws">
+      <div class="ws-top"><span class="ws-theme">${theme.icon}</span><div class="counter" id="count">0/${placed.length}</div></div>
+      <div class="ws-wrap">${gridSvg(grid)}</div>
+      <div class="ws-words">${placed.map((p, i) => `<button class="ws-chip" data-i="${i}">${p.word}</button>`).join('')}</div>
+      <div class="ws-heard" id="heard"><span class="ear">👂</span><span id="heardtext">${canSpeak ? 'Say a word you find' : 'Tap a word when you find it'}</span></div>
+    </section>`);
+  app.root.append(el);
+  const svg = $(el, '#ws'), found = svg.querySelector('.ws-found'), hintG = svg.querySelector('.ws-hint');
+  const heard = $(el, '#heard'), heardText = $(el, '#heardtext'), count = $(el, '#count');
+  const done = new Set();
+  let alive = true, hints = 0, lastFind = performance.now();
+
+  function markFound(i) {
+    if (done.has(i)) return;
+    done.add(i);
+    const p = placed[i], color = COLORS[i % COLORS.length];
+    found.insertAdjacentHTML('beforeend', band(p.cells, color));
+    p.cells.forEach(([r, c]) => svg.querySelector(`text[data-r="${r}"][data-c="${c}"]`).classList.add('lit'));
+    const chip = el.querySelector(`.ws-chip[data-i="${i}"]`);
+    chip.classList.add('done'); chip.style.background = color;
+    hintG.innerHTML = '';
+    count.textContent = `${done.size}/${placed.length}`;
+    lastFind = performance.now();
+    sfx.pop();
+  }
+
+  const listener = createListener({
+    onResult(alts, isFinal) {
+      const remaining = placed.map((p, i) => [p.word, i]).filter(([, i]) => !done.has(i));
+      const m = bestMatch(alts, remaining.map(([w]) => w));
+      heardText.textContent = `"${alts[0].trim()}"`;
+      heard.classList.toggle('final', isFinal);
+      if (m) {
+        const i = remaining.find(([w]) => w === m.word)[1];
+        markFound(i);
+        heardText.textContent = `"${m.word.toLowerCase()}" ✔`;
+        heard.classList.add('match');
+        setTimeout(() => heard.classList.remove('match'), 1200);
+      }
+    },
+    onState(state, detail) {
+      heard.classList.toggle('listening', state === 'listening');
+      if (state === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) heardText.textContent = 'Tap a word when you find it';
+    },
+  });
+  // Tapping a word on the list also works (always on if there's no speech recognition).
+  el.querySelectorAll('.ws-chip').forEach((b) => (b.onclick = () => { if (!canSpeak || !listener.active) markFound(+b.dataset.i); }));
+
+  (async () => {
+    music.stopNow();
+    await waitTap(el, { float: true, onTap: () => { if (canSpeak) listener.start(); } });
+    if (!alive) return;
+    // Gentle hint: after 40 s without finding a word, the first letter of one glows.
+    while (alive && done.size < placed.length) {
+      await sleep(500);
+      if (performance.now() - lastFind > 40000 && !hintG.innerHTML) {
+        const i = placed.findIndex((_, k) => !done.has(k));
+        const [r, c] = placed[i].cells[0];
+        hintG.innerHTML = `<circle cx="${c * CELL + CELL / 2}" cy="${r * CELL + CELL / 2}" r="${CELL * 0.42}" class="ws-hintdot"/>`;
+        hints++;
+      }
+    }
+    listener.stop();
+    if (!alive) return;
+    sfx.yay();
+    await sleep(1800);
+    const summary = { words: done.size, total: placed.length, hints, level, theme: theme.name };
+    const progress = recordGame('words', summary);
+    app.go('results', { game: 'words', summary, progress });
+  })();
+
+  return () => { alive = false; listener.stop(); };
+}

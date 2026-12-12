@@ -536,3 +536,28 @@ body #camera.in-slot { position: static; width: 100% !important; height: 100% !i
   opacity: 1; border: 0; border-radius: 0; box-shadow: none; display: block; }
 .tower-cam { position: absolute; left: .5rem; top: .5rem; width: 4.8rem; height: 4.8rem; border-radius: 16px; overflow: hidden;
   border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); background: #000; }
+/* Spoken Word Search */
+.ws { gap: .6rem; }
+.ws-top { display: flex; align-items: center; justify-content: center; gap: .8rem; }
+.ws-theme { font-size: 2rem; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
+.ws-wrap, .ws-demo-grid { background: linear-gradient(#ffffff, #f1f7fc); border-radius: var(--radius); padding: .5rem;
+  box-shadow: 0 5px 0 rgba(160,190,215,.5), 0 12px 22px rgba(20,60,100,.14), inset 0 2px 0 #fff; }
+.ws-grid { width: 100%; max-height: calc(100dvh - 22rem); display: block; margin: 0 auto; }
+.ws-grid text { font-family: inherit; font-weight: 700; font-size: 34px; fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
+.ws-grid text.lit { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: 2px; }
+.ws-band { filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
+.ws-hintdot { fill: none; stroke: #f2b400; stroke-width: 6; animation: readypulse 1.4s ease-in-out infinite; }
+.ws-words { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; }
+.ws-chip { font: inherit; font-weight: 700; font-size: 1.15rem; letter-spacing: .05em; padding: .3rem .8rem; border-radius: 999px; border: none;
+  background: linear-gradient(#ffffff, #eef5fb); box-shadow: 0 3px 0 #c4d6e6; color: var(--ink); }
+.ws-chip.done { color: #fff; text-decoration: line-through; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
+.ws-heard { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: 1.35rem; font-weight: 700; min-height: 2.6rem;
+  background: #fff; border-radius: 999px; padding: .3rem 1rem; box-shadow: 0 3px 0 #c4d6e6; color: var(--muted); }
+.ws-heard.listening .ear { animation: breathe 1.2s ease-in-out infinite; }
+.ws-heard.final { color: var(--ink); }
+.ws-heard.match { color: #fff; background: var(--good); box-shadow: 0 3px 0 #157443; }
+.ws-demo-row { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.ws-demo-row .say-bubble { margin: 0; align-self: center; }
+.ws-demo-grid { width: min(70vw, 15rem); }
+.ws-demo-grid .ws-grid { max-height: none; }
+.ws-grid text.scan { fill: #e0a100; font-size: 40px; }
