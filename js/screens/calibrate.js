@@ -12,7 +12,6 @@ export function calibrate(app, { kind, next }) {
       <div class="count" id="count"></div>
       <div class="hmeter"><div class="hfill" id="fill"></div></div>
       <p class="feedback" id="msg"></p>
-      <button class="btn" id="back">Back</button>
     </section>`);
   app.root.append(el);
   const instr = $(el, '#instr'), count = $(el, '#count'), fill = $(el, '#fill'), msg = $(el, '#msg');
@@ -26,7 +25,6 @@ export function calibrate(app, { kind, next }) {
     const v = kind === 'voice' ? clamp((f.db + 70) / 60) : (f.facePresent ? clamp(f.smileRaw) : 0);
     fill.style.width = (v * 100).toFixed(1) + '%';
   });
-  $(el, '#back').onclick = () => app.go('home');
   if (kind === 'face') document.body.classList.add('show-cam');
 
   async function countdown(n) {

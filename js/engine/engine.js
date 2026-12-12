@@ -15,6 +15,7 @@ export class Engine {
 
   // Must be called from a tap (browsers require a user gesture for mic, camera, and audio).
   async start(onStatus = () => {}) {
+    if (this.running) return; // already started (e.g. user went back to the start screen)
     onStatus('Asking for camera and microphone…');
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: {

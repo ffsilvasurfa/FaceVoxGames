@@ -17,7 +17,7 @@ export function smile(app, { cal }) {
   const el = h(`
     <section class="screen">
       <header class="bar">
-        <button class="icon-btn" id="quit" aria-label="Stop">✕</button>
+        <span class="home-space"></span>
         <div class="step-label" id="rep"></div>
         <div class="dots" id="dots"></div>
       </header>
@@ -41,7 +41,6 @@ export function smile(app, { cal }) {
   const dots = $(el, '#dots');
   dots.innerHTML = Array.from({ length: S.reps }, () => '<i></i>').join('');
   const fb = new Feedback($(el, '#msg'), 2200);
-  $(el, '#quit').onclick = () => app.go('home');
 
   let alive = true;
   let p = 0, present = false;

@@ -17,7 +17,6 @@ export function intro(app, { game }) {
         <button class="btn primary overlay-btn dwell" id="playvid" hidden>▶ Play video<span class="card-hint">or smile</span></button>
       </div>
       <div class="row">
-        <button class="btn" id="back">Back</button>
         <button class="btn primary" id="skip">Skip</button>
       </div>
     </section>`);
@@ -36,6 +35,5 @@ export function intro(app, { game }) {
   const dwell = new Dwell([{ el: playBtn, test: tests.smile(app.store.lastCalibration('face')), action: playNow }]);
   const unsub = app.engine.onFrame((f) => { if (!playBtn.hidden) dwell.update(f); });
   $(el, '#skip').onclick = next;
-  $(el, '#back').onclick = () => app.go('home');
   return () => { video.pause(); unsub(); };
 }

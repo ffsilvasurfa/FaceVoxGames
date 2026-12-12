@@ -23,7 +23,7 @@ export function aah(app, { cal }) {
   const el = h(`
     <section class="screen">
       <header class="bar">
-        <button class="icon-btn" id="quit" aria-label="Stop">✕</button>
+        <span class="home-space"></span>
         <div class="step-label" id="attempt"></div>
         <div class="dots" id="dots"></div>
       </header>
@@ -47,7 +47,6 @@ export function aah(app, { cal }) {
   const attemptLabel = $(el, '#attempt'), dots = $(el, '#dots');
   const fb = new Feedback($(el, '#msg'));
   dots.innerHTML = Array.from({ length: A.attempts }, () => '<i></i>').join('');
-  $(el, '#quit').onclick = () => app.go('home');
 
   let alive = true;
   let cur = null; // live attempt state

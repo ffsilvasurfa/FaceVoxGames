@@ -23,6 +23,15 @@ const app = {
     app.root.replaceChildren();
     app.screen = name;
     cleanup = SCREENS[name](app, params);
+    // Escape hatch on every screen: Home (or, on the home screen itself, back to the start screen).
+    if (name !== 'start') {
+      const toStart = name === 'home';
+      const b = document.createElement('button');
+      b.className = 'home-btn';
+      b.innerHTML = toStart ? '<span aria-hidden="true">⏮</span> Start' : '<span aria-hidden="true">⌂</span> Home';
+      b.onclick = () => app.go(toStart ? 'start' : 'home');
+      app.root.prepend(b);
+    }
     window.scrollTo(0, 0);
   },
 };

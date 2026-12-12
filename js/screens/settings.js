@@ -11,7 +11,7 @@ export function settings(app) {
   };
   const el = h(`
     <section class="screen">
-      <header class="bar"><button class="btn" id="back">Back</button></header>
+      <header class="bar"><span class="home-space"></span></header>
       <h2 class="headline">Settings</h2>
       <label class="setting">Avatar boost <output id="o-gain"></output>
         <input type="range" id="gain" min="1" max="3" step="0.1" value="${val.avatarGain}"></label>
@@ -34,7 +34,6 @@ export function settings(app) {
   bind('gain', 'o-gain', 'avatarGain', (v) => `×${v.toFixed(1)}`);
   bind('boost', 'o-boost', 'targetBoostDb', (v) => `+${v} dB`);
   bind('off', 'o-off', 'dbOffset', (v) => `${v}`);
-  $(el, '#back').onclick = () => app.go('home');
   $(el, '#clear').onclick = (e) => {
     if (e.target.dataset.confirm) { app.store.clearAll(); app.go('home'); return; }
     e.target.dataset.confirm = '1';

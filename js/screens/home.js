@@ -8,6 +8,7 @@ export function home(app) {
   const el = h(`
     <section class="screen">
       <header class="bar">
+        <span class="home-space"></span>
         <div class="streak" title="Days in a row">${streak > 0 ? `🔥 ${streak} day${streak > 1 ? 's' : ''}` : 'Welcome'}</div>
         <button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button>
       </header>

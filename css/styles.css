@@ -127,3 +127,12 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
 body.show-cam #camera { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Always-visible Home button (top left of every screen). */
+.home-btn { position: fixed; top: calc(.8rem + env(safe-area-inset-top)); left: max(.8rem, calc(50% - 320px + .8rem)); z-index: 10;
+  font: inherit; font-weight: 800; font-size: 1.05rem; min-height: 56px; padding: .4rem 1rem; border-radius: 999px;
+  border: 3px solid var(--ink); background: var(--panel); color: var(--ink); cursor: pointer; display: flex; align-items: center; gap: .35rem; }
+.home-btn span { font-size: 1.4rem; line-height: 1; }
+.home-space { width: 7.5rem; height: 56px; flex: none; }
+.center .home-space { display: none; }
+.screen.center { padding-top: 5rem; }
