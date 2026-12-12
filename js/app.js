@@ -14,8 +14,9 @@ import { results } from './screens/results.js';
 import { settings } from './screens/settings.js';
 import { newgame, doseDone } from './screens/dose.js';
 import { sudoku } from './screens/sudoku.js';
+import { golf } from './screens/golf.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;

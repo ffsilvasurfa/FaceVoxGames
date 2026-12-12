@@ -10,6 +10,9 @@ export function results(app, { game, summary: s, prevBest }) {
   if (game === 'aah') {
     best = prevBest > 0 && s.bestHold > prevBest;
     tiles = [['⏱️', s.bestHold.toFixed(1) + 's', 'Longest hold'], ['🎯', pct(s.zonePct), 'On target'], ['〰️', pct(s.steadyPct), 'Steady']];
+  } else if (game === 'golf') {
+    best = false;
+    tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
   } else if (game === 'sudoku') {
     best = false;
     tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled'], ['⏱️', Math.round(s.voicedSec) + 's', 'Aah time']];

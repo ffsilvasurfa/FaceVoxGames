@@ -42,6 +42,12 @@ export const CONFIG = {
     defaultAvatarGain: 1.6,   // avatar shows smile x gain (capped), so small smiles still show
   },
 
+  golf: {
+    holes: [1.5, 2.5, 3.5, 4.5, 6],  // seconds of sustained aah needed to reach each hole
+    tries: 3,
+    toleranceS: 0.45,         // stopping within this many seconds of the hole drops the ball in
+    fieldS: 7,                // the green is this many seconds of aah long
+  },
   sudoku: {
     blanks: 5,                // squares to fill in one puzzle
     stepMs: 1500,             // each quarter of the dial (= the next number) takes this much sustained aah

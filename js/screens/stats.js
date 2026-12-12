@@ -4,6 +4,7 @@ import { h, $ } from '../ui/dom.js';
 const SERIES = [
   { type: 'aah', icon: '😮', color: '#2f8fe0', label: 'Aah' },
   { type: 'smile', icon: '😁', color: '#c98a00', label: 'Smile' },
+  { type: 'play', icon: '🎲', color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf'] },
 ];
 
 export function stats(app) {
@@ -16,7 +17,7 @@ export function stats(app) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (6 - i));
     const k = dayKey(d);
-    const counts = Object.fromEntries(SERIES.map((x) => [x.type, sessions.filter((v) => v.type === x.type && dayKey(v.date) === k).length]));
+    const counts = Object.fromEntries(SERIES.map((x) => [x.type, sessions.filter((v) => (x.types || [x.type]).includes(v.type) && dayKey(v.date) === k).length]));
     return { d, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), today: i === 6 };
   });
   const max = Math.max(3, ...days.map((d) => d.total));

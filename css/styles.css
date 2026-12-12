@@ -234,3 +234,14 @@ body.show-cam #camera { opacity: 1; }
 .dial-quarter { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 6 6; }
 .dial-q { font-size: 34px; font-weight: 700; fill: #9aa9b6; text-anchor: middle; font-family: inherit; }
 .dial-q.reached { fill: var(--ink); }
+
+/* Aah Mini-golf */
+.golf-top { display: flex; align-items: center; justify-content: space-between; }
+.tries { display: flex; gap: .4rem; }
+.tries i { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); display: block; }
+.tries i.used { background: #c9d6e2; border-color: #c9d6e2; }
+.golf-field { position: relative; display: flex; justify-content: center; }
+.green { width: min(100%, 20rem); max-height: 58vh; height: auto; }
+.golf-dial { position: absolute; right: 0; bottom: 0; }
+.golf-dial .dial.small { width: 5.5rem; }
+#flag { transition: opacity .3s; }

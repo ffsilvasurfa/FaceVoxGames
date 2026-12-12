@@ -5,8 +5,9 @@ const GAMES = [
   { id: 'aah', title: 'Aah', icon: '😮', color: 'blue' },
   { id: 'smile', title: 'Smile', icon: '😁', color: 'yellow' },
   { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal' },
+  { id: 'golf', title: 'Golf', icon: '⛳', color: 'green' },
   { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', locked: true },
-  { id: 'football', title: 'Football', icon: '⚽', color: 'green', locked: true },
+  { id: 'football', title: 'Football', icon: '⚽', color: 'teal', locked: true },
   { id: 'stack', title: 'Stack', icon: '🧱', color: 'pink', locked: true },
   { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', locked: true },
 ];
@@ -33,8 +34,9 @@ export function games(app) {
       // Games use the latest calibration; if there has never been one, calibrate first.
       const cal = app.store.lastCalibration(game === 'smile' ? 'face' : 'voice');
       if (!cal) return app.go('calibrate', { next: 'games' });
-      // Sudoku has no therapist video; the others open with one.
-      app.go(game === 'sudoku' ? 'sudoku' : 'intro', game === 'sudoku' ? { cal } : { game });
+      // Aah and Smile open with the therapist's video; the others go straight in.
+      if (game === 'aah' || game === 'smile') app.go('intro', { game });
+      else app.go(game, { cal });
     };
   });
 }
