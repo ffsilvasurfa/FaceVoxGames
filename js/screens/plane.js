@@ -57,7 +57,6 @@ export function plane(app, { cal, demo = false }) {
   // World state. Distances in screen widths (x) and heights (y).
   let alive = true, running = false, autopilot = null, stopDemoSound = () => {};
   let y = 0.62, vy = 0, dist = 0, voiced = false, prop = 0, bump = 0;
-  let crash = null; // { t } while the plane drops after touching a hoop
   let hoops = [], passed = 0, done = 0;
   const flashes = [];
   // Single hoops alternate higher/lower. A "row" is 3 hoops close together on a rising line
@@ -93,14 +92,8 @@ export function plane(app, { cal, demo = false }) {
 
   function step(dt) {
     prop += dt * 40;
-    // Touched a hoop: the plane goes dark and drops to the grass, then takes off again.
-    if (crash) {
-      crash.t += dt;
-      if (crash.t < 1.4) { vy = Math.min(0.9, vy + dt * 1.2); y = Math.min(GROUND - 0.03, y + vy * dt); }
-      else { y += (0.58 - y) * Math.min(1, dt * 2.5); vy = 0; }
-      if (crash.t > 2.6) crash = null;
-      return;
-    }
+    // A touched hoop goes dark and drops out of the sky.
+    for (const hp of hoops) if (hp.fall) { hp.fall.v += dt * 1.4; hp.fall.dy += hp.fall.v * dt; hp.fall.rot += dt * 1.2; }
     // Ease the vertical speed towards climbing or gliding: smooth, never jerky.
     const goal = voiced ? -CLIMB : SINK;
     vy += (goal - vy) * Math.min(1, dt * 4);
@@ -118,9 +111,7 @@ export function plane(app, { cal, demo = false }) {
         done++;
         if (ok) { passed++; sfx.pop(); flashes.push({ x: PLANE_X, y, t: 0 }); }
         else {
-          bump = 1; sfx.miss(); crash = { t: 0 }; vy = 0.1;
-          // the rest of that row is missed too
-          if (hp.row !== undefined) for (const o of hoops) if (o.row === hp.row && o.state === 'ahead') { o.state = 'missed'; done++; }
+          bump = 1; sfx.miss(); hp.fall = { v: 0, dy: 0, rot: 0 };
         }
         if (!autopilot) {
           count.textContent = `${passed}/${HOOPS}`;
@@ -171,8 +162,10 @@ export function plane(app, { cal, demo = false }) {
   }
   // A hoop is drawn in two halves (back, then plane, then front) so the plane flies THROUGH it.
   function hoopHalf(hp, front) {
-    const sx = (hp.x - dist + PLANE_X) * W, sy = hp.y * H, ry = half * H, rx = ry * 0.32, th = Math.max(7, H * 0.022);
-    const col = hp.state === 'passed' ? ['#7ee08a', '#1e9e5a'] : ['#ffe066', '#e0a100'];
+    const fall = hp.fall || { dy: 0, rot: 0 };
+    const sx = (hp.x - dist + PLANE_X) * W, sy = (hp.y + fall.dy) * H, ry = half * H, rx = ry * 0.32, th = Math.max(7, H * 0.022);
+    const col = hp.fall ? ['#6b6f78', '#2f3238'] : hp.state === 'passed' ? ['#7ee08a', '#1e9e5a'] : ['#ffe066', '#e0a100'];
+    if (fall.rot) { g.save(); g.translate(sx, sy); g.rotate(fall.rot); g.translate(-sx, -sy); }
     const grad = g.createLinearGradient(sx - rx, sy - ry, sx + rx, sy + ry);
     grad.addColorStop(0, col[0]); grad.addColorStop(1, col[1]);
     g.lineWidth = th; g.strokeStyle = front ? grad : col[1];
@@ -180,12 +173,13 @@ export function plane(app, { cal, demo = false }) {
     if (front) g.ellipse(sx, sy, rx, ry, 0, -Math.PI / 2, Math.PI / 2); // right half nearer to the viewer
     else g.ellipse(sx, sy, rx, ry, 0, Math.PI / 2, Math.PI * 1.5);
     g.stroke();
-    if (front) { g.lineWidth = th * 0.3; g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(sx, sy, rx, ry - th * 0.25, 0, -Math.PI / 2.4, -Math.PI / 8); g.stroke(); }
+    if (front && !hp.fall) { g.lineWidth = th * 0.3; g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(sx, sy, rx, ry - th * 0.25, 0, -Math.PI / 2.4, -Math.PI / 8); g.stroke(); }
+    if (fall.rot) g.restore();
   }
   function drawPlane() {
     const px = PLANE_X * W, py = y * H, s = H * 0.075;
-    const tilt = crash && crash.t < 1.4 ? 0.7 : Math.max(-0.45, Math.min(0.45, vy * 1.6)) + Math.sin(bump * 20) * bump * 0.25;
-    const dark = crash && crash.t < 1.9;
+    const tilt = Math.max(-0.45, Math.min(0.45, vy * 1.6)) + Math.sin(bump * 20) * bump * 0.25;
+    const dark = false;
     g.save(); g.translate(px, py); g.rotate(tilt);
     // shadow
     g.fillStyle = 'rgba(0,30,60,.12)'; g.beginPath(); g.ellipse(0, s * 1.4, s * 1.2, s * 0.18, 0, 0, Math.PI * 2); g.fill();
