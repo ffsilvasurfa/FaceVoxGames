@@ -15,10 +15,13 @@ export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
     active = true;
     rec = new SR();
     rec.lang = lang;
-    rec.continuous = true;
+    // One phrase at a time, restarted after each: works on iPhone as well as Android/Chrome.
+    rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     rec.onstart = () => onState && onState('listening');
+    rec.onaudiostart = () => onState && onState('audio');
+    rec.onnomatch = () => onState && onState('nomatch');
     rec.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const r = e.results[i];
@@ -28,7 +31,7 @@ export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
     };
     rec.onerror = (e) => {
       onState && onState('error', e.error);
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') active = false;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' || e.error === 'language-not-supported') active = false;
     };
     // Browsers stop listening after a pause: start again straight away while the game wants it.
     rec.onend = () => {
@@ -36,7 +39,7 @@ export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
       clearTimeout(restartTimer);
       restartTimer = setTimeout(() => { if (active) try { rec.start(); } catch { /* already started */ } }, 250);
     };
-    try { rec.start(); } catch { return false; }
+    try { rec.start(); } catch (e) { onState && onState('error', 'start-failed'); return false; }
     return true;
   }
   function stop() {

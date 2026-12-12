@@ -107,6 +107,7 @@ function wordsearchGame(app, cal) {
     onResult(alts, isFinal) {
       const remaining = placed.map((p, i) => [p.word, i]).filter(([, i]) => !done.has(i));
       const m = bestMatch(alts, remaining.map(([w]) => w));
+      gotAnything = true;
       heardText.textContent = `"${alts[0].trim()}"`;
       heard.classList.toggle('final', isFinal);
       if (m) {
@@ -118,17 +119,41 @@ function wordsearchGame(app, cal) {
       }
     },
     onState(state, detail) {
-      heard.classList.toggle('listening', state === 'listening');
-      if (state === 'error' && (detail === 'not-allowed' || detail === 'service-not-allowed')) heardText.textContent = 'Tap a word when you find it';
+      if (state === 'listening' || state === 'audio') { heard.classList.add('listening'); gotStart = true; }
+      if (state === 'error') {
+        lastError = detail;
+        if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported', 'start-failed'].includes(detail)) fallBack(detail);
+      }
     },
   });
-  // Tapping a word on the list also works (always on if there's no speech recognition).
-  el.querySelectorAll('.ws-chip').forEach((b) => (b.onclick = () => { if (!canSpeak || !listener.active) markFound(+b.dataset.i); }));
+  let tapMode = !canSpeak, gotStart = false, gotAnything = false, lastError = '';
+  // If speaking can't work on this phone, say so plainly and let people tap the words instead.
+  function fallBack(why) {
+    if (tapMode) return;
+    tapMode = true;
+    listener.stop();
+    app.engine.resumeMic();
+    el.classList.add('tap-mode');
+    heard.classList.remove('listening');
+    heardText.textContent = why === 'service-not-allowed'
+      ? 'Speaking needs Dictation on (Settings › Keyboard). Tap the words for now'
+      : 'Speaking isn\'t working here. Tap the words you find';
+  }
+  el.querySelectorAll('.ws-chip').forEach((b) => (b.onclick = () => { if (tapMode) markFound(+b.dataset.i); }));
 
   (async () => {
     music.stopNow();
-    await waitTap(el, { float: true, onTap: () => { if (canSpeak) listener.start(); } });
+    // Speech recognition needs the microphone to itself on many phones: free ours first.
+    if (canSpeak) app.engine.pauseMic();
+    await waitTap(el, { float: true, onTap: () => { if (canSpeak && !listener.start()) fallBack('start-failed'); } });
     if (!alive) return;
+    if (canSpeak) heardText.textContent = 'Listening… say a word you find';
+    // Listening never started? Speech isn't really available here: switch to tapping.
+    setTimeout(() => { if (alive && !gotStart && !tapMode) fallBack(lastError || 'no-start'); }, 8000);
+    // Started, but nothing understood after 45 s: keep listening and also allow tapping.
+    setTimeout(() => {
+      if (alive && !gotAnything && !tapMode) { tapMode = true; el.classList.add('tap-mode'); heardText.textContent = 'Not hearing you? You can also tap the words'; }
+    }, 45000);
     // Gentle hint: after 40 s without finding a word, the first letter of one glows.
     while (alive && done.size < placed.length) {
       await sleep(500);
@@ -140,6 +165,7 @@ function wordsearchGame(app, cal) {
       }
     }
     listener.stop();
+    app.engine.resumeMic();
     if (!alive) return;
     sfx.yay();
     await sleep(1800);
@@ -148,5 +174,5 @@ function wordsearchGame(app, cal) {
     app.go('results', { game: 'words', summary, progress });
   })();
 
-  return () => { alive = false; listener.stop(); };
+  return () => { alive = false; listener.stop(); app.engine.resumeMic(); };
 }

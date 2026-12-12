@@ -6,19 +6,25 @@
 // because the tongue blendshape is weak on many phones.
 const avg = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;
 
-export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'], onFire, onChange } = {}) {
+// How strongly the brows are pulled down (a frown), from several face cues. Exported for calibration.
+export function browRaw(b = {}) {
+  return Math.max(avg(b, 'browDownLeft', 'browDownRight'), avg(b, 'mouthFrownLeft', 'mouthFrownRight') * 0.8, avg(b, 'noseSneerLeft', 'noseSneerRight') * 0.7);
+}
+
+export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'], onFire, onChange, frown = null } = {}) {
   let moves = initialMoves;
+  let frownCal = frown; // { rest, max } from the player's own frown, if measured
   const span = Math.max(0.05, cal.max - cal.rest);
   // Relaxed-face baseline for frown and lion face, learned in the first moments (and slowly afterwards).
   let base = null, n = 0;
   const strength = { go: 0, turn: 0, eat: 0 };
   let active = null, since = 0, cooldownUntil = 0;
-  const ON = { go: 0.45, turn: 0.5, eat: 0.5 }, OFF = { go: 0.3, turn: 0.3, eat: 0.3 };
+  const ON = { go: 0.45, turn: 0.4, eat: 0.5 }, OFF = { go: 0.3, turn: 0.25, eat: 0.3 };
 
   function raw(f) {
     const b = f.blend || {};
     return {
-      brow: Math.max(avg(b, 'browDownLeft', 'browDownRight'), avg(b, 'mouthFrownLeft', 'mouthFrownRight') * 0.8),
+      brow: browRaw(b),
       lion: Math.max(b.tongueOut || 0, b.jawOpen || 0),
     };
   }
@@ -28,7 +34,8 @@ export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'
     if (!base) base = { ...r };
     if (n < 60 && !active) { base.brow += (r.brow - base.brow) / ++n; base.lion += (r.lion - base.lion) / n; }
     strength.go = Math.max(0, (f.smileRaw - cal.rest) / span);
-    strength.turn = Math.max(0, (r.brow - base.brow) / 0.35);
+    // With a personal frown calibration, 1.0 = your own strongest frown; otherwise a generous default.
+    strength.turn = frownCal ? Math.max(0, (r.brow - frownCal.rest) / Math.max(0.04, frownCal.max - frownCal.rest)) : Math.max(0, (r.brow - base.brow) / 0.3);
     strength.eat = Math.max(0, (r.lion - base.lion) / 0.45);
     for (const m of ['go', 'turn', 'eat']) if (!moves.includes(m)) strength[m] = 0;
     // a big smile also lifts the brows/jaw a little: don't let it count as the others
@@ -45,5 +52,5 @@ export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'
     }
     return strength;
   }
-  return { update, strength, get active() { return active; }, reset() { active = null; }, setMoves(m) { moves = m; active = null; } };
+  return { update, strength, get active() { return active; }, reset() { active = null; }, setMoves(m) { moves = m; active = null; }, setFrown(fc) { frownCal = fc; } };
 }

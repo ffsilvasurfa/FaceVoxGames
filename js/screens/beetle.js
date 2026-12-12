@@ -12,7 +12,7 @@ import { createCharacter } from '../ui/character.js';
 import { waitTap } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { makeLevel, movesForLevel, MOVE_INTRO, DIRS } from '../games/beetle-levels.js';
-import { createGestures } from '../engine/gestures.js';
+import { createGestures, browRaw } from '../engine/gestures.js';
 
 const CELL = 80, M = 46, PUZZLES = 3;
 const MOVE_INFO = {
@@ -150,7 +150,7 @@ export function beetle(app, { cal }) {
   app.root.append(el);
   const wrap = $(el, '#wrap'), cards = $(el, '#cards'), msg = $(el, '#msg'), lost = $(el, '#lost'), lvText = $(el, '#lv');
   const energy = $(el, '#energy'), efill = $(el, '#efill');
-  let alive = true, board = null, lvl = null, busy = false, fireQueue = null, demoOn = false;
+  let alive = true, board = null, lvl = null, busy = false, fireQueue = null, demoOn = false, calibrating = false;
 
   // Move cards: the player's purple teddy showing each face, with a live bar of how strongly it's seen.
   function buildCards(moves) {
@@ -164,7 +164,7 @@ export function beetle(app, { cal }) {
   const gestures = createGestures(cal, {
     moves: movesForLevel(level),
     onChange: (m) => cards.querySelectorAll('.move-card').forEach((c) => c.classList.toggle('on', c.dataset.m === m)),
-    onFire: (m) => { if (!busy && !demoOn) fireQueue = m; },
+    onFire: (m) => { if (!busy && !demoOn && !calibrating) fireQueue = m; },
   });
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || demoOn;
@@ -198,6 +198,37 @@ export function beetle(app, { cal }) {
     app.store.saveProfile({ beetleSeen: [...seen] });
   }
   $(el, '#help').onclick = async () => { if (demoOn) return; for (const m of movesForLevel(level)) await showDemo(m); };
+
+  // Quick personal frown check (once a day): relaxed face, then the biggest frown.
+  // Frowns differ a lot between people, so this makes the turn as easy to trigger as the smile.
+  const sample = (ms) => new Promise((res) => {
+    const vals = [], t0 = performance.now();
+    const off = app.engine.onFrame((f) => { if (f.facePresent) vals.push(browRaw(f.blend)); if (performance.now() - t0 > ms) { off(); res(vals.sort((a, b) => a - b)); } });
+  });
+  const pct = (v, q) => (v.length ? v[Math.min(v.length - 1, Math.floor(v.length * q))] : 0);
+  async function calibrateFrown() {
+    calibrating = true;
+    try { await doCalibrateFrown(); } finally { calibrating = false; gestures.reset(); fireQueue = null; }
+  }
+  async function doCalibrateFrown() {
+    msg.textContent = 'Relax your face…';
+    const rest = pct(await sample(1500), 0.5);
+    if (!alive || !movesForLevel(level).includes('turn')) return;
+    const today = new Date().toLocaleDateString('en-CA');
+    const saved = app.store.lastCalibration('frown');
+    if (saved && new Date(saved.date).toLocaleDateString('en-CA') === today) { gestures.setFrown({ rest, max: Math.max(rest + 0.06, saved.max) }); msg.textContent = ''; return; }
+    const card = cards.querySelector('.move-card[data-m="turn"]');
+    card && card.classList.add('teach');
+    msg.textContent = 'Now frown, hard!';
+    const max = pct(await sample(2500), 0.85);
+    card && card.classList.remove('teach');
+    const fc = { rest, max: Math.max(rest + 0.06, max) };
+    app.store.addCalibration('frown', fc);
+    gestures.setFrown(fc);
+    msg.textContent = 'Thanks! Relax…';
+    await sleep(1200);
+    msg.textContent = '';
+  }
 
   function loadLevel() {
     lvl = makeLevel(level);
@@ -237,8 +268,8 @@ export function beetle(app, { cal }) {
     if (!alive) return;
     await waitTap(el, { float: true });
     if (!alive) return;
-    msg.textContent = 'Relax your face…';
-    await sleep(1500);
+    await calibrateFrown();
+    if (!alive) return;
     let solved = 0;
     const startLevel = level;
     while (alive && solved < PUZZLES) {
@@ -256,6 +287,7 @@ export function beetle(app, { cal }) {
       if (newMoves.length) {
         // a brand-new move: show its demo first
         for (const m of newMoves) await showDemo(m);
+        if (newMoves.includes('turn')) await calibrateFrown();
       }
     }
     if (!alive) return;

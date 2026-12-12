@@ -39,6 +39,24 @@ export class Engine {
     this.faceReady = true;
   }
 
+  // Speech recognition needs the microphone to itself on many phones (iPhone especially):
+  // release our mic while it listens, and take it back afterwards. The camera keeps running.
+  pauseMic() {
+    if (!this.stream || this.micPaused) return;
+    this.micPaused = true;
+    this.stream.getAudioTracks().forEach((t) => { t.stop(); this.stream.removeTrack(t); });
+  }
+  async resumeMic() {
+    if (!this.micPaused) return;
+    this.micPaused = false;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      s.getAudioTracks().forEach((t) => this.stream.addTrack(t));
+      this.audio.connect(s);
+      if (this.audio.ctx.state === 'suspended') await this.audio.ctx.resume();
+    } catch (e) { console.warn('could not get the microphone back', e); }
+  }
+
   tick = (now) => {
     if (!this.running) return;
     const dt = Math.min(100, now - this.last);

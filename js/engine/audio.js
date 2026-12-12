@@ -14,12 +14,18 @@ export class AudioInput {
   async start(stream) {
     this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (this.ctx.state === 'suspended') await this.ctx.resume();
-    const src = this.ctx.createMediaStreamSource(stream);
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0;
-    src.connect(this.analyser);
+    this.connect(stream);
     this.buf = new Float32Array(this.analyser.fftSize);
+  }
+
+  // (Re)attach a microphone stream to the level meter.
+  connect(stream) {
+    if (this.src) try { this.src.disconnect(); } catch { /* ignore */ }
+    this.src = this.ctx.createMediaStreamSource(stream);
+    this.src.connect(this.analyser);
   }
 
   // Called when a voice game starts (the user is usually quiet then). If the background

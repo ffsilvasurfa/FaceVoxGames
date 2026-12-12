@@ -589,3 +589,6 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .bd-say { font-size: 1.35rem; font-weight: 700; text-align: center; color: var(--blue-dark); }
 .bd-board { width: min(42vw, 11rem); }
 .bd-board .beetle-board { max-height: none; }
+.ws.tap-mode .ws-chip:not(.done) { outline: 3px dashed var(--blue); cursor: pointer; }
+.ws-heard { text-align: center; font-size: 1.15rem; }
+.move-card.teach { animation: readypulse 1.2s ease-in-out infinite; transform: scale(1.1); }
