@@ -1,47 +1,64 @@
-// Progress overview built from the sessions and calibrations kept on this device.
+// Progress: visual only. Streak flame, and this week's practice as stacked bars per game.
 import { h, $ } from '../ui/dom.js';
-import { CONFIG } from '../config.js';
+
+const SERIES = [
+  { type: 'aah', icon: '😮', color: '#2f8fe0', label: 'Aah' },
+  { type: 'smile', icon: '😁', color: '#c98a00', label: 'Smile' },
+];
 
 export function stats(app) {
   const s = app.store;
+  const streak = s.streak();
   const sessions = s.sessions();
-  const aah = sessions.filter((x) => x.type === 'aah');
-  const smile = sessions.filter((x) => x.type === 'smile');
-  const days = new Set(sessions.map((x) => new Date(x.date).toLocaleDateString('en-CA'))).size;
-  const offset = s.settings().dbOffset ?? CONFIG.audio.defaultDbOffset;
-  const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const dayKey = (d) => new Date(d).toLocaleDateString('en-CA');
 
-  // Pair each day's latest voice and face calibration for the history list.
-  const byDay = new Map();
-  for (const c of s.calibrations()) {
-    const k = new Date(c.date).toLocaleDateString('en-CA');
-    byDay.set(k, { ...(byDay.get(k) || {}), date: c.date, [c.kind]: c });
-  }
-  const history = [...byDay.values()].slice(-7).reverse();
+  // Last 7 days ending today.
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6 - i));
+    const k = dayKey(d);
+    const counts = Object.fromEntries(SERIES.map((x) => [x.type, sessions.filter((v) => v.type === x.type && dayKey(v.date) === k).length]));
+    return { d, counts, total: Object.values(counts).reduce((a, b) => a + b, 0), today: i === 6 };
+  });
+  const max = Math.max(3, ...days.map((d) => d.total));
 
-  const tile = (v, k) => `<div class="stat"><div class="stat-v">${v}</div><div class="stat-k">${k}</div></div>`;
+  // Chart geometry
+  const W = 340, H = 200, base = 168, top = 22, bw = 30, gap = (W - 7 * bw) / 8;
+  const unit = (base - top) / max;
+  const bars = days.map((d, i) => {
+    const x = gap + i * (bw + gap);
+    let y = base;
+    const segs = SERIES.map((ser) => {
+      const n = d.counts[ser.type];
+      if (!n) return '';
+      const hgt = n * unit;
+      y -= hgt;
+      // 2px surface gap between stacked segments; rounded top only on the top segment.
+      return `<rect x="${x}" y="${y + 1}" width="${bw}" height="${Math.max(0, hgt - 2)}" rx="4" fill="${ser.color}"/>`;
+    }).join('');
+    const tip = `${d.d.toLocaleDateString(undefined, { weekday: 'long' })}: ` + SERIES.map((x) => `${x.label} ${d.counts[x.type]}`).join(', ');
+    return `<g class="bar${d.today ? ' today' : ''}"><title>${tip}</title>
+      <rect x="${x - gap / 2}" y="${top}" width="${bw + gap}" height="${base - top + 30}" fill="transparent"/>
+      ${segs}
+      ${d.total ? `<text x="${x + bw / 2}" y="${y - 6}" class="bar-val">${d.total}</text>` : ''}
+      <text x="${x + bw / 2}" y="${base + 22}" class="bar-day">${d.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</text></g>`;
+  }).join('');
+
   const el = h(`
     <section class="screen">
-      <h2 class="headline">Your progress</h2>
-      <div class="stats">
-        ${tile(s.streak(), 'days in a row')}
-        ${tile(days, 'days practised')}
-        ${tile(sessions.length, 'games played')}
+      <header class="bar"><span></span><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button></header>
+      <div class="streak-big" aria-label="${streak} days in a row">
+        <span class="flame">🔥</span><span class="streak-n">${streak}</span>
       </div>
-      <div class="stats two">
-        ${tile(aah.length ? s.best('aah', 'bestHold').toFixed(1) + 's' : '–', 'longest aah')}
-        ${tile(smile.length ? smile.reduce((a, x) => a + x.repsReached, 0) : '–', 'smiles held')}
+      <div class="week-dots" aria-hidden="true">
+        ${days.map((d) => `<i class="${d.total ? 'on' : ''}${d.today ? ' today' : ''}"></i>`).join('')}
       </div>
-      <h3 class="subhead">Calibration history</h3>
-      ${history.length ? `<table class="history">
-        <thead><tr><th>Day</th><th>Voice</th><th>Smile</th></tr></thead>
-        <tbody>${history.map((d) => `<tr><td>${fmtDate(d.date)}</td>
-          <td>${d.voice ? '≈ ' + Math.round(d.voice.aahDb + offset) + ' dB' : '–'}</td>
-          <td>${d.face ? Math.round(d.face.max * 100) + '%' : '–'}</td></tr>`).join('')}</tbody>
-      </table>
-      <p class="small muted">Voice is an estimate from your phone's microphone. Smile is the strength the camera measured for your biggest smile.</p>`
-      : '<p class="lead">Your calibrations will show here after your first practice.</p>'}
-      <button class="btn" id="settings">Settings</button>
+      <div class="chart-card">
+        <svg viewBox="0 0 ${W} ${H}" class="week-chart" role="img" aria-label="Games played each day this week">
+          <line x1="0" x2="${W}" y1="${base}" y2="${base}" class="axis"/>
+          ${bars}
+        </svg>
+        <div class="legend">${SERIES.map((x) => `<span><i style="background:${x.color}"></i>${x.icon}</span>`).join('')}</div>
+      </div>
     </section>`);
   app.root.append(el);
   $(el, '#settings').onclick = () => app.go('settings');

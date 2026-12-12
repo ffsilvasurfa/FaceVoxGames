@@ -1,14 +1,19 @@
-// Smile exercise: biggest possible smile, held, then relax. Repeated for a few reps.
-// The avatar amplifies the smile so even small movements show, while the meter
-// shows the real amount against the user's personal target.
+// Smile game: match the smile. "ME" (the game character) shows a target smile;
+// "YOU" copies the player's smile live. Match it and hold to win the round.
+// Both faces are scaled to the player's own calibrated biggest smile, so even a
+// small smile can fill the cartoon, while the bar shows the real amount.
 import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { Feedback } from '../ui/feedback.js';
 import { createAvatar } from '../ui/avatar.js';
+import { createDial } from '../ui/dial.js';
+
+// Target for each round, as a fraction of today's calibrated biggest smile: builds up, then pushes past it.
+const TARGETS = [0.5, 0.7, 0.85, 1.0, 1.05];
 
 export function smile(app, { cal }) {
   const S = CONFIG.smile;
-  const gain = app.store.settings().avatarGain ?? S.defaultAvatarGain;
+  const reps = TARGETS.length;
   const span = Math.max(0.05, cal.max - cal.rest);
   const norm = (raw) => Math.max(0, (raw - cal.rest) / span); // 1.0 = today's calibrated biggest smile
   const METER_MAX = 1.3;
@@ -16,85 +21,88 @@ export function smile(app, { cal }) {
 
   const el = h(`
     <section class="screen">
-      <header class="bar">
-        <span class="home-space"></span>
-        <div class="step-label" id="rep"></div>
-        <div class="dots" id="dots"></div>
-      </header>
-      <div class="avatar-stage" id="stage"></div>
-      <p class="feedback big" id="msg"></p>
-      <div class="hold-bar"><div id="hold"></div></div>
-      <div class="real">
-        <div class="real-label">Your real smile <strong id="pct">0%</strong></div>
+      <div class="counter" id="rep"></div>
+      <div class="match-stage">
+        <figure class="match me"><div id="me"></div><figcaption>ME</figcaption></figure>
+        <figure class="match you"><div id="you"></div><figcaption>YOU</figcaption></figure>
+      </div>
+      <div class="match-mid"><div id="hold"></div><p class="feedback big" id="msg"></p></div>
+      <div class="real" aria-label="Your real smile against the target">
         <div class="hmeter tall">
           <div class="hfill" id="fill"></div>
-          <div class="target-line" style="left:${(1 / METER_MAX) * 100}%"><span>target</span></div>
+          <div class="target-line" id="tline"><span>🎯</span></div>
         </div>
       </div>
-      <div class="lost" id="lost" hidden>Can't see your face.<br>Check the phone is facing you.</div>
+      <div class="lost" id="lost" hidden>📱🙂</div>
     </section>`);
   app.root.append(el);
   document.body.classList.add('show-cam');
-  const avatar = createAvatar();
-  $(el, '#stage').append(avatar.el);
-  const fill = $(el, '#fill'), pct = $(el, '#pct'), hold = $(el, '#hold'), lost = $(el, '#lost');
-  const dots = $(el, '#dots');
-  dots.innerHTML = Array.from({ length: S.reps }, () => '<i></i>').join('');
+  const me = createAvatar({ skin: '#bfe6ff', rim: '#7cc3ee', hair: '#2b6cb0' });
+  const you = createAvatar();
+  $(el, '#me').append(me.el);
+  $(el, '#you').append(you.el);
+  const holdDial = createDial({ period: S.holdSeconds, size: 'small' });
+  $(el, '#hold').append(holdDial.el);
+  const fill = $(el, '#fill'), lost = $(el, '#lost'), tline = $(el, '#tline');
   const fb = new Feedback($(el, '#msg'), 2200);
 
-  let alive = true;
-  let p = 0, present = false;
-  let rep = null;
-  let peakRaw = 0;
-  const reps = [];
+  let alive = true, p = 0, present = false, rep = null, peakRaw = 0, meNow = 0;
+  const results = [];
 
   const unsub = app.engine.onFrame((f) => {
     present = f.facePresent;
     lost.hidden = present;
+    // ME eases towards its target smile.
+    const meGoal = rep ? rep.target : 0;
+    meNow += (meGoal - meNow) * Math.min(1, f.dt / 250);
+    me.update(meNow, meNow);
     if (!present) return;
     p = norm(f.smileRaw);
     if (f.smileRaw > peakRaw) peakRaw = f.smileRaw;
-    avatar.update(clamp(norm(f.smileLeft) * gain), clamp(norm(f.smileRight) * gain));
+    you.update(clamp(norm(f.smileLeft)), clamp(norm(f.smileRight)));
     fill.style.width = (clamp(p / METER_MAX) * 100).toFixed(1) + '%';
-    fill.classList.toggle('good', p >= S.holdThreshold);
-    pct.textContent = Math.round(p * 100) + '%';
+    fill.classList.toggle('good', rep && p >= rep.target * S.holdThreshold);
     if (rep) trackRep(rep, f);
   });
 
   function trackRep(r, f) {
     if (r.phase !== 'smile') return;
     r.elapsed += f.dt;
-    if (p > r.peak) { r.peak = p; r.peakL = norm(f.smileLeft); r.peakR = norm(f.smileRight); }
-    if (p >= S.holdThreshold) {
+    r.peak = Math.max(r.peak, p);
+    const matched = p >= r.target * S.holdThreshold;
+    el.classList.toggle('matched', matched);
+    if (matched) {
       r.held += f.dt;
       if (r.held > 300) fb.say('smileHold');
     } else {
       r.held = Math.max(0, r.held - f.dt * 1.5);
-      if (r.elapsed > 2500 && p > S.holdThreshold * 0.6) fb.say('smileNearly');
+      if (r.elapsed > 2500 && p > r.target * 0.5) fb.say('smileNearly');
     }
-    hold.style.width = clamp(r.held / (S.holdSeconds * 1000)) * 100 + '%';
+    holdDial.update(Math.min(r.held, S.holdSeconds * 1000) / 1000, 'good');
     if (r.held >= S.holdSeconds * 1000) { r.phase = 'done'; r.reached = true; }
     else if (r.elapsed > S.repTimeoutSeconds * 1000) r.phase = 'done';
   }
 
   (async () => {
-    fb.text('Get ready to smile');
-    await sleep(1800);
-    for (let i = 0; i < S.reps && alive; i++) {
-      $(el, '#rep').textContent = `Smile ${i + 1} of ${S.reps}`;
-      rep = { phase: 'smile', elapsed: 0, held: 0, peak: 0, reached: false };
+    fb.text("Let's go!");
+    await sleep(1500);
+    for (let i = 0; i < reps && alive; i++) {
+      $(el, '#rep').textContent = `${i + 1}/${reps}`;
+      tline.style.left = (TARGETS[i] / METER_MAX) * 100 + '%';
+      rep = { phase: 'smile', target: TARGETS[i], elapsed: 0, held: 0, peak: 0, reached: false };
       fb.say('smileGo', true);
       while (alive && rep.phase === 'smile') await sleep(50);
       if (!alive) return;
-      const r = rep; rep = null;
-      reps.push({ peakPct: r.peak, reached: r.reached, asym: Math.abs((r.peakL || 0) - (r.peakR || 0)) });
-      dots.children[i].className = r.reached ? 'done' : 'tried';
-      hold.style.width = '0%';
+      const r = rep;
+      results.push({ target: r.target, peakPct: r.peak, reached: r.reached });
+      el.classList.remove('matched');
+      holdDial.update(0);
       fb.say(r.reached ? 'repDone' : 'repTimeout', true);
+      rep = null; // ME relaxes
       await sleep(1000);
-      if (i === S.reps - 1) break;
+      if (i === reps - 1) break;
       fb.say('relax', true);
-      // Wait until the face has properly relaxed before the next rep.
+      // Wait until the face has properly relaxed before the next round.
       const t0 = performance.now();
       let relaxedFor = 0;
       while (alive && (performance.now() - t0 < 2000 || relaxedFor < 800)) {
@@ -104,14 +112,11 @@ export function smile(app, { cal }) {
     }
     if (!alive) return;
     const summary = {
-      reps: reps.length,
-      repsReached: reps.filter((r) => r.reached).length,
-      peakPct: Math.max(...reps.map((r) => r.peakPct)),
-      avgPeakPct: reps.reduce((a, r) => a + r.peakPct, 0) / reps.length,
-      asymmetry: reps.reduce((a, r) => a + r.asym, 0) / reps.length,
-      peakRaw,
-      calRest: cal.rest,
-      calMax: cal.max,
+      reps: results.length,
+      repsReached: results.filter((r) => r.reached).length,
+      peakPct: Math.max(...results.map((r) => r.peakPct)),
+      avgPeakPct: results.reduce((a, r) => a + r.peakPct, 0) / results.length,
+      peakRaw, calRest: cal.rest, calMax: cal.max, rounds: results,
     };
     app.store.addSession('smile', summary);
     app.go('results', { game: 'smile', summary, prevBest });

@@ -34,7 +34,7 @@ export const CONFIG = {
   },
 
   smile: {
-    reps: 5,
+    reps: 5,                 // (smile game now uses its own round targets in smile.js)
     holdSeconds: 2,
     holdThreshold: 0.85,      // fraction of the personal target that counts as "reached"
     relaxThreshold: 0.3,

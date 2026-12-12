@@ -13,8 +13,6 @@ export function settings(app) {
     <section class="screen">
       <header class="bar"><span class="home-space"></span></header>
       <h2 class="headline">Settings</h2>
-      <label class="setting">Avatar boost <output id="o-gain"></output>
-        <input type="range" id="gain" min="1" max="3" step="0.1" value="${val.avatarGain}"></label>
       <label class="setting">Voice target above comfortable level <output id="o-boost"></output>
         <input type="range" id="boost" min="0" max="8" step="1" value="${val.targetBoostDb}"></label>
       <label class="setting">dB estimate offset <output id="o-off"></output>
@@ -31,7 +29,6 @@ export function settings(app) {
     show();
     input.oninput = () => { show(); app.store.saveSettings({ [key]: +input.value }); };
   };
-  bind('gain', 'o-gain', 'avatarGain', (v) => `×${v.toFixed(1)}`);
   bind('boost', 'o-boost', 'targetBoostDb', (v) => `+${v} dB`);
   bind('off', 'o-off', 'dbOffset', (v) => `${v}`);
   $(el, '#clear').onclick = (e) => {

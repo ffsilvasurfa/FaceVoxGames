@@ -3,12 +3,13 @@
 // The avatar is a mirror: the user's left smile shows on the right side of the screen.
 import { clamp } from './dom.js';
 
-export function createAvatar() {
+export function createAvatar({ skin = '#ffd9b0', rim = '#e5b07f', hair = null } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'avatar';
   wrap.innerHTML = `
   <svg viewBox="0 0 200 200" role="img" aria-label="Avatar face that copies your smile">
-    <circle cx="100" cy="100" r="88" fill="#ffd9b0" stroke="#e5b07f" stroke-width="3"/>
+    <circle cx="100" cy="100" r="88" fill="${skin}" stroke="${rim}" stroke-width="4"/>
+    ${hair ? `<path d="M18 92 Q14 20 100 14 Q186 20 182 92 Q160 46 100 44 Q40 46 18 92Z" fill="${hair}"/>` : ''}
     <ellipse class="cheek cl" cx="58" cy="122" rx="16" ry="10" fill="#ff8f8f"/>
     <ellipse class="cheek cr" cx="142" cy="122" rx="16" ry="10" fill="#ff8f8f"/>
     <path class="brow bl" d="M55 64 Q70 56 85 64" stroke="#5a3a22" stroke-width="5" fill="none" stroke-linecap="round"/>

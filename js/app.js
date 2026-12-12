@@ -12,10 +12,11 @@ import { aah } from './screens/aah.js';
 import { smile } from './screens/smile.js';
 import { results } from './screens/results.js';
 import { settings } from './screens/settings.js';
+import { newgame, doseDone } from './screens/dose.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone };
 // Which menu item is highlighted on each screen.
-const SECTION = { home: 'home', name: 'home', calibrate: 'home', stats: 'stats', settings: 'stats' };
+const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
 
 // Short message banner, used when there is no status line on screen.
@@ -31,14 +32,15 @@ function toast(text) {
 const nav = document.createElement('nav');
 nav.className = 'bottom-nav';
 nav.innerHTML = `
-  <button data-go="home" aria-label="Home">${ICONS.home}<span>Home</span></button>
-  <button data-go="games" aria-label="Games">${ICONS.games}<span>Games</span></button>
-  <button data-go="stats" aria-label="Progress">${ICONS.stats}<span>Progress</span></button>`;
+  <button data-go="home" aria-label="Home">${ICONS.home}</button>
+  <button data-go="games" aria-label="Games">${ICONS.games}</button>
+  <button data-go="stats" aria-label="Progress">${ICONS.stats}</button>`;
 document.body.append(nav);
 nav.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.go === 'games' && !(await app.ensureEngine())) return;
+  app.dose = null; // using the menu leaves the daily flow
   app.go(b.dataset.go);
 });
 
@@ -61,13 +63,45 @@ const app = {
       return false;
     }
   },
+  // Daily dose: the guided flow from the home arrow.
+  // calibrate (if not done today) -> aah warm-up -> smile warm-up -> a new game -> done.
+  dose: null,
+  DOSE: [
+    { id: 'aah', icon: '😮' },
+    { id: 'smile', icon: '😁' },
+    { id: 'new', icon: '⭐' },
+  ],
+  startDose(askName) {
+    app.dose = { i: -1 };
+    const today = new Date().toLocaleDateString('en-CA');
+    const calToday = ['voice', 'face'].every((k) => {
+      const c = store.lastCalibration(k);
+      return c && new Date(c.date).toLocaleDateString('en-CA') === today;
+    });
+    if (askName) app.go('name');
+    else if (!calToday) app.go('calibrate', { next: 'dose' });
+    else app.nextDose();
+  },
+  nextDose() {
+    if (!app.dose) return app.go('games');
+    const step = app.DOSE[++app.dose.i];
+    if (!step) { app.dose = null; return app.go('doseDone'); }
+    if (step.id === 'new') return app.go('newgame');
+    app.go('intro', { game: step.id });
+  },
+  // Row of step icons shown during the daily flow, so people always know where they are.
+  doseTrail() {
+    if (!app.dose) return '';
+    return `<div class="trail" aria-label="Today's steps">${app.DOSE.map((s, i) =>
+      `<span class="${i < app.dose.i ? 'done' : i === app.dose.i ? 'now' : ''}">${s.icon}</span>`).join('<i></i>')}</div>`;
+  },
   go(name, params = {}) {
     if (typeof cleanup === 'function') cleanup();
     cleanup = null;
     app.root.replaceChildren();
     app.screen = name;
     cleanup = SCREENS[name](app, params);
-    const section = SECTION[name] || 'games';
+    const section = SECTION[name] || (app.dose ? 'home' : 'games');
     for (const b of nav.children) b.classList.toggle('active', b.dataset.go === section);
     window.scrollTo(0, 0);
   },

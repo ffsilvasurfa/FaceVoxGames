@@ -1,39 +1,31 @@
-// Therapist intro video, then calibration, then the game.
+// Therapist intro video, then the game.
 import { h, $ } from '../ui/dom.js';
-import { Dwell, tests } from '../ui/dwell.js';
+import { ICONS } from '../ui/icons.js';
 
 const VIDEOS = {
-  aah: { src: 'media/aah-intro.mp4', poster: 'media/aah-intro-poster.jpg', title: 'Voice: Aah', calibrate: 'voice' },
-  smile: { src: 'media/smile-intro.mp4', poster: 'media/smile-intro-poster.jpg', title: 'Smile', calibrate: 'face' },
+  aah: { src: 'media/aah-intro.mp4', poster: 'media/aah-intro-poster.jpg', cal: 'voice' },
+  smile: { src: 'media/smile-intro.mp4', poster: 'media/smile-intro-poster.jpg', cal: 'face' },
 };
 
 export function intro(app, { game }) {
   const v = VIDEOS[game];
   const el = h(`
     <section class="screen center">
-      <h2 class="headline">${v.title}</h2>
+      ${app.doseTrail()}
       <div class="video-wrap">
         <video id="intro" src="${v.src}" poster="${v.poster}" playsinline preload="auto"></video>
-        <button class="btn primary overlay-btn dwell" id="playvid" hidden>▶ Play video<span class="card-hint">or smile</span></button>
+        <button class="play-overlay" id="playvid" aria-label="Play video" hidden>▶</button>
       </div>
-      <div class="row">
-        <button class="btn primary" id="skip">Skip</button>
-      </div>
+      <button class="go-btn small" id="skip" aria-label="Go to the game">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
   const video = $(el, '#intro');
   const playBtn = $(el, '#playvid');
-  const next = () => app.go(game, { cal: app.store.lastCalibration(v.calibrate) });
+  const next = () => app.go(game, { cal: app.store.lastCalibration(v.cal) });
   video.addEventListener('ended', next);
-  const playNow = () => { playBtn.hidden = true; video.play(); };
-  // Some phones block videos with sound until a tap; then offer a big button that a smile can also press.
-  video.play().catch((e) => {
-    if (e.name !== 'NotAllowedError') return;
-    playBtn.hidden = false;
-  });
-  playBtn.onclick = playNow;
-  const dwell = new Dwell([{ el: playBtn, test: tests.smile(app.store.lastCalibration('face')), action: playNow }]);
-  const unsub = app.engine.onFrame((f) => { if (!playBtn.hidden) dwell.update(f); });
+  // Some phones block videos with sound until a tap; then show a big play button.
+  video.play().catch((e) => { if (e.name === 'NotAllowedError') playBtn.hidden = false; });
+  playBtn.onclick = () => { playBtn.hidden = true; video.play(); };
   $(el, '#skip').onclick = next;
-  return () => { video.pause(); unsub(); };
+  return () => video.pause();
 }

@@ -27,31 +27,29 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 
 ## Flow
 
-- **Home**: first visit says "Welcome to FaceVox Games!"; later visits say "Hi NAME, let's start".
-  The big arrow starts the camera and mic (the only tap needed), asks for a name the first time,
-  then runs **calibration**.
-- **Calibration**: 3 s of quiet (background noise), a comfortable sustained "aah" (voice level),
-  a relaxed face, then the biggest smile. Every calibration is kept, so it shows in Progress.
-- **Games**: choose Aah or Smile by saying "aaah", holding a smile, or tapping. Each game opens with
-  Sarah-Jane's video and uses the latest calibration (or calibrates first if there has never been one).
-- **Progress**: streak, days practised, games played, bests, and recent calibrations. Settings live here.
-- The bottom menu (Home, Games, Progress) is on every screen, so you can always leave a game.
+- **Home**: mascot greeting ("Welcome to FaceVox Games!" first time, "Hi NAME, let's start" after) and one big arrow.
+- **Daily dose** (the arrow): name (first visit) → calibration (if not done today) → Aah warm-up →
+  Smile warm-up → a new game (placeholder for now) → "All done for today!". A row of step icons
+  shows where you are.
+- **Calibration**: quiet room, comfortable "aah", relaxed face, biggest smile. Saved for Progress.
+- **Bottom menu** on every screen: Home, Games (all games; future ones greyed and locked), Progress
+  (streak and this week's games as a chart). Settings are behind the cog on Progress.
 
 ## The exercises
 
 **Voice: sustained "aah"** (`js/screens/aah.js`)
 - Target = the user's calibrated comfortable level + 2 dB (settable), with a ±3 dB green zone.
-- Sliding vertical bar shows the live level against the target; a big timer shows how long the hold lasts.
+- Sliding vertical bar shows the live level against the target; a watch-style dial shows how long the hold lasts.
 - Scores per attempt (3 attempts): hold time, % of time on target, steadiness (wavering = level
   varying more than 2.5 dB over 0.8 s), and shouting (more than 9 dB above target).
 - Gentle live hints only once a problem persists, with a cooldown, so feedback never nags.
 
-**Smile** (`js/screens/smile.js`)
-- 5 reps: reach 85% of today's calibrated biggest smile and hold for 2 s, then relax.
-- The avatar copies the smile, boosted ×1.6 (settable) so small smiles still show. Left and right
-  sides move separately, mirror-style.
-- Under it, "Your real smile" shows the true amount against the target line.
-- Also records the left/right difference at each peak, for later analysis.
+**Smile: match the smile** (`js/screens/smile.js`)
+- Two cartoons: ME (the game) shows a target smile, YOU copies the player live. Match it and hold
+  for 2 s (watch-style dial) to win the round. 5 rounds: 50%, 70%, 85%, 100%, 105% of today's
+  calibrated biggest smile.
+- Both cartoons are scaled to the player's own biggest smile, so a small smile can still fill the
+  cartoon; the bar underneath shows the real amount against the target.
 
 ## About the dB numbers
 
