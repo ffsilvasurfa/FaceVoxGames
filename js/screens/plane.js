@@ -54,7 +54,7 @@ export function plane(app, { cal, demo = false }) {
   window.addEventListener('resize', resize);
 
   // World state. Distances in screen widths (x) and heights (y).
-  let alive = true, running = false, autopilot = null;
+  let alive = true, running = false, autopilot = null, stopDemoSound = () => {};
   let y = 0.62, vy = 0, dist = 0, voiced = false, prop = 0, bump = 0;
   let hoops = [], passed = 0, done = 0;
   const flashes = [];
@@ -242,10 +242,15 @@ export function plane(app, { cal, demo = false }) {
       demoBox.hidden = false;
       count.textContent = '';
       // Autopilot: hold aah while below the hoop, stop when level with it.
-      autopilot = () => { const hp = hoops.find((x) => x.state === 'ahead'); const on = hp ? y > hp.y + 0.02 : false; buddy.update({ open: on ? 0.9 : 0, smileL: on ? 0 : 0.6, smileR: on ? 0 : 0.6 }); buddy.el.classList.toggle('aahing', on); return on; };
+      // Sarah-Jane's real 'aah' plays while the teddy climbs.
+      const aahSound = new Audio('media/sarah-aah.mp3');
+      let wasOn = false;
+      stopDemoSound = () => aahSound.pause();
+      autopilot = () => { const hp = hoops.find((x) => x.state === 'ahead'); const on = hp ? y > hp.y + 0.02 : false;
+        if (on && !wasOn) { aahSound.currentTime = 0; aahSound.play().catch(() => {}); } else if (!on && wasOn) aahSound.pause(); wasOn = on; buddy.update({ open: on ? 0.9 : 0, smileL: on ? 0 : 0.6, smileR: on ? 0 : 0.6 }); buddy.el.classList.toggle('aahing', on); return on; };
       hoops = [];
       await flight(1, 0.75);
-      autopilot = null;
+      autopilot = null; stopDemoSound();
       if (!alive) return;
       $(el, '#demo .cue-say').textContent = 'Your turn!';
       buddy.update({ smileL: 1, smileR: 1 });
@@ -268,5 +273,5 @@ export function plane(app, { cal, demo = false }) {
     app.go('results', { game: 'plane', summary, progress });
   })();
 
-  return () => { alive = false; running = false; unsub(); window.removeEventListener('resize', resize); };
+  return () => { stopDemoSound(); alive = false; running = false; unsub(); window.removeEventListener('resize', resize); };
 }

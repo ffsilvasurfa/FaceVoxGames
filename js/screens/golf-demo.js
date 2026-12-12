@@ -1,4 +1,4 @@
-// Golf demo, shown before each round: the teddy says 'aah' and the ball's aim line grows
+// Golf demo, shown before each round: the purple teddy says 'aah' (Sarah-Jane's voice) and the ball's aim line grows
 // while it holds; when it stops, the ball rolls into the hole. Loops until you press the arrow.
 import { h, $, sleep } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
@@ -26,7 +26,10 @@ export function golfDemo(app, { cal }) {
       <button class="go-btn small" id="go" aria-label="Play golf">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
-  const buddy = createCharacter('mascot');
+  // The demo uses YOUR purple teddy, with Sarah-Jane's real 'aah' sound.
+  const buddy = createCharacter('player');
+  const aahSound = new Audio('media/sarah-aah.mp3');
+  aahSound.preload = 'auto';
   buddy.el.classList.add('demo-buddy');
   $(el, '#buddy').replaceWith(buddy.el);
   const aim = $(el, '#aim'), ball = $(el, '#ball'), flag = $(el, '#flag'), say = $(el, '#say');
@@ -43,7 +46,8 @@ export function golfDemo(app, { cal }) {
       // Hold 'aah': aim line grows towards the hole.
       say.textContent = 'Aah…';
       buddy.el.classList.add('aahing');
-      const t0 = performance.now(), dur = 2600;
+      aahSound.currentTime = 0; aahSound.play().catch(() => {});
+      const t0 = performance.now(), dur = 2700;
       while (alive) {
         const k = Math.min(1, (performance.now() - t0) / dur);
         buddy.update({ open: Math.min(1, k * 6) * (0.9 + 0.05 * Math.sin(performance.now() / 90)) });
@@ -73,5 +77,5 @@ export function golfDemo(app, { cal }) {
       await sleep(1800);
     }
   })();
-  return () => { alive = false; };
+  return () => { alive = false; aahSound.pause(); };
 }
