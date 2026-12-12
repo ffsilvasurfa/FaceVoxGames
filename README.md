@@ -66,7 +66,7 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 ## Progression (`js/progress.js`)
 
 - Every game earns 1–3 stars. Every 5 stars is a new player level; levels unlock games
-  (Golf at level 2, future games at 3–6). Settings has "Unlock all games" for testing.
+  (Golf from the start, Sudoku at level 2, future games at 3–6). Settings has "Unlock all games" for testing.
 - Each game also has its own level (every 6 stars), which raises difficulty: more Sudoku squares,
   a smaller golf hole. Progress shows level, streak, the week's chart, and each game's level and best.
 

@@ -11,8 +11,9 @@ export const GAME_STARS_PER_LEVEL = 6;  // a game's own level = 1 + its stars / 
 export const GAMES = [
   { id: 'aah', title: 'Aah', icon: '😮', color: 'blue', type: 'voice', kind: 'warmup', unlock: 1, cal: 'voice' },
   { id: 'smile', title: 'Smile', icon: '😁', color: 'yellow', type: 'face', kind: 'warmup', unlock: 1, cal: 'face' },
-  { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal', type: 'voice', kind: 'play', unlock: 1, cal: 'voice' },
-  { id: 'golf', title: 'Golf', icon: '⛳', color: 'green', type: 'voice', kind: 'play', unlock: 2, cal: 'voice' },
+  // Golf first: it's about voice alone. Sudoku needs more thinking, so it opens later.
+  { id: 'golf', title: 'Golf', icon: '⛳', color: 'green', type: 'voice', kind: 'play', unlock: 1, cal: 'voice' },
+  { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal', type: 'voice', kind: 'play', unlock: 2, cal: 'voice' },
   { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', type: 'voice', unlock: 3, soon: true },
   { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', type: 'voice', unlock: 6, soon: true },
   { id: 'stack', title: 'Stack', icon: '🧱', color: 'pink', type: 'face', unlock: 5, soon: true },
