@@ -63,7 +63,7 @@ export function stats(app) {
         ${played.map((g) => {
           const hs = highScore(g.id);
           return `<div class="game-row"><span class="mini-tile ${g.color}">${g.icon}</span>
-            <span class="gr-lv" aria-label="Level">⭐ ${gameLevel(g.id)}</span>
+            <span class="gr-lv" aria-label="Level">${g.kind === 'warmup' ? '' : '⭐ ' + gameLevel(g.id)}</span>
             <span class="gr-hs" aria-label="Best">${hs ? '🏆 ' + hs : '–'}</span></div>`;
         }).join('')}
       </div>

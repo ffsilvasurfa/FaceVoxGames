@@ -26,7 +26,7 @@ export function aah(app, { cal }) {
 
   const el = h(`
     <section class="screen">
-      <h2 class="game-title">AAH Warmup</h2>
+      <h2 class="game-title">Aah Warm-up</h2>
       <div class="counter" id="attempt"></div>
       <div class="aah-stage">
         <div class="vmeter" aria-hidden="true">

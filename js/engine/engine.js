@@ -2,6 +2,7 @@
 // Screens subscribe with engine.onFrame(fn) and get a snapshot every frame.
 import { AudioInput } from './audio.js';
 import { FaceInput } from './face.js';
+import { initSound } from '../ui/sound.js';
 
 export class Engine {
   constructor(videoEl) {
@@ -29,6 +30,7 @@ export class Engine {
     this.video.srcObject = this.stream;
     await this.video.play().catch(() => {});
     await this.audio.start(this.stream);
+    initSound(this.audio.ctx);
     this.running = true;
     this.last = performance.now();
     requestAnimationFrame(this.tick);

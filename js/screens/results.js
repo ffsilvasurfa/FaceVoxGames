@@ -24,7 +24,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     <section class="screen center">
       ${app.doseTrail()}
       <div class="hero-row compact">${MASCOT}<div class="bubble">${best ? 'New best! 🎉' : 'Well done!'}</div></div>
-      <div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>
+      ${game === 'aah' || game === 'smile' ? '' : `<div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>`}
       ${progress.levelUp ? `<div class="levelup">⬆️ Level ${progress.levelUp}!${(progress.newlyUnlocked || []).map((g) => ` <span class="unlocked">🔓 ${g.icon} ${g.title}</span>`).join('')}</div>` : ''}
       <div class="stats">
         ${tiles.map(([i, v, k]) => `<div class="stat" aria-label="${k}"><div class="stat-i">${i}</div><div class="stat-v">${v}</div></div>`).join('')}

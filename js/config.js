@@ -45,6 +45,7 @@ export const CONFIG = {
 
   golf: {
     holes: [1.5, 2.5, 3.5, 4.5, 6],  // seconds of sustained aah needed to reach each hole
+    angles: [-35, 30, -20, 16, -9],   // direction of each hole from the tee, in degrees (0 = straight up)
     tries: 3,
     toleranceS: 0.45,         // stopping within this many seconds of the hole drops the ball in
     fieldS: 7,                // the green is this many seconds of aah long

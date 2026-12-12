@@ -22,8 +22,8 @@ export const game = (id) => GAMES.find((g) => g.id === id);
 // Stars for one session: simple, generous rules so effort is always rewarded.
 export function starsFor(id, s) {
   switch (id) {
-    case 'aah': return 1 + (s.bestHold >= 4 ? 1 : 0) + (s.zonePct >= 0.6 && s.steadyPct >= 0.7 ? 1 : 0);
-    case 'smile': return s.repsReached >= s.reps ? 3 : s.repsReached >= 3 ? 2 : 1;
+    // Warm-ups are the same basic exercise every day: no stars shown, but doing one still counts 1 towards the level.
+    case 'aah': case 'smile': return 1;
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
     case 'golf': return s.score >= s.maxScore * 0.8 ? 3 : s.score >= s.maxScore * 0.5 ? 2 : 1;
     default: return 1;

@@ -1,6 +1,7 @@
 // Aah Sudoku (4x4). The game picks the square (flashing yellow). The player picks the number
 // by how long they sustain an 'aah': a watch-style dial split into quarters fills while they
-// hold it, each quarter is the next number (1-4), and stopping selects it.
+// hold it. Each quarter has a coloured zone in its middle; stop while the hand is in a zone
+// to choose that number. Stopping between zones doesn't count (no penalty: just try again).
 // Gentle on volume: any aah at the user's normal speaking level counts; loudness never matters.
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
@@ -29,7 +30,10 @@ export function sudoku(app, { cal }) {
     </section>`);
   app.root.append(el);
   const cellEl = (r, c) => el.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-  const dial = createDial({ period: 4 * Z.stepMs / 1000, quarters: true });
+  const ZONE_COLORS = ['#7cc8ff', '#ffd54a', '#8fe08a', '#ff9fc4'];
+  const zones = [1, 2, 3, 4].map((n) => ({ from: (n - 1 + 0.2) / 4, to: (n - 0.2) / 4, label: n, color: ZONE_COLORS[n - 1] }));
+  const fullMs = 4 * Z.stepMs;
+  const dial = createDial({ period: fullMs / 1000, zones });
   $(el, '#dialwrap').append(dial.el);
   const lb = createLevelBar();
   $(el, '#lbwrap').append(lb.el);
@@ -50,7 +54,7 @@ export function sudoku(app, { cal }) {
     if (s.phase !== 'voicing') return;
     if (voiced) {
       s.lastVoiced = f.now;
-      s.ms = Math.min(4 * Z.stepMs, s.ms + f.dt);
+      s.ms = Math.min(zones[3].to * fullMs, s.ms + f.dt); // the hand stops at the end of the 4 zone
       stats.voicedMs += f.dt;
     }
     dial.update(s.ms / 1000, voiced ? 'good' : 'low');
@@ -65,13 +69,17 @@ export function sudoku(app, { cal }) {
     while (alive) {
       cue.innerHTML = AAH_FACE;
       cue.classList.remove('quiet');
+      if (!tries && i > 0) fb.text('Aah… stop on your number');
       dial.update(0);
       cur = { phase: 'waiting', ms: 0 };
       while (alive && cur.phase !== 'ended') await sleep(40);
       if (!alive) return;
-      const n = Math.floor(cur.ms / Z.stepMs);
+      const frac = cur.ms / fullMs;
+      const z = zones.findIndex((zz) => frac >= zz.from - 0.005 && frac <= zz.to + 0.005);
+      const n = z + 1;
+      const heard = cur.ms > 300;
       cur = null;
-      if (!n) { fb.text('Longer aah'); await sleep(1200); continue; }
+      if (!n) { fb.text(heard ? 'Stop in a colour' : 'Aah…'); await sleep(1400); continue; }
       cell.textContent = n;
       if (n === solution[r][c]) {
         cell.classList.remove('target', 'hint');
@@ -92,8 +100,9 @@ export function sudoku(app, { cal }) {
   }
 
   (async () => {
-    fb.text("Let's go!");
-    await sleep(1200);
+    // Simple instruction: aah moves the hand, stop in a colour to pick its number.
+    fb.text('Aah… stop on your number');
+    await sleep(2500);
     for (let i = 0; i < order.length && alive; i++) await askCell(...order[i], i);
     if (!alive) return;
     count.textContent = '';

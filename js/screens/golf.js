@@ -9,16 +9,23 @@ import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
 import { voiceGate } from '../engine/voice.js';
 import { createLevelBar } from '../ui/levelbar.js';
+import { sfx } from '../ui/sound.js';
 
 const W = 300, H = 520, TEE = 480, TOP = 40;
 
 export function golf(app, { cal }) {
   const G = CONFIG.golf, A = CONFIG.aah;
   const gate = voiceGate(cal, app.engine);
-  const yAt = (sec) => TEE - (Math.min(sec, G.fieldS) / G.fieldS) * (TEE - TOP);
+  const pxPerS = (TEE - TOP) / G.fieldS;
+  let dir = { x: 0, y: -1 }; // direction from the tee to the current hole
+  // Point on the putting line `sec` seconds of aah from the tee (stays on the green).
+  const at = (sec) => {
+    const d = Math.min(sec, G.fieldS) * pxPerS;
+    return { x: Math.max(26, Math.min(W - 26, W / 2 + dir.x * d)), y: Math.max(TOP - 10, TEE + dir.y * d) };
+  };
   // The hole gets a little smaller as the player's Golf level rises.
   const tol = Math.max(0.25, G.toleranceS - 0.04 * (gameLevel('golf') - 1));
-  const tolPx = (tol / G.fieldS) * (TEE - TOP);
+  const tolPx = tol * pxPerS;
 
   const el = h(`
     <section class="screen golf">
@@ -28,8 +35,9 @@ export function golf(app, { cal }) {
           <defs><pattern id="stripes" width="60" height="60" patternUnits="userSpaceOnUse">
             <rect width="60" height="30" fill="#5cc46a"/><rect y="30" width="60" height="30" fill="#52b860"/></pattern></defs>
           <rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="60" fill="url(#stripes)" stroke="#3d9a4a" stroke-width="6"/>
-          <ellipse id="zone" cx="${W / 2}" rx="${tolPx * 1.6}" ry="${tolPx}" fill="#7fd98a" opacity=".6"/>
-          <circle id="cup" cx="${W / 2}" r="16" fill="#1d3b22"/>
+          <circle id="zone" r="${Math.max(tolPx, 22)}" fill="#fff59a" opacity=".55" stroke="#fff" stroke-width="4" stroke-dasharray="8 8" class="golf-zone"/>
+          <circle id="cupring" r="21" fill="#fff"/>
+          <circle id="cup" r="16" fill="#1d3b22"/>
           <g id="flag"><line x1="0" y1="0" x2="0" y2="-70" stroke="#fff" stroke-width="4"/><path d="M0 -70 L40 -58 L0 -46Z" fill="#e0453a"/></g>
           <line id="aim" x1="${W / 2}" x2="${W / 2}" y1="${TEE}" y2="${TEE}" stroke="#fff" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
           <circle id="aimdot" cx="${W / 2}" cy="${TEE}" r="9" fill="none" stroke="#fff" stroke-width="4" opacity="0"/>
@@ -64,34 +72,40 @@ export function golf(app, { cal }) {
       s.lastVoiced = f.now;
       s.ms += f.dt;
     }
-    const y = yAt(s.ms / 1000);
-    aim.setAttribute('y2', y);
-    aimdot.setAttribute('cy', y);
+    const p = at(s.ms / 1000);
+    aim.setAttribute('x2', p.x); aim.setAttribute('y2', p.y);
+    aimdot.setAttribute('cx', p.x); aimdot.setAttribute('cy', p.y);
     dial.update(s.ms / 1000, voiced ? 'good' : 'low');
     if (f.now - s.lastVoiced > A.endAfterSilenceMs) s.phase = 'ended';
   }
 
-  function placeHole(sec) {
-    const y = yAt(sec);
-    cup.setAttribute('cy', y);
-    zone.setAttribute('cy', y);
-    flag.setAttribute('transform', `translate(${W / 2} ${y})`);
+  const cupring = q('#cupring');
+  function placeHole(sec, angleDeg) {
+    const a = (angleDeg * Math.PI) / 180;
+    dir = { x: Math.sin(a), y: -Math.cos(a) };
+    const p = at(sec);
+    for (const n of [cup, cupring, zone]) { n.setAttribute('cx', p.x); n.setAttribute('cy', p.y); }
+    flag.setAttribute('transform', `translate(${p.x} ${p.y})`);
     flag.style.opacity = 1;
   }
   function resetBall() {
-    ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
-    aim.setAttribute('y2', TEE); aimdot.setAttribute('cy', TEE); aimdot.setAttribute('opacity', 0);
+    ball.setAttribute('cx', W / 2); ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
+    for (const [k, v] of [['x2', W / 2], ['y2', TEE]]) aim.setAttribute(k, v);
+    aimdot.setAttribute('cx', W / 2); aimdot.setAttribute('cy', TEE); aimdot.setAttribute('opacity', 0);
     dial.update(0);
   }
-  async function roll(toY, sink) {
-    const from = TEE, t0 = performance.now(), dur = 900;
+  async function roll(to, sink) {
+    sfx.putt();
+    const t0 = performance.now(), dur = 1000;
     for (;;) {
       const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - (1 - k) ** 3; // ease out, like a ball slowing
-      ball.setAttribute('cy', from + (toY - from) * e);
+      ball.setAttribute('cx', W / 2 + (to.x - W / 2) * e);
+      ball.setAttribute('cy', TEE + (to.y - TEE) * e);
       if (k >= 1) break;
       await sleep(16);
     }
     if (sink) {
+      sfx.plop();
       flag.style.opacity = 0;
       for (let r = 12; r > 3; r -= 1) { ball.setAttribute('r', r); await sleep(25); }
       ball.style.opacity = 0;
@@ -104,7 +118,7 @@ export function golf(app, { cal }) {
     for (let i = 0; i < G.holes.length && alive; i++) {
       const target = G.holes[i];
       q('#hole').textContent = `⛳ ${i + 1}/${G.holes.length}`;
-      placeHole(target);
+      placeHole(target, G.angles[i] || 0);
       let made = 0;
       for (let t = 1; t <= G.tries && alive; t++) {
         q('#tries').innerHTML = Array.from({ length: G.tries }, (_, k) => `<i class="${k < t - 1 ? 'used' : ''}"></i>`).join('');
@@ -117,8 +131,9 @@ export function golf(app, { cal }) {
         cur = null;
         if (sec < 0.3) { t--; continue; } // a cough or a click doesn't use up a try
         const sink = Math.abs(sec - target) <= tol;
-        await roll(sink ? yAt(target) : yAt(sec), sink);
-        if (sink) { made = t; break; }
+        await roll(sink ? at(target) : at(sec), sink);
+        if (sink) { made = t; if (t === 1) sfx.cheer(); break; }
+        sfx.miss();
         fb.text(sec < target ? 'A bit longer' : 'A bit shorter');
         await sleep(1300);
       }

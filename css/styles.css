@@ -295,3 +295,13 @@ body.show-cam #camera { opacity: 1; }
   border: 3px solid var(--line); background: #fff; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
 .counter { font-size: 2rem; }
 body.has-skip .screen { padding-top: 4.6rem; }
+.video-wrap .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.spinner { position: absolute; inset: 0; margin: auto; width: 4rem; height: 4rem; border-radius: 50%;
+  border: 7px solid rgba(255,255,255,.4); border-top-color: #fff; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.dial-zone { opacity: .55; transition: opacity .15s; }
+.dial-zone.in { opacity: 1; stroke: var(--ink); stroke-width: 3; }
+.zone-label { fill: var(--ink); font-size: 30px; }
+.zone-label.in { font-size: 40px; }
+.golf-zone { animation: zonepulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes zonepulse { 50% { opacity: .85; transform: scale(1.08); } }
