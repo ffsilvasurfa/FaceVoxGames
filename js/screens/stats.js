@@ -1,3 +1,4 @@
+import { ICONS } from '../ui/icons.js';
 // Progress: visual only. Level, streak, this week's games, and each game's level and best.
 import { h, $ } from '../ui/dom.js';
 import { GAMES, isUnlocked, playerLevel, levelProgress, totalStars, gameLevel, highScore } from '../progress.js';
@@ -5,7 +6,7 @@ import { GAMES, isUnlocked, playerLevel, levelProgress, totalStars, gameLevel, h
 const SERIES = [
   { type: 'aah', icon: '😮', color: '#2f8fe0', label: 'Aah' },
   { type: 'smile', icon: '😁', color: '#c98a00', label: 'Smile' },
-  { type: 'play', icon: '🎲', color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf'] },
+  { type: 'play', icon: `<span class="legend-svg">${ICONS.games}</span>`, color: '#8a63d2', label: 'Games', types: ['sudoku', 'golf'] },
 ];
 
 export function stats(app) {

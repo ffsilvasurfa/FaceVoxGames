@@ -2,6 +2,7 @@
 // "Say aah to select [flashing number]" -> "You selected N!" -> after 3 correct, "Try Sudoku".
 import { h, $, sleep } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
+import { sfx } from '../ui/sound.js';
 import { createZonePicker } from '../games/zone-picker.js';
 
 export function sudokuTrain(app, { cal }) {
@@ -38,12 +39,16 @@ export function sudokuTrain(app, { cal }) {
       say.innerHTML = n ? `You selected ${big(n)}!` : 'Missed! The hand goes back to the start.';
       await sleep(1500);
       if (n === target) {
-        correct++; showScore(); retry = false;
+        correct++; showScore(); retry = false; sfx.pop();
         let next; do { next = 1 + Math.floor(Math.random() * 4); } while (next === target);
         target = next;
       } else retry = true;
     }
     if (!alive) return;
+    // The dial isn't used any more here, so take it away and just show the way on.
+    picker.cancel();
+    $(el, '.train-dial').hidden = true;
+    sfx.fanfare();
     say.textContent = 'Try Sudoku!';
     go.hidden = false;
   })();

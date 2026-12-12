@@ -357,3 +357,49 @@ body.has-skip .screen.intro { padding-top: .8rem; }
 /* Play sits in the wall above Sarah-Jane's head: sized and placed relative to the video's height. */
 .intro .video-wrap { container-type: size; }
 .intro .play-overlay { inset: 2.7rem 0 auto 0; width: min(4.6rem, 13cqh); height: min(4.6rem, 13cqh); font-size: min(2.3rem, 6.5cqh); }
+
+/* ---- Characters (teddy mascot = blue, player = purple) ---- */
+.character svg { width: 100%; height: auto; display: block; overflow: visible; }
+.character .eyeL, .character .eyeR { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
+.character .eyeR { animation-delay: .04s; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+.character.mascot { width: 9rem; flex: none; }
+.hero-row.compact .character.mascot { width: 7rem; }
+.character.hello { animation: hello 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes hello { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-4px); } }
+.character.party { animation: party .7s ease-in-out infinite alternate; transform-origin: 50% 95%; }
+@keyframes party { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-10px) rotate(4deg); } }
+.character.cue-face { width: min(46vw, 220px); animation: none; }
+.character.cue-face.aahing, .character.buddy.aahing { animation: breathe 1.2s ease-in-out infinite; }
+.cal-cue .character.cue-face { width: min(44vw, 200px); }
+.sdk-cue .character.cue-face { width: 5.5rem; }
+.match .character { width: 100%; }
+.matched .match.you .character svg { filter: drop-shadow(0 0 10px rgba(30,158,90,.9)); }
+.match.you figcaption { color: #5f45c4; }
+
+/* Smile warm-up: the mascot's speech bubble */
+.say-bubble { align-self: flex-start; position: relative; background: var(--blue); color: #fff; font-weight: 700; font-size: 1.35rem;
+  border-radius: 22px; padding: .55rem 1rem; margin: 0 0 .7rem .3rem; animation: pop .4s ease-out; letter-spacing: .02em; }
+.say-bubble::after { content: ""; position: absolute; left: 2.6rem; bottom: -14px; border: 9px solid transparent; border-top: 9px solid var(--blue); border-bottom: 0; border-top-width: 14px; }
+
+/* Intro: the mascot sits beside the arrow under Sarah-Jane's video */
+.intro-row { display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+.intro .character.buddy { width: 6.2rem; }
+.intro .intro-row .go-btn.small { margin: 0; }
+
+/* Warm-up results: just well done and a big play button */
+.results.warm { gap: 1.2rem; }
+.results.warm .cta { font-size: 2.2rem; font-weight: 700; color: var(--blue-dark); margin: 0; animation: pop .5s ease-out .3s both; }
+
+/* Games menu: three smaller tiles per row so both sections fit on one screen */
+.games-section .tiles { grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.games-section .tile { aspect-ratio: 1; padding: .3rem; }
+.games-section .tile-icon { font-size: 2.6rem; }
+.games-section .tile-title { font-size: 1.05rem; }
+.games-section .lock { font-size: 1.5rem; }
+.games-section .lock.warm { font-size: 1.2rem; }
+
+/* Progress legend: the games smiley from the bottom menu */
+.legend-svg { display: inline-flex; width: 1.7rem; height: 1.7rem; color: var(--ink); }
+.legend-svg svg { width: 100%; height: 100%; }
+.home .brand { padding: 0 3.2rem; font-size: clamp(1.7rem, 7vw, 2.3rem); }

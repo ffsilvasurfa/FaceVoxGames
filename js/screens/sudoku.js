@@ -6,7 +6,8 @@ import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
-import { AAH_FACE } from '../ui/art.js';
+import { aahFace } from '../ui/art.js';
+import { sfx } from '../ui/sound.js';
 import { makePuzzle } from '../games/sudoku-grid.js';
 import { createZonePicker } from '../games/zone-picker.js';
 
@@ -42,7 +43,7 @@ export function sudoku(app, { cal }) {
     let tries = 0;
     skipRequested = false;
     while (alive) {
-      cue.innerHTML = AAH_FACE;
+      cue.innerHTML = aahFace();
       cue.classList.remove('quiet');
       const n = await picker.pick({ onStart: () => { cue.classList.add('quiet'); fb.text(''); } });
       if (!alive) return;
@@ -60,6 +61,7 @@ export function sudoku(app, { cal }) {
       if (n === solution[r][c]) {
         cell.classList.remove('target', 'hint');
         cell.classList.add('filled', 'pop');
+        sfx.pop();
         fb.say('repDone', true);
         await sleep(1000);
         return;

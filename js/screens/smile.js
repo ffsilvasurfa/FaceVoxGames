@@ -6,7 +6,8 @@ import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
-import { createAvatar } from '../ui/avatar.js';
+import { createCharacter } from '../ui/character.js';
+import { sfx } from '../ui/sound.js';
 import { createDial } from '../ui/dial.js';
 
 // Target for each round, as a fraction of today's calibrated biggest smile: builds up, then pushes past it.
@@ -24,6 +25,7 @@ export function smile(app, { cal }) {
     <section class="screen">
       <h2 class="game-title">Smile Warm-up</h2>
       <div class="counter" id="rep"></div>
+      <div class="say-bubble" id="say">SMILE WHEN I SMILE!</div>
       <div class="match-stage">
         <figure class="match me"><div id="me"></div><figcaption>ME</figcaption></figure>
         <figure class="match you"><div id="you"></div><figcaption>YOU</figcaption></figure>
@@ -39,8 +41,9 @@ export function smile(app, { cal }) {
     </section>`);
   app.root.append(el);
   document.body.classList.add('show-cam');
-  const me = createAvatar({ skin: '#bfe6ff', rim: '#7cc3ee', hair: '#2b6cb0' });
-  const you = createAvatar();
+  // ME = the blue mascot (shows the target smile), YOU = the purple player character (mirrors you).
+  const me = createCharacter('mascot', { label: 'Me' });
+  const you = createCharacter('player', { label: 'You' });
   $(el, '#me').append(me.el);
   $(el, '#you').append(you.el);
   const holdDial = createDial({ period: S.holdSeconds, size: 'small' });
@@ -57,11 +60,11 @@ export function smile(app, { cal }) {
     // ME eases towards its target smile.
     const meGoal = rep ? rep.target : 0;
     meNow += (meGoal - meNow) * Math.min(1, f.dt / 250);
-    me.update(meNow, meNow);
+    me.update({ smileL: meNow, smileR: meNow, look: { x: 0, y: 0.15 } });
     if (!present) return;
     p = norm(f.smileRaw);
     if (f.smileRaw > peakRaw) peakRaw = f.smileRaw;
-    you.update(clamp(norm(f.smileLeft)), clamp(norm(f.smileRight)));
+    you.update({ smileL: clamp(norm(f.smileLeft)), smileR: clamp(norm(f.smileRight)), look: { x: 0, y: 0.15 } });
     fill.style.width = (clamp(p / METER_MAX) * 100).toFixed(1) + '%';
     fill.classList.toggle('good', rep && p >= rep.target * S.holdThreshold);
     if (rep) trackRep(rep, f);
@@ -99,6 +102,7 @@ export function smile(app, { cal }) {
       results.push({ target: r.target, peakPct: r.peak, reached: r.reached });
       el.classList.remove('matched');
       holdDial.update(0);
+      if (r.reached) sfx.yay();
       fb.say(r.reached ? 'repDone' : 'repTimeout', true);
       rep = null; // ME relaxes
       await sleep(1000);

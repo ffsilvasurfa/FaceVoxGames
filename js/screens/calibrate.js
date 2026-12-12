@@ -3,7 +3,7 @@
 import { h, $, sleep, median, percentile, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { createDial } from '../ui/dial.js';
-import { AAH_FACE } from '../ui/art.js';
+import { aahFace } from '../ui/art.js';
 
 export function calibrate(app, { next = 'games' }) {
   const C = CONFIG.calibration;
@@ -62,7 +62,7 @@ export function calibrate(app, { next = 'games' }) {
     const quiet = await record(C.quietSeconds, (f) => f.db);
     const noiseDb = percentile(quiet, 0.2); // low percentile: robust to a brief noise during the quiet step
     for (let tries = 0; alive; tries++) {
-      set(2, AAH_FACE, tries ? 'Aah, a bit louder' : 'Aah');
+      set(2, aahFace(), tries ? 'Aah, a bit louder' : 'Aah');
       await countdown();
       const vals = await record(C.aahSeconds, (f) => f.db);
       const voiced = vals.filter((d) => d > noiseDb + CONFIG.aah.voiceAboveNoiseDb);

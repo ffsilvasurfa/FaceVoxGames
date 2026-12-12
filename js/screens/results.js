@@ -1,40 +1,52 @@
-// End-of-game: celebration, three big icon tiles, and two buttons.
+// End-of-game screen. Warm-ups: just "Well done!" and a big play button on to the next step.
+// Games: stars, a level-up/unlock message, the score, and again / next buttons.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
-import { MASCOT } from '../ui/art.js';
-
-const pct = (x) => Math.round(x * 100) + '%';
+import { mascot } from '../ui/art.js';
+import { sfx } from '../ui/sound.js';
 
 export function results(app, { game, summary: s, prevBest, progress = { stars: 0 } }) {
-  let best, tiles;
-  if (game === 'aah') {
-    best = prevBest > 0 && s.bestHold > prevBest;
-    tiles = [['⏱️', s.bestHold.toFixed(1) + 's', 'Longest hold'], ['🎯', pct(s.zonePct), 'On target'], ['〰️', pct(s.steadyPct), 'Steady']];
-  } else if (game === 'golf') {
-    best = false;
-    tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
-  } else if (game === 'sudoku') {
-    best = false;
-    tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled'], ['⏱️', Math.round(s.voicedSec) + 's', 'Aah time']];
-  } else {
-    best = prevBest > 0 && s.peakRaw > prevBest;
-    tiles = [['😁', `${s.repsReached}/${s.reps}`, 'Smiles held'], ['⭐', pct(s.peakPct), 'Biggest smile']];
+  const warmup = game === 'aah' || game === 'smile';
+  const again = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' ? 'face' : 'voice') });
+  const next = () => (app.dose ? app.nextDose() : app.go('games'));
+  const happy = mascot({ smileL: 1, smileR: 1 }, 'mascot party');
+
+  if (warmup) {
+    // What comes next in today's dose decides the call to action.
+    const upcoming = app.dose ? app.DOSE[app.dose.i + 1] : null;
+    const cta = !upcoming ? '' : upcoming.id === 'smile' ? "Let's smile!" : "Let's play!";
+    const el = h(`
+      <section class="screen center results warm">
+        <div class="hero-row compact">${happy}<div class="bubble">Well done!</div></div>
+        ${cta ? `<p class="headline cta">${cta}</p>` : ''}
+        <button class="go-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.next}</button>
+        ${app.dose ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
+      </section>`);
+    app.root.append(el);
+    sfx.fanfare();
+    $(el, '#done').onclick = next;
+    if (!app.dose) $(el, '#again').onclick = again;
+    return;
   }
+
+  let tiles;
+  if (game === 'golf') tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
+  else tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled']];
   const el = h(`
-    <section class="screen center">
-      ${app.doseTrail()}
-      <div class="hero-row compact">${MASCOT}<div class="bubble">${best ? 'New best! 🎉' : 'Well done!'}</div></div>
-      ${game === 'aah' || game === 'smile' ? '' : `<div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>`}
+    <section class="screen center results">
+      <div class="hero-row compact">${happy}<div class="bubble">Well done!</div></div>
+      <div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>
       ${progress.levelUp ? `<div class="levelup">⬆️ Level ${progress.levelUp}!${(progress.newlyUnlocked || []).map((g) => ` <span class="unlocked">🔓 ${g.icon} ${g.title}</span>`).join('')}</div>` : ''}
       <div class="stats">
         ${tiles.map(([i, v, k]) => `<div class="stat" aria-label="${k}"><div class="stat-i">${i}</div><div class="stat-v">${v}</div></div>`).join('')}
       </div>
       <div class="row">
         <button class="round-btn" id="again" aria-label="Play again">↻</button>
-        <button class="go-btn small" id="done" aria-label="Back to games">${ICONS.next}</button>
+        <button class="go-btn small" id="done" aria-label="Next">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
-  $(el, '#done').onclick = () => (app.dose ? app.nextDose() : app.go('games'));
-  $(el, '#again').onclick = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' ? 'face' : 'voice') });
+  if (progress.levelUp) sfx.levelUp(); else sfx.fanfare();
+  $(el, '#done').onclick = next;
+  $(el, '#again').onclick = again;
 }

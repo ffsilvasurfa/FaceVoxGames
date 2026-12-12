@@ -2,6 +2,8 @@
 // a spinner shows if the video is still loading after you press play.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
+import { createCharacter } from '../ui/character.js';
+import { TRACKS } from '../ui/tracks.js';
 
 const VIDEOS = {
   aah: { title: 'Aah Warm-up', src: 'media/aah-intro.mp4', short: 'media/aah-short.mp4', poster: 'media/aah-intro-poster.jpg', cal: 'voice' },
@@ -27,10 +29,34 @@ export function intro(app, { game }) {
         <div class="spinner" id="spin" hidden></div>
         <button class="play-overlay" id="playvid" aria-label="Play video">▶</button>
       </div>
-      <button class="go-btn small" id="skip" aria-label="Go to the warm-up">${ICONS.next}</button>
+      <div class="intro-row"><div id="buddy"></div><button class="go-btn small" id="skip" aria-label="Go to the warm-up">${ICONS.next}</button></div>
     </section>`);
   app.root.append(el);
   const video = $(el, '#intro'), poster = $(el, '#poster'), playBtn = $(el, '#playvid'), spin = $(el, '#spin');
+  // The mascot joins in: it looks up at Sarah-Jane while she explains,
+  // then looks forward and does the aah (or the smile) with her.
+  const buddy = createCharacter('mascot');
+  buddy.el.classList.add('mascot', 'buddy');
+  $(el, '#buddy').replaceWith(buddy.el);
+  let alive = true, look = { x: 0, y: 0.2 }, open = 0, smileAmt = 0.3;
+  (function loop(now) {
+    if (!alive) return;
+    const track = TRACKS[(video.getAttribute('src') || '').replace(/^media\/|\.mp4$/g, '')];
+    const i = Math.floor(video.currentTime * 10);
+    const playing = !video.paused && !video.ended;
+    const act = playing && track ? track.act[i] || 0 : 0;
+    const talk = playing && track ? track.talk[i] || 0 : 0;
+    // Ease towards the pose for this moment of the video.
+    const goalLook = act ? { x: 0, y: 0.15 } : talk || playing ? { x: 0.25, y: -1 } : { x: 0, y: 0.2 };
+    const goalOpen = game === 'aah' && act ? 0.85 + 0.08 * Math.sin(now / 90) : 0;
+    const goalSmile = game === 'smile' && act ? Math.min(1, act * 1.05) : 0.3;
+    look = { x: look.x + (goalLook.x - look.x) * 0.15, y: look.y + (goalLook.y - look.y) * 0.15 };
+    open += (goalOpen - open) * 0.2;
+    smileAmt += (goalSmile - smileAmt) * 0.15;
+    buddy.update({ open, smileL: smileAmt, smileR: smileAmt, look });
+    buddy.el.classList.toggle('aahing', open > 0.3);
+    requestAnimationFrame(loop);
+  })(performance.now());
   const next = () => app.go(game, { cal: app.store.lastCalibration(v.cal) });
   video.addEventListener('ended', next);
   video.addEventListener('error', () => {
@@ -42,5 +68,5 @@ export function intro(app, { game }) {
   video.addEventListener('waiting', () => { spin.hidden = false; });
   playBtn.onclick = () => { playBtn.hidden = true; spin.hidden = !(video.readyState < 3); video.play().catch(() => { playBtn.hidden = false; spin.hidden = true; }); };
   $(el, '#skip').onclick = next;
-  return () => video.pause();
+  return () => { alive = false; video.pause(); };
 }

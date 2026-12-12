@@ -52,6 +52,6 @@ export const CONFIG = {
   },
   sudoku: {
     blanks: 5,                // squares to fill in one puzzle
-    stepMs: 2500,             // each quarter of the dial (= the next number) takes this much sustained aah
+    stepMs: 1875,             // each quarter of the dial (= the next number) takes this much sustained aah
   },
 };

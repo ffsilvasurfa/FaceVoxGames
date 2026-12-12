@@ -29,7 +29,7 @@ export function golf(app, { cal }) {
 
   const el = h(`
     <section class="screen golf">
-      <div class="golf-top"><div class="counter" id="hole"></div><div class="tries" id="tries"></div></div>
+      <div class="golf-top"><div class="counter" id="hole"></div></div>
       <div class="golf-field">
         <svg viewBox="0 0 ${W} ${H}" class="green" aria-hidden="true">
           <defs><pattern id="stripes" width="60" height="60" patternUnits="userSpaceOnUse">
@@ -42,6 +42,7 @@ export function golf(app, { cal }) {
           <line id="aim" x1="${W / 2}" x2="${W / 2}" y1="${TEE}" y2="${TEE}" stroke="#fff" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
           <circle id="aimdot" cx="${W / 2}" cy="${TEE}" r="9" fill="none" stroke="#fff" stroke-width="4" opacity="0"/>
           <rect x="${W / 2 - 22}" y="${TEE - 4}" width="44" height="12" rx="6" fill="#3d9a4a"/>
+          <g id="spares"></g>
           <circle id="ball" cx="${W / 2}" cy="${TEE}" r="12" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>
         </svg>
         <div class="golf-dial" id="dialwrap"></div>
@@ -88,8 +89,21 @@ export function golf(app, { cal }) {
     flag.setAttribute('transform', `translate(${p.x} ${p.y})`);
     flag.style.opacity = 1;
   }
-  function resetBall() {
-    ball.setAttribute('cx', W / 2); ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
+  // Spare balls wait beside the tee; the next one rolls onto the tee for each putt.
+  const SPARE_X = (k) => W / 2 - 48 - k * 30;
+  function drawSpares(n) {
+    q('#spares').innerHTML = Array.from({ length: n }, (_, k) =>
+      `<circle cx="${SPARE_X(k)}" cy="${TEE + 2}" r="11" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>`).join('');
+    q('#spares').setAttribute('aria-label', `${n} spare balls`);
+  }
+  async function resetBall(spares, fromSpare) {
+    drawSpares(spares);
+    ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
+    if (fromSpare) {
+      // Next ball rolls in from the spares.
+      for (let k = 0; k <= 1; k += 0.08) { ball.setAttribute('cx', SPARE_X(0) + (W / 2 - SPARE_X(0)) * (1 - (1 - k) ** 2)); await sleep(16); }
+    }
+    ball.setAttribute('cx', W / 2);
     for (const [k, v] of [['x2', W / 2], ['y2', TEE]]) aim.setAttribute(k, v);
     aimdot.setAttribute('cx', W / 2); aimdot.setAttribute('cy', TEE); aimdot.setAttribute('opacity', 0);
     dial.update(0);
@@ -119,12 +133,11 @@ export function golf(app, { cal }) {
       const target = G.holes[i];
       q('#hole').innerHTML = `Hole ${i + 1} <small>of ${G.holes.length}</small>`;
       placeHole(target, G.angles[i] || 0);
-      let made = 0;
+      let made = 0, putted = false;
       for (let t = 1; t <= G.tries && alive; t++) {
-        // Balls left for this hole: one disappears with each putt.
-        q('#tries').innerHTML = Array.from({ length: G.tries - (t - 1) }, () => '<i class="ball-left"></i>').join('');
-        q('#tries').setAttribute('aria-label', `${G.tries - (t - 1)} balls left`);
-        resetBall();
+        // Ball on the tee, spares beside it.
+        await resetBall(G.tries - t, putted);
+        putted = false;
         fb.text(t === 1 ? 'Aah to putt' : 'Again!');
         await waitForQuiet(app, gate, () => alive);
         cur = { phase: 'waiting', ms: 0 };
@@ -133,9 +146,10 @@ export function golf(app, { cal }) {
         const sec = cur.ms / 1000;
         cur = null;
         if (sec < 0.3) { t--; continue; } // a cough or a click doesn't use up a try
+        putted = true;
         const sink = Math.abs(sec - target) <= tol;
         await roll(sink ? at(target) : at(sec), sink);
-        if (sink) { made = t; if (t === 1) sfx.cheer(); break; }
+        if (sink) { made = t; drawSpares(0); if (t === 1) sfx.levelUp(); else sfx.yay(); break; }
         sfx.miss();
         fb.text(sec < target ? 'A bit longer' : 'A bit shorter');
         await sleep(1300);
