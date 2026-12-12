@@ -8,6 +8,7 @@ import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
 import { AAH_FACE } from '../ui/art.js';
+import { voiceGate } from '../engine/voice.js';
 
 export function aah(app, { cal }) {
   const A = CONFIG.aah;
@@ -18,13 +19,14 @@ export function aah(app, { cal }) {
   const target = Math.max(cal.aahDb + boost, noise + 15);
   const zoneLo = target - A.zoneHalfWidthDb, zoneHi = target + A.zoneHalfWidthDb;
   const shoutDb = target + A.shoutAboveTargetDb;
-  const voiceDb = Math.max(noise + A.voiceAboveNoiseDb, target - 15);
-  const lo = voiceDb - 6, hi = shoutDb + 6;
+  const gate = voiceGate(cal, app.engine);
+  const lo = target - 22, hi = shoutDb + 4;
   const pos = (db) => clamp((db - lo) / (hi - lo));
   const prevBest = app.store.best('aah', 'bestHold');
 
   const el = h(`
     <section class="screen">
+      <h2 class="game-title">AAH Warmup</h2>
       <div class="counter" id="attempt"></div>
       <div class="aah-stage">
         <div class="vmeter" aria-hidden="true">
@@ -38,7 +40,7 @@ export function aah(app, { cal }) {
     </section>`);
   app.root.append(el);
   const level = $(el, '#level'), side = $(el, '#side'), attemptLabel = $(el, '#attempt');
-  const dial = createDial({ period: 10 });
+  const dial = createDial({ period: 30 }); // one full turn = 30 s
   const cue = h('<div class="cue"></div>');
   const fb = new Feedback($(el, '#msg'));
   const showCue = (html) => { cue.innerHTML = html; side.replaceChildren(cue); };
@@ -50,12 +52,12 @@ export function aah(app, { cal }) {
 
   const unsub = app.engine.onFrame((f) => {
     level.style.height = (pos(f.db) * 100).toFixed(1) + '%';
-    level.className = 'vlevel ' + (f.db > shoutDb ? 'loud' : f.db >= zoneLo && f.db <= zoneHi ? 'good' : f.db > voiceDb ? 'low' : 'off');
+    level.className = 'vlevel ' + (f.db > shoutDb ? 'loud' : f.db >= zoneLo && f.db <= zoneHi ? 'good' : gate.voiced(f) ? 'low' : 'off');
     if (cur) track(cur, f);
   });
 
   function track(s, f) {
-    const voiced = f.db > voiceDb;
+    const voiced = gate.voiced(f);
     if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.start = f.now; s.lastVoiced = f.now; showDial(); fb.text(''); }
     if (s.phase !== 'voicing') return;
     const inZone = f.db >= zoneLo && f.db <= zoneHi;
@@ -91,18 +93,20 @@ export function aah(app, { cal }) {
     showCue('<div class="cue-text">Let\'s go!</div>');
     await sleep(1400);
     for (let n = 3; n > 0 && alive; n--) { showCue(`<div class="cue-num">${n}</div>`); await sleep(800); }
-    while (alive) {
-      showCue(AAH_FACE);
-      cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
-        win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
-      while (alive && cur.phase !== 'ended') await sleep(50);
-      if (cur.hold >= 700) break; // ignore coughs and false starts
+    // Every try counts, however long. If nothing is heard for 15 s, move on gently.
+    showCue(AAH_FACE);
+    cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
+      win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
+    const waitStart = performance.now();
+    while (alive && cur.phase !== 'ended') {
+      if (cur.phase === 'waiting' && performance.now() - waitStart > 15000) cur.phase = 'ended';
+      await sleep(50);
     }
     const s = cur; cur = null;
     if (!alive) return null;
     const v = Math.max(1, s.voicedMs);
     const r = { hold: s.hold / 1000, zonePct: s.zoneMs / v, steadyPct: 1 - s.wobbleMs / v, shoutPct: s.shoutMs / v };
-    fb.say(r.zonePct > 0.6 && r.steadyPct > 0.7 ? 'attemptGood' : 'attemptOk', true);
+    fb.say(r.hold > 0 && r.zonePct > 0.6 && r.steadyPct > 0.7 ? 'attemptGood' : 'attemptOk', true);
     await sleep(2000);
     return r;
   }

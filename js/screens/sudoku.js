@@ -9,12 +9,12 @@ import { Feedback } from '../ui/feedback.js';
 import { AAH_FACE } from '../ui/art.js';
 import { createDial } from '../ui/dial.js';
 import { makePuzzle } from '../games/sudoku-grid.js';
+import { voiceGate } from '../engine/voice.js';
+import { createLevelBar } from '../ui/levelbar.js';
 
 export function sudoku(app, { cal }) {
   const Z = CONFIG.sudoku, A = CONFIG.aah;
-  // Voice counts from well below the user's comfortable level, so nobody has to push volume.
-  const voiceDb = Math.max(cal.noiseDb + A.voiceAboveNoiseDb, cal.aahDb - 15);
-  const shoutDb = cal.aahDb + A.shoutAboveTargetDb + 3;
+  const gate = voiceGate(cal, app.engine);
 
   // More empty squares as the player's Sudoku level rises.
   const { solution, grid, order } = makePuzzle(Math.min(10, Z.blanks + gameLevel('sudoku') - 1));
@@ -24,30 +24,34 @@ export function sudoku(app, { cal }) {
       <div class="sdk-grid" id="grid">
         ${grid.map((row, r) => row.map((v, c) => `<div class="cell${v ? ' given' : ''}" data-r="${r}" data-c="${c}">${v || ''}</div>`).join('')).join('')}
       </div>
-      <div class="sdk-play"><div class="sdk-cue" id="cue"></div><div id="dialwrap"></div></div>
+      <div class="sdk-play"><div class="sdk-cue" id="cue"></div><div id="dialwrap"></div><div id="lbwrap"></div></div>
       <p class="feedback big" id="msg"></p>
     </section>`);
   app.root.append(el);
   const cellEl = (r, c) => el.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
   const dial = createDial({ period: 4 * Z.stepMs / 1000, quarters: true });
   $(el, '#dialwrap').append(dial.el);
+  const lb = createLevelBar();
+  $(el, '#lbwrap').append(lb.el);
   const cue = $(el, '#cue'), count = $(el, '#count');
   const fb = new Feedback($(el, '#msg'), 2000);
 
   let alive = true, cur = null;
   const stats = { voicedMs: 0, wrong: 0 };
 
-  const unsub = app.engine.onFrame((f) => { if (cur) track(cur, f); });
+  const unsub = app.engine.onFrame((f) => {
+    lb.update(f, gate.threshold(f));
+    if (cur) track(cur, f);
+  });
 
   function track(s, f) {
-    const voiced = f.db > voiceDb;
+    const voiced = gate.voiced(f);
     if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.lastVoiced = f.now; cue.classList.add('quiet'); fb.text(''); }
     if (s.phase !== 'voicing') return;
     if (voiced) {
       s.lastVoiced = f.now;
       s.ms = Math.min(4 * Z.stepMs, s.ms + f.dt);
       stats.voicedMs += f.dt;
-      if (f.db > shoutDb) fb.say('tooLoud');
     }
     dial.update(s.ms / 1000, voiced ? 'good' : 'low');
     if (f.now - s.lastVoiced > A.endAfterSilenceMs) s.phase = 'ended';

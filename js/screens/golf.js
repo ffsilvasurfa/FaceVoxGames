@@ -7,13 +7,14 @@ import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
+import { voiceGate } from '../engine/voice.js';
+import { createLevelBar } from '../ui/levelbar.js';
 
 const W = 300, H = 520, TEE = 480, TOP = 40;
 
 export function golf(app, { cal }) {
   const G = CONFIG.golf, A = CONFIG.aah;
-  const voiceDb = Math.max(cal.noiseDb + A.voiceAboveNoiseDb, cal.aahDb - 15);
-  const shoutDb = cal.aahDb + A.shoutAboveTargetDb + 3;
+  const gate = voiceGate(cal, app.engine);
   const yAt = (sec) => TEE - (Math.min(sec, G.fieldS) / G.fieldS) * (TEE - TOP);
   // The hole gets a little smaller as the player's Golf level rises.
   const tol = Math.max(0.25, G.toleranceS - 0.04 * (gameLevel('golf') - 1));
@@ -36,6 +37,7 @@ export function golf(app, { cal }) {
           <circle id="ball" cx="${W / 2}" cy="${TEE}" r="12" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>
         </svg>
         <div class="golf-dial" id="dialwrap"></div>
+        <div id="lbwrap" class="golf-lb"></div>
       </div>
       <p class="feedback big" id="msg"></p>
     </section>`);
@@ -44,19 +46,23 @@ export function golf(app, { cal }) {
   const ball = q('#ball'), aim = q('#aim'), aimdot = q('#aimdot'), cup = q('#cup'), flag = q('#flag'), zone = q('#zone');
   const dial = createDial({ period: G.fieldS, size: 'small' });
   q('#dialwrap').append(dial.el);
+  const lb = createLevelBar();
+  q('#lbwrap').append(lb.el);
   const fb = new Feedback(q('#msg'), 2000);
 
   let alive = true, cur = null;
-  const unsub = app.engine.onFrame((f) => { if (cur) track(cur, f); });
+  const unsub = app.engine.onFrame((f) => {
+    lb.update(f, gate.threshold(f));
+    if (cur) track(cur, f);
+  });
 
   function track(s, f) {
-    const voiced = f.db > voiceDb;
+    const voiced = gate.voiced(f);
     if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.lastVoiced = f.now; fb.text(''); aimdot.setAttribute('opacity', 1); }
     if (s.phase !== 'voicing') return;
     if (voiced) {
       s.lastVoiced = f.now;
       s.ms += f.dt;
-      if (f.db > shoutDb) fb.say('tooLoud');
     }
     const y = yAt(s.ms / 1000);
     aim.setAttribute('y2', y);

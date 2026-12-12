@@ -22,6 +22,7 @@ export function smile(app, { cal }) {
 
   const el = h(`
     <section class="screen">
+      <h2 class="game-title">Smile Warmup</h2>
       <div class="counter" id="rep"></div>
       <div class="match-stage">
         <figure class="match me"><div id="me"></div><figcaption>ME</figcaption></figure>

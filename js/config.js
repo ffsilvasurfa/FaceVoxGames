@@ -12,6 +12,7 @@ export const CONFIG = {
     // Estimated dB = dBFS + offset. The default is a rough guess; tune per device in Settings
     // using a sound level meter app held where the user's face is.
     defaultDbOffset: 100,
+    voiceAboveAmbientDb: 8,   // voice counts when this far above the room's background level
   },
 
   calibration: {
@@ -24,8 +25,8 @@ export const CONFIG = {
   aah: {
     attempts: 3,
     targetBoostDb: 0,         // target = calibrated comfortable 'aah' + this (0 = their normal speaking level)
-    zoneHalfWidthDb: 4,       // target zone is target +/- this (generous, so normal speech is enough)
-    shoutAboveTargetDb: 9,    // above target + this counts as shouting
+    zoneHalfWidthDb: 5,       // target zone is target +/- this (generous, so normal speech is enough)
+    shoutAboveTargetDb: 14,   // only well above the target counts as shouting
     voiceAboveNoiseDb: 8,     // voice is "on" when this far above the noise floor
     endAfterSilenceMs: 700,   // the hold ends after this much quiet
     maxAttemptSeconds: 25,
@@ -50,6 +51,6 @@ export const CONFIG = {
   },
   sudoku: {
     blanks: 5,                // squares to fill in one puzzle
-    stepMs: 1500,             // each quarter of the dial (= the next number) takes this much sustained aah
+    stepMs: 2500,             // each quarter of the dial (= the next number) takes this much sustained aah
   },
 };

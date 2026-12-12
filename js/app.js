@@ -72,8 +72,14 @@ const app = {
   // Steps: the two warm-ups, then a random unlocked game (picked when the dose starts).
   get DOSE() { return app.dose ? app.dose.steps : []; },
   startDose(askName) {
-    app.dose = { i: -1, steps: [game('aah'), game('smile'), pickDailyGame()] };
     const today = new Date().toLocaleDateString('en-CA');
+    // Carry on today's dose where the user left it; otherwise start a fresh one.
+    const saved = store.dose();
+    if (saved && saved.date === today && saved.i < saved.steps.length && saved.steps.every(game)) {
+      app.dose = { i: saved.i - 1, steps: saved.steps.map(game) };
+    } else {
+      app.dose = { i: -1, steps: [game('aah'), game('smile'), pickDailyGame()] };
+    }
     const calToday = ['voice', 'face'].every((k) => {
       const c = store.lastCalibration(k);
       return c && new Date(c.date).toLocaleDateString('en-CA') === today;
@@ -85,6 +91,7 @@ const app = {
   nextDose() {
     if (!app.dose) return app.go('games');
     const step = app.DOSE[++app.dose.i];
+    store.saveDose({ date: new Date().toLocaleDateString('en-CA'), i: app.dose.i, steps: app.DOSE.map((s) => s.id) });
     if (!step) { app.dose = null; return app.go('doseDone'); }
     app.playGame(step.id);
   },
@@ -97,18 +104,24 @@ const app = {
     if (id === 'aah' || id === 'smile') app.go('intro', { game: id });
     else app.go(id, { cal });
   },
-  // Row of step icons shown during the daily flow, so people always know where they are.
-  doseTrail() {
-    if (!app.dose) return '';
-    return `<div class="trail" aria-label="Today's steps">${app.DOSE.map((s, i) =>
-      `<span class="${i < app.dose.i ? 'done' : i === app.dose.i ? 'now' : ''}">${s.icon}</span>`).join('<i></i>')}</div>`;
-  },
+  doseTrail() { return ''; }, // (step icons removed: they confused testers)
   go(name, params = {}) {
     if (typeof cleanup === 'function') cleanup();
     cleanup = null;
     app.root.replaceChildren();
     app.screen = name;
     cleanup = SCREENS[name](app, params);
+    // During the daily dose, a skip button lets people move on from any step without starting again.
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'golf'].includes(name);
+    document.body.classList.toggle('has-skip', !!skip);
+    if (skip) {
+      const b = document.createElement('button');
+      b.className = 'skip-btn';
+      b.setAttribute('aria-label', 'Skip to the next one');
+      b.innerHTML = '⏭';
+      b.onclick = () => app.nextDose();
+      app.root.append(b);
+    }
     const section = SECTION[name] || (app.dose ? 'home' : 'games');
     for (const b of nav.children) b.classList.toggle('active', b.dataset.go === section);
     window.scrollTo(0, 0);

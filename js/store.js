@@ -17,6 +17,8 @@ function set(key, value) {
 
 export const store = {
   demo: DEMO,
+  dose() { return get('dose', null); },
+  saveDose(d) { set('dose', d); },
   profile() { return get('profile', {}); },
   saveProfile(p) { set('profile', { ...this.profile(), ...p }); },
   settings() { return get('settings', {}); },
@@ -60,7 +62,7 @@ export const store = {
   },
 
   clearAll() {
-    for (const k of ['profile', 'settings', 'calibrations', 'sessions']) {
+    for (const k of ['dose', 'profile', 'settings', 'calibrations', 'sessions']) {
       if (DEMO) delete mem[k]; else localStorage.removeItem('puk.' + k);
     }
   },
