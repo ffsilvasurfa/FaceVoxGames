@@ -3,7 +3,15 @@
 A mobile-first browser prototype of two hands-free exercises for people with Parkinson's
 (wellness, not clinical). No backend: everything runs and is stored on the device.
 
-## Run it
+## Try it on a phone (GitHub Pages)
+
+1. On GitHub, open the repo, then **Settings → Pages**.
+2. Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main** and folder **/ (root)**, then **Save**.
+3. After a minute or two, open https://ffsilvasurfa.github.io/FaceVoxGames/ on the phone.
+
+Every change pushed to `main` updates the site automatically.
+
+## Run it on a computer
 
 Camera and microphone only work on `localhost` or over HTTPS.
 
