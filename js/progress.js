@@ -20,7 +20,7 @@ export const GAMES = [
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 6, soon: true },
   { id: 'stack', title: 'Tower', icon: '🧱', color: 'pink', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
   { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', unlock: 7, soon: true },
-  { id: 'beetle', title: 'Beetle', icon: '🐞', color: 'green', type: 'face', unlock: 8, soon: true },
+  { id: 'beetle', title: 'Beetle', icon: '🪲', color: 'green', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
 ];
 export const game = (id) => GAMES.find((g) => g.id === id);
 
@@ -30,6 +30,7 @@ export function starsFor(id, s) {
     // Warm-ups are the same basic exercise every day: no stars shown, but doing one still counts 1 towards the level.
     case 'aah': case 'smile': return 1;
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
+    case 'beetle': return s.solved >= 3 ? 3 : s.solved >= 2 ? 2 : 1;
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;
@@ -48,6 +49,7 @@ export function highScore(id) {
     case 'smile': return Math.round(max((s) => s.peakPct || 0) * 100) + '%';
     case 'sudoku': return max((s) => s.stars || 0) + '★';
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
+    case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;

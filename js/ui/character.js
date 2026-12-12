@@ -56,9 +56,11 @@ export function createCharacter(kind = 'mascot', { label = '' } = {}) {
   const cheekL = q('.cheekL'), cheekR = q('.cheekR'), browL = q('.browL'), browR = q('.browR');
   const clamp = (x) => Math.max(0, Math.min(1, x || 0));
 
-  function update({ smileL = 0, smileR = 0, open: o = 0, look = { x: 0, y: 0 } } = {}) {
+  // frown 0..1: brows pull down and in, mouth corners turn down. tongue 0..1: 'lion face', mouth open with tongue out.
+  function update({ smileL = 0, smileR = 0, open: o = 0, look = { x: 0, y: 0 }, frown = 0, tongue: tg = 0 } = {}) {
     // Mirror view: the character's left (screen right) follows the player's left.
-    const sl = clamp(smileR), sr = clamp(smileL), s = (sl + sr) / 2, op = clamp(o);
+    const sl = clamp(smileR), sr = clamp(smileL), s = (sl + sr) / 2, fr = clamp(frown), tgo = clamp(tg);
+    const op = Math.max(clamp(o), tgo * 0.75);
     const px = Math.max(-1, Math.min(1, look.x)) * 5, py = Math.max(-1, Math.min(1, look.y)) * 6;
     pupils.forEach((p) => p.setAttribute('transform', `translate(${px} ${py})`));
     // Happy squint: lower lids rise with the smile.
@@ -66,22 +68,25 @@ export function createCharacter(kind = 'mascot', { label = '' } = {}) {
     lids[1].setAttribute('cy', 128 - sr * 16);
     cheekL.setAttribute('cy', 134 - sl * 8); cheekL.setAttribute('opacity', 0.45 + sl * 0.45);
     cheekR.setAttribute('cy', 134 - sr * 8); cheekR.setAttribute('opacity', 0.45 + sr * 0.45);
-    browL.setAttribute('transform', `translate(0 ${-op * 6})`);
-    browR.setAttribute('transform', `translate(0 ${-op * 6})`);
+    // Brows: up for 'aah', down and angled in for a frown.
+    browL.setAttribute('transform', `translate(${fr * 6} ${-op * 6 + fr * 10}) rotate(${fr * 18} 68 66)`);
+    browR.setAttribute('transform', `translate(${-fr * 6} ${-op * 6 + fr * 10}) rotate(${-fr * 18} 132 66)`);
     if (op > 0.08) {
       mouth.setAttribute('d', '');
       open.style.display = '';
       oMouth.setAttribute('rx', 12 + s * 10 + op * 7);
       oMouth.setAttribute('ry', 6 + op * 20);
       oMouth.setAttribute('cy', 152 + op * 8);
-      tongue.setAttribute('cy', 158 + op * 17);
-      tongue.setAttribute('rx', 6 + op * 4);
+      tongue.setAttribute('cy', 158 + op * 17 + tgo * 14);
+      tongue.setAttribute('rx', 6 + op * 4 + tgo * 3);
+      tongue.setAttribute('ry', 5 + tgo * 9);
     } else {
       open.style.display = 'none';
       // Smile: corners lift and widen; a big smile becomes a wide grin.
       const xl = 100 - 16 - sl * 16, xr = 100 + 16 + sr * 16;
       const yl = 152 - sl * 10, yr = 152 - sr * 10;
-      mouth.setAttribute('d', `M${xl} ${yl} Q100 ${156 + s * 16} ${xr} ${yr}`);
+      // Frown: corners drop and the curve turns upside down.
+      mouth.setAttribute('d', `M${xl + fr * 4} ${yl + fr * 8} Q100 ${156 + s * 16 - fr * 16} ${xr - fr * 4} ${yr + fr * 8}`);
     }
   }
   update();

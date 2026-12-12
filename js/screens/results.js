@@ -7,7 +7,7 @@ import { sfx } from '../ui/sound.js';
 
 export function results(app, { game, summary: s, prevBest, progress = { stars: 0 } }) {
   const warmup = game === 'aah' || game === 'smile';
-  const again = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' || game === 'stack' ? 'face' : 'voice') });
+  const again = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' || game === 'stack' || game === 'beetle' ? 'face' : 'voice') });
   const next = () => (app.dose ? app.nextDose() : app.go('games'));
   const happy = mascot({ smileL: 1, smileR: 1 }, 'mascot party');
 
@@ -30,7 +30,8 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   }
 
   let tiles;
-  if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
+  if (game === 'beetle') tiles = [['🪲', String(s.solved), 'Puzzles solved'], ['⬆️', String(s.level), 'Beetle level']];
+  else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'stack') tiles = [['🧱', `${s.blocks}/${s.total}`, 'Blocks'], ['📏', Math.round(s.width * 100) + '%', 'Top width']];
   else if (game === 'plane') tiles = [['⭕', `${s.hoops}/${s.total}`, 'Hoops']];
   else if (game === 'golf') tiles = [['⛳', `${s.score}/${s.maxScore}`, 'Score'], ['🏆', String(s.holesInOne), 'Holes in one']];
