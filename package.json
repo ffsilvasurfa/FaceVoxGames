@@ -1,0 +1,9 @@
+{
+  "name": "puk-face-voice-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser prototype of hands-free face and voice exercises (wellness, not clinical).",
+  "scripts": {
+    "start": "npx --yes http-server . -p 8080 -c-1"
+  }
+}
