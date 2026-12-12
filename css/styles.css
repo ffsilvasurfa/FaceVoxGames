@@ -305,3 +305,6 @@ body.has-skip .screen { padding-top: 4.6rem; }
 .zone-label.in { font-size: 40px; }
 .golf-zone { animation: zonepulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes zonepulse { 50% { opacity: .85; transform: scale(1.08); } }
+.music-btn { position: fixed; top: .8rem; right: .8rem; z-index: 9; width: 3.4rem; height: 3.4rem; border-radius: 50%;
+  border: 3px solid var(--line); background: #fff; font-size: 1.5rem; cursor: pointer; }
+.home .music-btn, .music-btn { box-shadow: 0 2px 6px rgba(0,0,0,.08); }

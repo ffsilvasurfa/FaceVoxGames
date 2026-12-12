@@ -46,7 +46,7 @@ export function stats(app) {
   const played = GAMES.filter((g) => isUnlocked(g));
   const el = h(`
     <section class="screen">
-      <header class="bar"><span></span><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button></header>
+      <header class="bar"><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button><span></span></header>
       <div class="top-badges">
         <div class="level-badge" aria-label="Level ${level}"><span class="lv">${level}</span>
           <div class="lv-bar"><div style="width:${prog * 100}%"></div></div><span class="lv-stars">★ ${stars}</span></div>

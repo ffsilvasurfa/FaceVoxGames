@@ -2,6 +2,7 @@
 import { Engine } from './engine/engine.js';
 import { store } from './store.js';
 import { ICONS } from './ui/icons.js';
+import { music } from './ui/music.js';
 import { game, pickDailyGame } from './progress.js';
 import { home } from './screens/home.js';
 import { name } from './screens/name.js';
@@ -21,6 +22,7 @@ const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, result
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
+const MUSIC_SCREENS = ['home', 'name', 'games', 'stats', 'settings', 'results', 'doseDone', 'newgame'];
 
 // Short message banner, used when there is no status line on screen.
 function toast(text) {
@@ -106,6 +108,9 @@ const app = {
   },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
   go(name, params = {}) {
+    // Theme music on quiet screens only; never during videos, calibration or games (it would reach the mic).
+    const quiet = MUSIC_SCREENS.includes(name);
+    if (quiet) music.setWanted(true); else music.stopNow();
     if (typeof cleanup === 'function') cleanup();
     cleanup = null;
     app.root.replaceChildren();
@@ -124,8 +129,17 @@ const app = {
     }
     const section = SECTION[name] || (app.dose ? 'home' : 'games');
     for (const b of nav.children) b.classList.toggle('active', b.dataset.go === section);
+    if (quiet) {
+      const m = document.createElement('button');
+      m.className = 'music-btn';
+      const show = () => { m.textContent = music.muted ? '🔇' : '🎵'; m.setAttribute('aria-label', music.muted ? 'Turn music on' : 'Turn music off'); };
+      show();
+      m.onclick = () => { music.setMuted(!music.muted); store.saveSettings({ musicOff: music.muted }); show(); };
+      app.root.append(m);
+    }
     window.scrollTo(0, 0);
   },
 };
 window.app = app; // handy for debugging in the console
+music.init(store.settings().musicOff);
 app.go('home');
