@@ -14,14 +14,15 @@ import { sfx } from '../ui/sound.js';
 
 const HOOPS = 10;
 const PLANE_X = 0.27;            // plane's place across the screen (fraction of width)
-const CLIMB = 0.30, SINK = 0.16; // screen heights per second, climbing (voiced) and gliding down
+const CLIMB = 0.22, SINK = 0.13; // screen heights per second, climbing (voiced) and gliding down: gentle
 const SPEED = 0.2;               // screen widths per second
 const GAP = 1.05;                // screen widths between hoops
 const TOP = 0.1, GROUND = 0.8;
 
 export function plane(app, { cal, demo = false }) {
   const level = gameLevel('plane');
-  const half = Math.max(0.075, 0.13 - 0.01 * (level - 1)); // hoop opening (half height), smaller at higher levels
+  const half = Math.max(0.11, 0.17 - 0.01 * (level - 1)); // hoop opening (half height): big, a little smaller at higher levels
+  const trains = level >= 2 ? 2 : 1; // rows of 3 hoops that need one long, steady aah
   const gate = voiceGate(cal, app.engine);
   const el = h(`
     <section class="screen plane">
@@ -39,7 +40,7 @@ export function plane(app, { cal, demo = false }) {
   const msg = $(el, '#msg'), count = $(el, '#count');
   const lb = createLevelBar();
   $(el, '#lbwrap').append(lb.el);
-  const buddy = createCharacter('mascot');
+  const buddy = createCharacter('player'); // your purple teddy shows how
   buddy.el.classList.add('plane-buddy');
   $(el, '#buddy').replaceWith(buddy.el);
 
@@ -56,18 +57,29 @@ export function plane(app, { cal, demo = false }) {
   // World state. Distances in screen widths (x) and heights (y).
   let alive = true, running = false, autopilot = null, stopDemoSound = () => {};
   let y = 0.62, vy = 0, dist = 0, voiced = false, prop = 0, bump = 0;
+  let crash = null; // { t } while the plane drops after touching a hoop
   let hoops = [], passed = 0, done = 0;
   const flashes = [];
-  function makeHoops(n, startAt) {
+  // Single hoops alternate higher/lower. A "row" is 3 hoops close together on a rising line
+  // that a single steady aah follows all the way through.
+  const ROW_DX = 0.14, ROW_DY = ROW_DX * CLIMB / SPEED;
+  function makeHoops(n, startAt, rows = 0) {
     const out = [];
-    let prev = 0.62;
-    for (let i = 0; i < n; i++) {
-      // Alternate higher/lower so each hoop asks for a climb or a glide.
-      const up = i % 2 === 0;
-      let hy = up ? prev - (0.12 + Math.random() * 0.14) : prev + (0.1 + Math.random() * 0.12);
+    let prev = 0.62, x = startAt, i = 0, k = 0;
+    // put the rows after the 3rd and 6th hoop
+    const rowAt = rows >= 2 ? [3, 6] : rows === 1 ? [4] : [];
+    while (out.length < n) {
+      if (rowAt.includes(k) && out.length + 3 <= n) {
+        const y0 = Math.min(GROUND - half - 0.05, 0.66);
+        for (let r = 0; r < 3; r++) out.push({ x: x + r * ROW_DX, y: y0 - r * ROW_DY, state: 'ahead', row: k });
+        prev = y0 - 2 * ROW_DY; x += 2 * ROW_DX + GAP; k++;
+        continue;
+      }
+      const up = i++ % 2 === 0;
+      let hy = up ? prev - (0.1 + Math.random() * 0.12) : prev + (0.1 + Math.random() * 0.12);
       hy = Math.max(TOP + half + 0.04, Math.min(GROUND - half - 0.05, hy));
-      out.push({ x: startAt + i * GAP, y: hy, state: 'ahead' });
-      prev = hy;
+      out.push({ x, y: hy, state: 'ahead' });
+      prev = hy; x += GAP; k++;
     }
     return out;
   }
@@ -80,13 +92,24 @@ export function plane(app, { cal, demo = false }) {
   });
 
   function step(dt) {
+    prop += dt * 40;
+    // Touched a hoop: the plane goes dark and drops to the grass, then takes off again.
+    if (crash) {
+      crash.t += dt;
+      if (crash.t < 1.4) { vy = Math.min(0.9, vy + dt * 1.2); y = Math.min(GROUND - 0.03, y + vy * dt); }
+      else { y += (0.58 - y) * Math.min(1, dt * 2.5); vy = 0; }
+      if (crash.t > 2.6) crash = null;
+      return;
+    }
     // Ease the vertical speed towards climbing or gliding: smooth, never jerky.
     const goal = voiced ? -CLIMB : SINK;
     vy += (goal - vy) * Math.min(1, dt * 4);
     y = Math.max(TOP - 0.02, Math.min(GROUND - 0.03, y + vy * dt));
     dist += SPEED * dt;
-    prop += dt * 40;
     bump = Math.max(0, bump - dt * 3);
+    // Heads-up before a row of hoops.
+    const nextRow = hoops.find((o) => o.state === 'ahead' && o.row !== undefined && !o.told && o.x - dist < 0.75);
+    if (nextRow && !autopilot) { hoops.forEach((o) => { if (o.row === nextRow.row) o.told = true; }); msg.textContent = 'Long aah through the row!'; }
     for (const hp of hoops) {
       const sx = hp.x - dist + PLANE_X;
       if (hp.state === 'ahead' && sx <= PLANE_X) {
@@ -94,7 +117,11 @@ export function plane(app, { cal, demo = false }) {
         hp.state = ok ? 'passed' : 'missed';
         done++;
         if (ok) { passed++; sfx.pop(); flashes.push({ x: PLANE_X, y, t: 0 }); }
-        else { bump = 1; sfx.miss(); }
+        else {
+          bump = 1; sfx.miss(); crash = { t: 0 }; vy = 0.1;
+          // the rest of that row is missed too
+          if (hp.row !== undefined) for (const o of hoops) if (o.row === hp.row && o.state === 'ahead') { o.state = 'missed'; done++; }
+        }
         if (!autopilot) {
           count.textContent = `${passed}/${HOOPS}`;
           msg.textContent = ok ? ['Great!', 'Nice!', 'Through!', 'Super!'][passed % 4] : (y > hp.y ? 'Aah longer' : 'Stop sooner');
@@ -157,7 +184,8 @@ export function plane(app, { cal, demo = false }) {
   }
   function drawPlane() {
     const px = PLANE_X * W, py = y * H, s = H * 0.075;
-    const tilt = Math.max(-0.45, Math.min(0.45, vy * 1.6)) + Math.sin(bump * 20) * bump * 0.25;
+    const tilt = crash && crash.t < 1.4 ? 0.7 : Math.max(-0.45, Math.min(0.45, vy * 1.6)) + Math.sin(bump * 20) * bump * 0.25;
+    const dark = crash && crash.t < 1.9;
     g.save(); g.translate(px, py); g.rotate(tilt);
     // shadow
     g.fillStyle = 'rgba(0,30,60,.12)'; g.beginPath(); g.ellipse(0, s * 1.4, s * 1.2, s * 0.18, 0, 0, Math.PI * 2); g.fill();
@@ -165,20 +193,21 @@ export function plane(app, { cal, demo = false }) {
     g.fillStyle = '#e0a100'; g.beginPath(); g.moveTo(-s * 1.1, -s * 0.1); g.lineTo(-s * 1.5, -s * 0.75); g.lineTo(-s * 1.15, -s * 0.75); g.lineTo(-s * 0.7, -s * 0.1); g.fill();
     // body
     const bg = g.createLinearGradient(0, -s * 0.5, 0, s * 0.5);
-    bg.addColorStop(0, '#ffe680'); bg.addColorStop(0.5, '#ffc928'); bg.addColorStop(1, '#d99a00');
+    if (dark) { bg.addColorStop(0, '#8a8f99'); bg.addColorStop(1, '#3d424b'); }
+    else { bg.addColorStop(0, '#ffe680'); bg.addColorStop(0.5, '#ffc928'); bg.addColorStop(1, '#d99a00'); }
     g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, s * 1.3, s * 0.45, 0, 0, Math.PI * 2); g.fill();
-    // pilot: blue teddy head in the cockpit
-    g.fillStyle = '#3a9ae6';
+    // pilot: your purple teddy in the cockpit
+    g.fillStyle = dark ? '#5a5466' : '#8a6bef';
     g.beginPath(); g.arc(-s * 0.05, -s * 0.55, s * 0.36, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(-s * 0.32, -s * 0.85, s * 0.13, 0, Math.PI * 2); g.arc(s * 0.22, -s * 0.85, s * 0.13, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#cfe9ff'; g.beginPath(); g.ellipse(s * 0.08, -s * 0.45, s * 0.17, s * 0.12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = dark ? '#9a94a6' : '#e6ddff'; g.beginPath(); g.ellipse(s * 0.08, -s * 0.45, s * 0.17, s * 0.12, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#17242c'; g.beginPath(); g.arc(-s * 0.08, -s * 0.62, s * 0.05, 0, Math.PI * 2); g.arc(s * 0.12, -s * 0.62, s * 0.05, 0, Math.PI * 2); g.fill();
     if (voiced) { g.fillStyle = '#5a1a24'; g.beginPath(); g.ellipse(s * 0.1, -s * 0.38, s * 0.06, s * 0.08, 0, 0, Math.PI * 2); g.fill(); }
     // cockpit rim over the teddy
     g.fillStyle = bg; g.beginPath(); g.ellipse(0, -s * 0.12, s * 0.55, s * 0.2, 0, 0, Math.PI * 2); g.fill();
     // wing (in front)
     const wg = g.createLinearGradient(0, 0, 0, s * 0.5);
-    wg.addColorStop(0, '#5cc0ff'); wg.addColorStop(1, '#1f7cc8');
+    if (dark) { wg.addColorStop(0, '#6b717c'); wg.addColorStop(1, '#30343b'); } else { wg.addColorStop(0, '#5cc0ff'); wg.addColorStop(1, '#1f7cc8'); }
     g.fillStyle = wg; g.beginPath(); g.ellipse(-s * 0.1, s * 0.18, s * 0.75, s * 0.2, -0.08, 0, Math.PI * 2); g.fill();
     // nose and propeller
     g.fillStyle = '#e0453a'; g.beginPath(); g.arc(s * 1.28, 0, s * 0.16, 0, Math.PI * 2); g.fill();
@@ -226,8 +255,8 @@ export function plane(app, { cal, demo = false }) {
     requestAnimationFrame(loop);
   })();
 
-  async function flight(n, startAt) {
-    hoops = makeHoops(n, startAt);
+  async function flight(n, startAt, rows = 0) {
+    hoops = makeHoops(n, startAt, rows);
     passed = 0; done = 0; dist = 0; y = 0.62; vy = 0;
     running = true;
     while (alive && done < n) await sleep(100);
@@ -261,12 +290,12 @@ export function plane(app, { cal, demo = false }) {
       demoBox.hidden = true;
     }
     count.textContent = `0/${HOOPS}`;
-    hoops = makeHoops(HOOPS, 0.9); dist = 0; y = 0.62;
+    hoops = makeHoops(HOOPS, 0.9, trains); dist = 0; y = 0.62;
     msg.textContent = 'Aah to fly up';
     await waitTap(el, { float: true });
     if (!alive) return;
     await waitForQuiet(app, gate, () => alive);
-    await flight(HOOPS, 0.9);
+    await flight(HOOPS, 0.9, trains);
     if (!alive) return;
     const summary = { hoops: passed, total: HOOPS, level };
     const progress = recordGame('plane', summary);

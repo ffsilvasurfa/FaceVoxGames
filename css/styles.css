@@ -531,3 +531,8 @@ body.has-skip .tower-stage canvas { height: calc(100dvh - 19rem); }
 .tower-you { position: absolute; right: .5rem; top: .5rem; }
 .character.tower-you-char { width: 4.6rem; }
 .tower-stage .go-btn.small { position: absolute; left: 50%; top: 38%; margin: 0 0 0 -3rem; z-index: 3; }
+/* The camera shown inside a screen (Smile warm-up, Smile Tower) */
+body #camera.in-slot { position: static; width: 100% !important; height: 100% !important; max-width: none; aspect-ratio: auto;
+  opacity: 1; border: 0; border-radius: 0; box-shadow: none; display: block; }
+.tower-cam { position: absolute; left: .5rem; top: .5rem; width: 4.8rem; height: 4.8rem; border-radius: 16px; overflow: hidden;
+  border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); background: #000; }

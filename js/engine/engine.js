@@ -45,6 +45,8 @@ export class Engine {
     this.last = now;
     this.audio.sample(dt);
     if (this.faceReady) {
+      // Phones can pause the camera video (e.g. after it moves on the page): keep it playing.
+      if (this.video.paused && now - (this.lastKick || 0) > 1000) { this.lastKick = now; this.video.play().catch(() => {}); }
       try { this.face.sample(now); } catch (e) { console.warn(e); }
     }
     const frame = {

@@ -109,12 +109,24 @@ const app = {
     else if (id === 'plane' || id === 'stack') app.go(id, { cal, demo: true });
     else app.go(id, { cal });
   },
+  // Show the one real camera video inside a screen (phones can't reliably show the same camera
+  // in two video elements: the face tracker's copy stops). Put it back when the screen closes.
+  showCamera(slot) {
+    const v = app.engine.video;
+    slot.append(v); v.classList.add('in-slot'); v.play().catch(() => {});
+  },
+  hideCamera() {
+    const v = app.engine.video;
+    if (!v.classList.contains('in-slot')) return;
+    document.body.append(v); v.classList.remove('in-slot'); v.play().catch(() => {});
+  },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
   go(name, params = {}) {
     // Theme music on quiet screens only; never during videos, calibration or games (it would reach the mic).
     const quiet = MUSIC_SCREENS.includes(name);
     if (quiet) music.setWanted(true); else music.stopNow();
     if (typeof cleanup === 'function') cleanup();
+    app.hideCamera();
     cleanup = null;
     app.root.replaceChildren();
     app.screen = name;

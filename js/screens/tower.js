@@ -25,6 +25,7 @@ export function tower(app, { cal, demo = false }) {
       <div class="plane-top"><div class="counter" id="count"></div></div>
       <div class="tower-stage">
         <canvas id="cv" aria-label="Smile tower"></canvas>
+        <div class="tower-cam" id="camslot"></div>
         <div class="tower-you"><div id="you"></div></div>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Smile to slide</div></div>
         <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
@@ -34,6 +35,7 @@ export function tower(app, { cal, demo = false }) {
     </section>`);
   app.root.append(el);
   const canvas = $(el, '#cv'), g = canvas.getContext('2d'), msg = $(el, '#msg'), count = $(el, '#count'), lost = $(el, '#lost');
+  app.showCamera($(el, '#camslot'));
   const you = createCharacter('player', { label: 'You' });
   $(el, '#you').replaceWith(you.el);
   you.el.classList.add('tower-you-char');
@@ -218,5 +220,5 @@ export function tower(app, { cal, demo = false }) {
     app.go('results', { game: 'stack', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); window.removeEventListener('resize', resize); };
+  return () => { alive = false; unsub(); app.hideCamera(); window.removeEventListener('resize', resize); };
 }
