@@ -7,7 +7,7 @@ import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
-import { AAH_FACE } from '../ui/art.js';
+import { AAH_FACE, NEUTRAL_FACE } from '../ui/art.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 
 export function aah(app, { cal }) {
@@ -94,8 +94,11 @@ export function aah(app, { cal }) {
     await sleep(1400);
     for (let n = 3; n > 0 && alive; n--) { showCue(`<div class="cue-num">${n}</div>`); await sleep(800); }
     // Every try counts, however long. If nothing is heard for 15 s, move on gently.
-    showCue(AAH_FACE);
+    // Clear start signal: relaxed face, then it opens into 'aah' with "Say AAH!".
+    showCue(NEUTRAL_FACE);
     await waitForQuiet(app, gate, () => alive);
+    await sleep(700);
+    showCue(`${AAH_FACE}<div class="cue-say">Say AAH!</div>`);
     cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
       win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
     const waitStart = performance.now();

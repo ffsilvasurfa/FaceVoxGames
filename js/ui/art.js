@@ -12,6 +12,14 @@ export const MASCOT = `
   <path d="M84 120 Q100 136 116 120" stroke="#1d4d5a" stroke-width="5" fill="none" stroke-linecap="round"/>
 </svg>`;
 
+// Same face, relaxed with mouth closed: shown just before the 'aah' cue.
+export const NEUTRAL_FACE = `
+<svg class="cue-face still" viewBox="0 0 200 200" aria-hidden="true">
+  <circle cx="100" cy="100" r="88" fill="#ffd9b0" stroke="#e5b07f" stroke-width="4"/>
+  <path d="M58 78 Q70 70 82 78 M118 78 Q130 70 142 78" stroke="#3b2412" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M80 136 L120 136" stroke="#7a2531" stroke-width="7" stroke-linecap="round"/>
+</svg>`;
+
 // Simple "open your mouth and say aah" cue face.
 export const AAH_FACE = `
 <svg class="cue-face" viewBox="0 0 200 200" aria-hidden="true">

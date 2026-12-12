@@ -347,3 +347,8 @@ body.has-skip .screen.intro { padding-top: .8rem; }
 .intro .go-btn.small { margin: 0 auto; }
 .video-title { padding-left: 3.8rem; padding-right: 3.8rem; }
 .intro .play-overlay { inset: auto 0 14% 0; }
+.cue { flex-direction: column; gap: .4rem; }
+.cue-face.still { animation: none; }
+.cue-say { font-size: 2.2rem; font-weight: 700; color: var(--blue-dark); animation: pop .35s ease-out; }
+.intro .play-overlay { inset: 4.4rem 0 auto 0; width: 5.5rem; height: 5.5rem; font-size: 2.8rem; }
+.video-title { white-space: nowrap; font-size: 1.6rem; padding-left: 3.6rem; padding-right: 3.6rem; }
