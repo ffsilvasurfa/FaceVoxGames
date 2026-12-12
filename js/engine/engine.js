@@ -59,6 +59,7 @@ export class Engine {
       smileRight: this.face.smileRight,
       blend: this.face.blend,
     };
+    this.lastFrame = frame;
     for (const fn of this.listeners) {
       try { fn(frame); } catch (e) { console.error(e); }
     }

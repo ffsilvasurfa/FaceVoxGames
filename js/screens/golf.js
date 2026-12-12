@@ -7,7 +7,7 @@ import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
-import { voiceGate } from '../engine/voice.js';
+import { voiceGate, waitForQuiet } from '../engine/voice.js';
 import { createLevelBar } from '../ui/levelbar.js';
 import { sfx } from '../ui/sound.js';
 
@@ -117,13 +117,16 @@ export function golf(app, { cal }) {
     const holes = [];
     for (let i = 0; i < G.holes.length && alive; i++) {
       const target = G.holes[i];
-      q('#hole').textContent = `⛳ ${i + 1}/${G.holes.length}`;
+      q('#hole').innerHTML = `Hole ${i + 1} <small>of ${G.holes.length}</small>`;
       placeHole(target, G.angles[i] || 0);
       let made = 0;
       for (let t = 1; t <= G.tries && alive; t++) {
-        q('#tries').innerHTML = Array.from({ length: G.tries }, (_, k) => `<i class="${k < t - 1 ? 'used' : ''}"></i>`).join('');
+        // Balls left for this hole: one disappears with each putt.
+        q('#tries').innerHTML = Array.from({ length: G.tries - (t - 1) }, () => '<i class="ball-left"></i>').join('');
+        q('#tries').setAttribute('aria-label', `${G.tries - (t - 1)} balls left`);
         resetBall();
         fb.text(t === 1 ? 'Aah to putt' : 'Again!');
+        await waitForQuiet(app, gate, () => alive);
         cur = { phase: 'waiting', ms: 0 };
         while (alive && cur.phase !== 'ended') await sleep(40);
         if (!alive) return;

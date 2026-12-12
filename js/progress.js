@@ -7,15 +7,16 @@ export const GAME_STARS_PER_LEVEL = 6;  // a game's own level = 1 + its stars / 
 
 // All games, in menu order. `unlock` is the player level that opens it.
 // `kind: 'warmup'` games are fixed steps in the daily dose; 'play' games can fill its third slot.
+// `type`: 'voice' or 'face' (the Games menu is split by it). Types of the future games are guesses.
 export const GAMES = [
-  { id: 'aah', title: 'Aah', icon: '😮', color: 'blue', kind: 'warmup', unlock: 1, cal: 'voice' },
-  { id: 'smile', title: 'Smile', icon: '😁', color: 'yellow', kind: 'warmup', unlock: 1, cal: 'face' },
-  { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal', kind: 'play', unlock: 1, cal: 'voice' },
-  { id: 'golf', title: 'Golf', icon: '⛳', color: 'green', kind: 'play', unlock: 2, cal: 'voice' },
-  { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', unlock: 3, soon: true },
-  { id: 'football', title: 'Football', icon: '⚽', color: 'teal', unlock: 4, soon: true },
-  { id: 'stack', title: 'Stack', icon: '🧱', color: 'pink', unlock: 5, soon: true },
-  { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', unlock: 6, soon: true },
+  { id: 'aah', title: 'Aah', icon: '😮', color: 'blue', type: 'voice', kind: 'warmup', unlock: 1, cal: 'voice' },
+  { id: 'smile', title: 'Smile', icon: '😁', color: 'yellow', type: 'face', kind: 'warmup', unlock: 1, cal: 'face' },
+  { id: 'sudoku', title: 'Sudoku', icon: '🔢', color: 'teal', type: 'voice', kind: 'play', unlock: 1, cal: 'voice' },
+  { id: 'golf', title: 'Golf', icon: '⛳', color: 'green', type: 'voice', kind: 'play', unlock: 2, cal: 'voice' },
+  { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', type: 'voice', unlock: 3, soon: true },
+  { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', type: 'voice', unlock: 6, soon: true },
+  { id: 'stack', title: 'Stack', icon: '🧱', color: 'pink', type: 'face', unlock: 5, soon: true },
+  { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 4, soon: true },
 ];
 export const game = (id) => GAMES.find((g) => g.id === id);
 
@@ -49,6 +50,19 @@ export const gameStars = (id) => store.sessions().filter((s) => s.type === id).r
 export const playerLevel = (stars = totalStars()) => 1 + Math.floor(stars / STARS_PER_LEVEL);
 export const gameLevel = (id) => 1 + Math.floor(gameStars(id) / GAME_STARS_PER_LEVEL);
 export const levelProgress = (stars = totalStars()) => (stars % STARS_PER_LEVEL) / STARS_PER_LEVEL;
+
+// Games (not warm-ups) open each day only once both warm-ups have been done that day.
+export function warmupsDoneToday() {
+  const today = new Date().toLocaleDateString('en-CA');
+  const done = new Set(store.sessions().filter((s) => new Date(s.date).toLocaleDateString('en-CA') === today).map((s) => s.type));
+  return done.has('aah') && done.has('smile');
+}
+// Why a game can't be played right now: 'level', 'warmup', or null if it can.
+export function lockReason(g) {
+  if (!isUnlocked(g)) return 'level';
+  if (g.kind !== 'warmup' && !store.settings().unlockAll && !warmupsDoneToday()) return 'warmup';
+  return null;
+}
 
 export function isUnlocked(g) {
   if (g.soon) return false;

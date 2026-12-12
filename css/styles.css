@@ -308,3 +308,32 @@ body.has-skip .screen { padding-top: 4.6rem; }
 .music-btn { position: fixed; top: .8rem; right: .8rem; z-index: 9; width: 3.4rem; height: 3.4rem; border-radius: 50%;
   border: 3px solid var(--line); background: #fff; font-size: 1.5rem; cursor: pointer; }
 .home .music-btn, .music-btn { box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.sdk-head { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; }
+.sdk-head .icon-btn { font-weight: 700; font-size: 1.7rem; }
+.sdk-foot { display: flex; align-items: center; justify-content: center; gap: 1rem; }
+.skip-square { min-width: 0; padding: .5rem 1.1rem; font-size: 1.6rem; border-color: var(--line); color: var(--muted); }
+.cell.skipped { color: #9aa9b6; }
+.train-dial { display: flex; gap: 1rem; align-items: stretch; justify-content: center; }
+.train-dial .dial { width: min(62vw, 17rem); }
+.flash-num { display: inline-block; font-size: 2.6rem; color: var(--blue-dark); animation: numflash 1s ease-in-out infinite; vertical-align: middle; }
+@keyframes numflash { 50% { transform: scale(1.25); color: #f2a900; } }
+.dial-zone.flash { animation: zoneflash 1s ease-in-out infinite; stroke: var(--ink); stroke-width: 3; }
+@keyframes zoneflash { 50% { opacity: 1; } 0%, 100% { opacity: .5; } }
+.train-score { display: flex; gap: .6rem; justify-content: center; font-size: 2rem; }
+.train-score span { color: #d6e0ea; }
+.train-score span.on { color: var(--good); }
+[hidden] { display: none !important; }
+.games-section { border-radius: var(--radius); padding: .8rem .8rem 1rem; }
+.games-section.voice { background: #dceffd; }
+.games-section.face { background: #fff1c7; }
+.section-title { display: flex; align-items: center; gap: .5rem; font-size: 1.6rem; margin: 0 0 .7rem .2rem; }
+.section-title span { font-size: 2.2rem; }
+.lock.warm { font-size: 1.6rem; top: -12px; right: -8px; background: #fff; border-radius: 999px; padding: .1rem .4rem; filter: none; }
+.tile.needs-warmup { filter: grayscale(.85); opacity: .6; cursor: pointer; }
+.tile.nudge .lock.warm { animation: shake .4s 2; }
+.golf-top .counter small { font-size: .6em; color: var(--muted); }
+.tries i.ball-left { width: 30px; height: 30px; border: 3px solid #9aa9b6; background: radial-gradient(circle at 35% 35%, #fff 0 45%, #e4e9ee 70%); }
+.games-section .tile { aspect-ratio: 1; }
+.tile.needs-warmup { filter: none; opacity: 1; background: #c5cfd8; }
+.tile.needs-warmup .tile-icon, .tile.needs-warmup .tile-title { filter: grayscale(1); opacity: .5; }
+.lock.warm { font-size: 2rem; box-shadow: 0 2px 6px rgba(0,0,0,.15); }

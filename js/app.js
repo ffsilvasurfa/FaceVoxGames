@@ -16,9 +16,10 @@ import { results } from './screens/results.js';
 import { settings } from './screens/settings.js';
 import { newgame, doseDone } from './screens/dose.js';
 import { sudoku } from './screens/sudoku.js';
+import { sudokuTrain } from './screens/sudoku-train.js';
 import { golf } from './screens/golf.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -75,13 +76,8 @@ const app = {
   get DOSE() { return app.dose ? app.dose.steps : []; },
   startDose(askName) {
     const today = new Date().toLocaleDateString('en-CA');
-    // Carry on today's dose where the user left it; otherwise start a fresh one.
-    const saved = store.dose();
-    if (saved && saved.date === today && saved.i < saved.steps.length && saved.steps.every(game)) {
-      app.dose = { i: saved.i - 1, steps: saved.steps.map(game) };
-    } else {
-      app.dose = { i: -1, steps: [game('aah'), game('smile'), pickDailyGame()] };
-    }
+    // Every press of the arrow starts with the warm-ups (the skip button moves on from any step).
+    app.dose = { i: -1, steps: [game('aah'), game('smile'), pickDailyGame()] };
     const calToday = ['voice', 'face'].every((k) => {
       const c = store.lastCalibration(k);
       return c && new Date(c.date).toLocaleDateString('en-CA') === today;
@@ -104,6 +100,8 @@ const app = {
     const cal = store.lastCalibration(g.cal);
     if (!cal) return app.go('calibrate', { next: app.dose ? 'dose-retry' : 'games' });
     if (id === 'aah' || id === 'smile') app.go('intro', { game: id });
+    // First time: practise picking numbers before the puzzle.
+    else if (id === 'sudoku' && !store.profile().sudokuTrained) app.go('sudokuTrain', { cal });
     else app.go(id, { cal });
   },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
@@ -117,7 +115,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'golf'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');

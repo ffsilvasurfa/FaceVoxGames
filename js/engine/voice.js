@@ -14,3 +14,20 @@ export function voiceGate(cal, engine) {
   };
   return { threshold, voiced: (f) => f.db > threshold(f) };
 }
+
+// Before each try: wait until the user is quiet for a moment. If the room never seems quiet,
+// the background estimate must be too low (e.g. the mic started on silence), so reset it to
+// the current level: the user is meant to be quiet at this point.
+export async function waitForQuiet(app, gate, isAlive = () => true) {
+  let quietMs = 0, waitedMs = 0, last = performance.now();
+  while (isAlive()) {
+    await new Promise((r) => setTimeout(r, 50));
+    const now = performance.now(), dt = now - last; last = now;
+    const f = app.engine.lastFrame;
+    if (!f) continue;
+    quietMs = gate.voiced(f) ? 0 : quietMs + dt;
+    waitedMs += dt;
+    if (quietMs >= 250) return;
+    if (waitedMs > 2500) { app.engine.audio.ambientDb = app.engine.audio.smoothDb; app.engine.audio.loudMs = 0; waitedMs = 0; }
+  }
+}
