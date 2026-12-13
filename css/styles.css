@@ -718,3 +718,51 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .lad-skip { align-self: center; font-size: 1.8rem; border: none; border-radius: 16px; padding: .4rem 1.2rem; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.12); cursor: pointer; animation: pop .35s ease-out; }
 .lad-row.said.skipped span { background: #eef1f4; color: #7d8894; }
 .lad-row.said.skipped span.chg { background: radial-gradient(120% 120% at 50% 0%, #c9d3dc, #9aa7b3); box-shadow: 0 3px 0 #7d8894; }
+/* Voyage: passport treasure hunt by sailboat */
+.voyage { gap: .5rem; }
+.vy-trip { display: flex; align-items: center; gap: .5rem; font-size: 1.6rem; padding: 0 .4rem; }
+.vy-line { position: relative; flex: 1; height: .5rem; border-radius: 999px; background: repeating-linear-gradient(90deg, #3fa4ec 0 12px, #bfe6ff 12px 20px); }
+.vy-dot { position: absolute; top: 50%; left: 0; transform: translate(-50%, -55%); font-size: 1.5rem; transition: left .2s linear; }
+.vy-dot.pirate { font-size: 1.2rem; opacity: .85; }
+.vy-info { display: flex; justify-content: space-between; padding: 0 .6rem; font-size: 1.3rem; font-weight: 800; }
+.vy-info .bump { animation: pop .35s ease-out 2; color: #d33; }
+.vy-pitch { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: .2rem; font-size: 1.3rem; }
+.vy-pbar { position: relative; width: 1.6rem; height: 9rem; border-radius: 999px; background: rgba(255,255,255,.55); box-shadow: inset 0 2px 4px rgba(0,40,80,.25); }
+.vy-pband { position: absolute; left: 0; right: 0; top: 44%; height: 12%; background: rgba(255,213,74,.8); border-radius: 4px; }
+.vy-pdot { position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; margin: -.75rem 0 0 -.75rem; border-radius: 50%; background: #8a6bef;
+  border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: top .12s linear, opacity .3s; opacity: 0; }
+.vy-pdot.flat { background: #b9b2d6; }
+.vy-pdot.turning { background: #f7c22b; }
+.vy-lost { position: absolute; left: 50%; top: 2.2rem; font-size: 3.2rem; color: #f7c22b; font-weight: 900; text-shadow: 0 3px 0 #c58f00, 0 0 8px rgba(0,0,0,.25); transform-origin: 50% 60%; pointer-events: none; }
+.vy-demo { left: .6rem; right: auto; }
+.vy-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
+  background: rgba(10,60,110,.45); border-radius: var(--radius); padding: .8rem; z-index: 4; }
+.vy-card .ready-btn { margin-top: .2rem; }
+.vy-passport { background: #fbf3df; border-radius: 22px; padding: .8rem; box-shadow: 0 8px 0 #c9b98f, 0 16px 24px rgba(0,0,0,.25);
+  display: flex; flex-direction: column; align-items: center; gap: .6rem; width: min(92%, 22rem); border: 3px solid #e7d7ae; }
+.vy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; aspect-ratio: 1; perspective: 700px; }
+.vy-tile { position: relative; transform-style: preserve-3d; transition: transform .8s ease; }
+.vy-grid.flipped .vy-tile { transform: rotateY(180deg); transition-delay: var(--d); }
+.vy-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; }
+.vy-face.front { background: #efe3c2; border: 2px dashed #cdb98a; }
+.vy-tile.got .vy-face.front { background: #fffaf0; border: 2px solid #e2d3aa; }
+.vy-face.back { transform: rotateY(180deg); background-size: 300% 300%; border-radius: 0; }
+.vy-q { font-size: 2rem; color: #c9b27c; font-weight: 800; }
+.vy-stamp { width: 86%; aspect-ratio: 1; border-radius: 50%; border: 3px double var(--ink); color: var(--ink); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: 1.7rem; line-height: 1; transform: rotate(-12deg); opacity: .92; }
+.vy-stamp small { font-size: .55rem; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin-top: .15rem; }
+.vy-tile:nth-child(2n) .vy-stamp { transform: rotate(9deg); }
+.vy-tile.new .vy-stamp { animation: vy-slam .5s cubic-bezier(.3,1.6,.6,1) both; }
+@keyframes vy-slam { from { transform: scale(2.4) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(-12deg); opacity: .92; } }
+.vy-next { display: flex; align-items: center; gap: .5rem; font-size: 1.6rem; }
+.vy-next .vy-flag { font-size: 2.4rem; }
+.vy-moon { font-size: 2rem; }
+.vy-check { display: flex; flex-direction: column; align-items: center; gap: .6rem; background: rgba(255,255,255,.92); border-radius: 24px; padding: 1rem 1.4rem; }
+.character.vy-check-teddy { width: 7rem; }
+.vy-check-teddy.aahing { animation: breathe 1.2s ease-in-out infinite; }
+.vy-dial { width: 12rem; height: 1rem; border-radius: 999px; background: #e3eef7; overflow: hidden; }
+.vy-dial-fill { height: 100%; width: 0; background: var(--good); border-radius: 999px; transition: width .1s linear; }
+.vy-treasure { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.vy-chest { font-size: 7rem; animation: vy-slam .6s cubic-bezier(.3,1.6,.6,1) both; filter: drop-shadow(0 0 24px #ffd54a); }
+.vy-coins { font-size: 2.4rem; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.25); }

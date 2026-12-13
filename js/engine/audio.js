@@ -9,6 +9,9 @@ export class AudioInput {
     this.smoothDb = -100;    // smoothed level, used by the games
     this.ambientDb = null;   // live estimate of the room's background level (see sample)
     this.loudMs = 0;
+    this.pitchOn = false;    // voice pitch is only worked out while a game asks for it (it costs a little CPU)
+    this.pitchHz = 0;        // detected voice pitch (0 = none), with pitchConf 0..1
+    this.pitchConf = 0;
   }
 
   async start(stream) {
@@ -35,6 +38,37 @@ export class AudioInput {
     this.loudMs = 0;
   }
 
+  // Voice pitch by the YIN method (de Cheveigné & Kawahara, 2002) on the current buffer,
+  // halved in sample rate to keep it cheap. Looks for 65-500 Hz, which covers speaking voices.
+  detectPitch() {
+    const sr = this.ctx.sampleRate / 2, n = this.buf.length >> 1;
+    if (!this.half || this.half.length !== n) { this.half = new Float32Array(n); this.yin = new Float32Array(n); }
+    const x = this.half;
+    for (let i = 0; i < n; i++) x[i] = (this.buf[2 * i] + this.buf[2 * i + 1]) * 0.5;
+    const tMin = Math.floor(sr / 500), tMax = Math.min(Math.floor(sr / 65), (n >> 1) - 1), w = n - tMax;
+    const d = this.yin;
+    let run = 0, best = -1;
+    d[0] = 1;
+    for (let t = 1; t <= tMax; t++) {
+      let s = 0;
+      for (let i = 0; i < w; i++) { const v = x[i] - x[i + t]; s += v * v; }
+      run += s;
+      d[t] = run > 0 ? (s * t) / run : 1;
+    }
+    for (let t = tMin; t <= tMax; t++) {
+      if (d[t] < 0.2) { while (t + 1 <= tMax && d[t + 1] < d[t]) t++; best = t; break; }
+    }
+    if (best < 0) { this.pitchHz = 0; this.pitchConf = 0; return; }
+    // parabolic interpolation around the dip
+    let tt = best;
+    if (best > 1 && best < tMax) {
+      const a = d[best - 1], b = d[best], c = d[best + 1], den = a + c - 2 * b;
+      if (den > 0) tt = best + (a - c) / (2 * den);
+    }
+    this.pitchHz = sr / tt;
+    this.pitchConf = 1 - d[best];
+  }
+
   sample(dtMs) {
     if (!this.analyser) return;
     this.analyser.getFloatTimeDomainData(this.buf);
@@ -42,6 +76,7 @@ export class AudioInput {
     for (let i = 0; i < this.buf.length; i++) sum += this.buf[i] * this.buf[i];
     const rms = Math.sqrt(sum / this.buf.length);
     this.db = 20 * Math.log10(Math.max(rms, 1e-7));
+    if (this.pitchOn) this.detectPitch(); else this.pitchHz = 0;
     if (!this.started) { this.started = true; this.smoothDb = this.db; } // start from the real level, not -100
     const a = 1 - Math.exp(-dtMs / CONFIG.audio.smoothingMs);
     this.smoothDb += a * (this.db - this.smoothDb);

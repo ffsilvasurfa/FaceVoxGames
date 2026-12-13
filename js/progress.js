@@ -17,6 +17,7 @@ export const GAMES = [
   { id: 'plane', title: 'Plane', icon: '✈️', color: 'purple', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
   { id: 'words', title: 'Words', icon: '🔤', color: 'yellow', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
   { id: 'drive', title: 'Drive', icon: '🚗', color: 'yellow', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
+  { id: 'voyage', title: 'Voyage', icon: '⛵', color: 'blue', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
   { id: 'ladder', title: 'Ladder', icon: '🪜', color: 'green', type: 'voice', kind: 'play', unlock: 6, cal: 'voice' },
   { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', type: 'voice', unlock: 9, soon: true },
   { id: 'cow', title: 'Cow', icon: '🐄', color: 'green', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
@@ -36,6 +37,7 @@ export function starsFor(id, s) {
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
     case 'beetle': return s.solved >= 3 ? 3 : s.solved >= 2 ? 2 : 1;
     case 'cow': return s.clean >= s.total * 0.8 ? 3 : s.clean >= s.total * 0.5 ? 2 : 1;
+    case 'voyage': return s.beatPirates && s.bumps <= 1 ? 3 : s.beatPirates || s.bumps <= 2 ? 2 : 1;
     case 'drive': return !s.points ? 3 : s.points <= 3 ? 2 : 1;
     case 'pet': return s.happy ? 3 : 2;
     case 'ladder': return !s.skips ? 3 : s.skips <= 2 ? 2 : 1; // all ladders done with no skips = 3 stars (hints are fine)
@@ -60,6 +62,7 @@ export function highScore(id) {
     case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'cow': return max((s) => s.clean) + '/' + ss[0].total;
     case 'drive': { const t = ss.filter((s) => s.time).map((s) => s.time); return t.length ? Math.min(...t) + 's' : null; }
+    case 'voyage': return '🛂' + Math.max(...ss.map((s) => s.stamps || 0));
     case 'pet': return '🌱' + Math.max(...ss.map((s) => s.stage || 0));
     case 'ladder': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
