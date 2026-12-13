@@ -64,3 +64,4 @@ export const sfx = {
     sparkle(0.55, 8);
   },
 };
+export { tone, noise };
