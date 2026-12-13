@@ -30,6 +30,8 @@ TREE FREE COAL GOAL FOAL BOLT COLT CARD HARD YARD BARN YARN DEAL MEAL REAL SEAL 
 FOOD MOOD HOOD WOOD GOOD HAIR FAIR PAIR MASK TASK MOST POST HOST NOTE VOTE RAIN MAIN GAIN
 COIN JOIN HOLE POLE MOLE CODE MODE BEAN MEAN LEAN BIRD FILM`;
 
+import { ACCEPT_WORDS } from './ladder-dict.js';
+
 const lists = { 3: THREE, 4: FOUR };
 const WORDS = {};
 const NEXT = {};
@@ -50,17 +52,36 @@ for (const n of [3, 4]) {
   }
 }
 
-export const isWord = (w) => !!(WORDS[w.length] && NEXT[w.length].has(w));
+// Every real word is a valid step, not just the curated ones (Fiona: PIP and PIE both work).
+const ACCEPT = new Set([...ACCEPT_WORDS.toUpperCase().split(' '), ...WORDS[3], ...WORDS[4]]);
+const CURATED = new Set([...WORDS[3], ...WORDS[4]]);
+export const isWord = (w) => ACCEPT.has(w);
+export const isCommon = (w) => CURATED.has(w);
+// Curated neighbours only (used to build ladders).
 export const neighbours = (w) => (NEXT[w.length] && NEXT[w.length].get(w)) || [];
+// All real words one letter away (used to accept what the player says).
+const allCache = new Map();
+export function allNeighbours(w) {
+  if (allCache.has(w)) return allCache.get(w);
+  const out = [];
+  for (let i = 0; i < w.length; i++) for (let k = 65; k <= 90; k++) {
+    const ch = String.fromCharCode(k);
+    if (ch === w[i]) continue;
+    const v = w.slice(0, i) + ch + w.slice(i + 1);
+    if (ACCEPT.has(v)) out.push(v);
+  }
+  allCache.set(w, out);
+  return out;
+}
 export const oneLetterApart = (a, b) => a.length === b.length && [...a].filter((c, i) => c !== b[i]).length === 1;
 
 // Steps from every word to `target` (breadth-first search).
-export function distancesTo(target) {
+export function distancesTo(target, next = neighbours) {
   const dist = new Map([[target, 0]]);
   const queue = [target];
   while (queue.length) {
     const w = queue.shift();
-    for (const v of neighbours(w)) if (!dist.has(v)) { dist.set(v, dist.get(w) + 1); queue.push(v); }
+    for (const v of next(w)) if (!dist.has(v)) { dist.set(v, dist.get(w) + 1); queue.push(v); }
   }
   return dist;
 }
@@ -75,15 +96,18 @@ export function settingsForLevel(level) {
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-// { start, target, steps, dist } where dist maps each word to its steps from target.
+// { start, target, steps, dist } where dist maps every real word to its steps from target.
 export function makeLadder(level, avoid = []) {
   const { len, steps } = settingsForLevel(level);
   for (let attempt = 0; attempt < 400; attempt++) {
     const target = pick(WORDS[len]);
     if (avoid.includes(target)) continue;
-    const dist = distancesTo(target);
-    // Starts exactly `steps` away; prefer ones with more than one way forward (less stuck).
-    const starts = WORDS[len].filter((w) => dist.get(w) === steps && !avoid.includes(w));
+    const common = distancesTo(target);
+    // Starts exactly `steps` away by everyday words AND by any real word (so the rungs shown are right).
+    const cand = WORDS[len].filter((w) => common.get(w) === steps && !avoid.includes(w));
+    if (!cand.length) continue;
+    const dist = distancesTo(target, allNeighbours);
+    const starts = cand.filter((w) => dist.get(w) === steps);
     if (!starts.length) continue;
     const start = pick(starts);
     return { start, target, steps, dist };
@@ -94,6 +118,7 @@ export function makeLadder(level, avoid = []) {
 // A next word that gets one step closer (used for hints and tap mode).
 export function nextStep(word, dist) {
   const d = dist.get(word);
-  const better = neighbours(word).filter((v) => dist.get(v) === d - 1);
-  return better.length ? pick(better) : null;
+  const better = allNeighbours(word).filter((v) => dist.get(v) === d - 1);
+  const easy = better.filter(isCommon);
+  return easy.length ? pick(easy) : better.length ? pick(better) : null;
 }

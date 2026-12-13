@@ -12,12 +12,15 @@ import { createCharacter } from '../ui/character.js';
 import { waitTap } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { music } from '../ui/music.js';
-import { makeLadder, neighbours, isWord, oneLetterApart, nextStep } from '../games/ladder-words.js';
+import { makeLadder, allNeighbours, isWord, isCommon, oneLetterApart, nextStep } from '../games/ladder-words.js';
 import { createListener, speechSupported, bestMatch } from '../engine/speech.js';
 
 const LADDERS = 3;
 const row = (word, cls = '', changed = -1) =>
   `<div class="lad-row ${cls}">${[...word].map((ch, i) => `<span class="${i === changed ? 'chg' : ''}">${ch.trim()}</span>`).join('')}</div>`;
+// Recognisers sometimes write short words as numbers or symbols.
+const SPOKEN = { 'π': ' pie ', '1': ' one ', '2': ' two ', '4': ' four ', '5': ' five ', '6': ' six ', '8': ' eight ', '9': ' nine ', '10': ' ten ' };
+const spoken = (t) => t.replace(/π|10|[1245689]/g, (m) => SPOKEN[m]);
 const changedAt = (a, b) => [...a].findIndex((c, i) => c !== b[i]);
 
 export function ladder(app, { cal, demo = false }) {
@@ -115,7 +118,7 @@ function ladderGame(app, cal) {
   function drawChoices() {
     if (!tapMode || current() === puzzle.target) { choices.innerHTML = ''; return; }
     const good = nextStep(current(), puzzle.dist);
-    const others = neighbours(current()).filter((w) => w !== good && puzzle.dist.get(w) >= puzzle.dist.get(current()));
+    const others = allNeighbours(current()).filter(isCommon).filter((w) => w !== good && puzzle.dist.get(w) >= puzzle.dist.get(current()));
     const opts = [good, ...others.sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5);
     choices.innerHTML = opts.map((w) => `<button class="lad-choice" data-w="${w}">${w}</button>`).join('');
     choices.querySelectorAll('button').forEach((b) => (b.onclick = () => {
@@ -124,8 +127,11 @@ function ladderGame(app, cal) {
     }));
   }
 
+  // Phrase hints for the recogniser: the everyday words one letter away from here.
+  const hintWords = () => allNeighbours(current()).filter(isCommon).concat(allNeighbours(current()).filter((x) => !isCommon(x))).slice(0, 40);
   function accept(w) {
     path.push(w); said++;
+    listener.setPhrases(hintWords());
     lastStep = performance.now(); hintLevel = 0;
     sfx.pop();
     draw();
@@ -143,10 +149,13 @@ function ladderGame(app, cal) {
       gotAnything = true;
       heardText.textContent = `"${alts[0].trim()}"`;
       heard.classList.toggle('final', isFinal);
-      const cand = neighbours(current());
+      // Any real word one letter away counts. Exact words first, then sound-alikes
+      // ("pi" = PIE), first among all real words, then among everyday ones if that was a tie.
+      alts = alts.map(spoken);
+      const cand = allNeighbours(current());
       const toks = alts.flatMap((a) => a.toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/)).filter(Boolean);
       let w = toks.find((t) => cand.includes(t));
-      if (!w) { const m = bestMatch(alts, cand, { min: 0.75 }); if (m) w = m.word; }
+      if (!w) { const m = bestMatch(alts, cand, { min: 0.75 }) || bestMatch(alts, cand.filter(isCommon), { min: 0.75 }); if (m) w = m.word; }
       if (w) { accept(w); flash(`"${w.toLowerCase()}" ✔`, 'match'); return; }
       // A real word but not one letter away: a gentle nudge.
       const real = isFinal && toks.find((t) => t.length === current().length && isWord(t) && t !== current() && !oneLetterApart(t, current()));
@@ -176,6 +185,7 @@ function ladderGame(app, cal) {
     puzzle = makeLadder(level, used);
     used.push(puzzle.start, puzzle.target);
     path = [puzzle.start]; hintLevel = 0; lastStep = performance.now();
+    listener.setPhrases(hintWords());
     draw();
   }
 
