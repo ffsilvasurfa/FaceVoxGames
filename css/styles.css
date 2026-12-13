@@ -592,3 +592,14 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .ws.tap-mode .ws-chip:not(.done) { outline: 3px dashed var(--blue); cursor: pointer; }
 .ws-heard { text-align: center; font-size: 1.15rem; }
 .move-card.teach { animation: readypulse 1.2s ease-in-out infinite; transform: scale(1.1); }
+
+/* Word Search, Wend style: theme name, one slot per word (its length), blocked squares */
+.ws-theme-name { font-size: 1.6rem; font-weight: 800; color: var(--ink); }
+.ws-block { fill: #cfdbe6; }
+.ws-slots { display: flex; flex-wrap: wrap; gap: .45rem .7rem; justify-content: center; }
+.ws-slot { display: flex; gap: 3px; padding: 4px; border-radius: 10px; background: #e6eef5; box-shadow: inset 0 2px 3px rgba(0,0,0,.12); transition: background .3s; }
+.ws-slot span { width: 1.55rem; height: 1.85rem; border-radius: 6px; background: #fff; display: grid; place-items: center;
+  font-weight: 800; font-size: 1.1rem; color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.ws-slot.done span { background: rgba(255,255,255,.88); animation: pop .35s ease-out; }
+.ws.tap-mode .ws-grid text { cursor: pointer; }
+.ws-demo .ws-slots { margin-top: .4rem; }

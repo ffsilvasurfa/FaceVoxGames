@@ -8,8 +8,12 @@ export const speechSupported = () => !!SR;
 
 // createListener({ onResult(alternatives[], isFinal), onState(state, detail) })
 // start() must be called from a tap (browsers need a user gesture). Keeps listening until stop().
-export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
-  let rec = null, active = false, restartTimer = null;
+export function createListener({ lang = 'en-GB', onResult, onState, phrases = [] } = {}) {
+  let rec = null, active = false, restartTimer = null, hints = phrases;
+  // Newer Chrome can be told which words to expect (contextual biasing). Ignored where unsupported.
+  function applyHints() {
+    try { if (rec && 'phrases' in rec && window.SpeechRecognitionPhrase) rec.phrases = hints.map((w) => new window.SpeechRecognitionPhrase(w.toLowerCase(), 5)); } catch { /* not supported */ }
+  }
   function start() {
     if (!SR) return false;
     active = true;
@@ -19,6 +23,7 @@ export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
     rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 5;
+    applyHints();
     rec.onstart = () => onState && onState('listening');
     rec.onaudiostart = () => onState && onState('audio');
     rec.onnomatch = () => onState && onState('nomatch');
@@ -47,7 +52,7 @@ export function createListener({ lang = 'en-GB', onResult, onState } = {}) {
     clearTimeout(restartTimer);
     try { rec && rec.abort(); } catch { /* ignore */ }
   }
-  return { start, stop, get active() { return active; } };
+  return { start, stop, get active() { return active; }, setPhrases(p) { hints = p; applyHints(); } };
 }
 
 // ---------- Tolerant matching ----------
@@ -65,22 +70,42 @@ export function similarity(a, b) {
   if (!a || !b) return 0;
   return 1 - lev(a, b) / Math.max(a.length, b.length);
 }
-// Best match of what was heard (several guesses) against the words still to find.
-// Looks at each heard word, neighbouring pairs run together ("sun flower" = "sunflower") and the whole phrase.
-// Short words need to be closer. Returns { word, heard, score } or null.
-export function bestMatch(alternatives, candidates, { min = 0.75 } = {}) {
-  let best = null;
+// A rough "how it sounds" spelling, so sound-alikes match (wind / winned / whined, rose / rows, knife / nife).
+export function sounds(w) {
+  let s = norm(w).replace(/ /g, '');
+  const rules = [[/^kn/, 'n'], [/^wr/, 'r'], [/^wh/, 'w'], [/^ps/, 's'], [/ph/g, 'f'], [/ck/g, 'k'], [/q/g, 'k'], [/x/g, 'ks'],
+    [/c(?=[eiy])/g, 's'], [/c/g, 'k'], [/dge/g, 'j'], [/eigh?/g, 'a'], [/gh/g, ''], [/z/g, 's'], [/(ee|ea|ie|ey)/g, 'i'], [/(oo|ou|ew|ue)/g, 'u'],
+    [/(ai|ay)/g, 'a'], [/(oa|ow)/g, 'o'], [/y$/, 'i'], [/ed$/, 'd'], [/es$/, 's'], [/(.)e$/, '$1'], [/h/g, ''], [/(.)\1+/g, '$1']];
+  for (const [a, b] of rules) s = s.replace(a, b);
+  return s;
+}
+// Best of spelling and sound similarity.
+export function closeness(heard, word) {
+  return Math.max(similarity(heard, word), similarity(sounds(heard), sounds(word)));
+}
+// Best match of what was heard (all the recogniser's guesses) against the words still to find.
+// Looks at each heard word, neighbouring pairs run together ("sea weed" = "seaweed") and the whole phrase,
+// by spelling and by sound. Generous, because only the words still on the board can match;
+// but if two board words are equally close, it waits for a clearer try. Returns { word, heard, score } or null.
+export function bestMatch(alternatives, candidates, { min = 0.7 } = {}) {
+  const scores = new Map();
+  let heardBy = new Map();
   for (const alt of alternatives) {
     const toks = norm(alt).split(' ').filter(Boolean);
     const pieces = new Set([...toks, toks.join('')]);
     for (let i = 0; i + 1 < toks.length; i++) pieces.add(toks[i] + toks[i + 1]);
     for (const c of candidates) {
-      const need = c.length <= 3 ? 0.99 : c.length <= 4 ? 0.74 : min;
       for (const p of pieces) {
-        const sc = similarity(p, c);
-        if (sc >= need && (!best || sc > best.score)) best = { word: c, heard: p, score: sc };
+        const sc = closeness(p, c);
+        if (sc > (scores.get(c) || 0)) { scores.set(c, sc); heardBy.set(c, p); }
       }
     }
   }
-  return best;
+  const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return null;
+  const [word, score] = ranked[0];
+  const need = word.length <= 3 ? 0.66 : min;
+  if (score < need) return null;
+  if (ranked[1] && ranked[1][1] >= score - 0.01 && ranked[1][1] >= need) return null; // too close to call
+  return { word, heard: heardBy.get(word), score };
 }
