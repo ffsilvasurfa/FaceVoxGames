@@ -15,6 +15,8 @@ export const CONFIG = {
     // Estimated dB = dBFS + offset. The default is a rough guess; tune per device in Settings
     // using a sound level meter app held where the user's face is.
     defaultDbOffset: 100,
+    stopDropDb: 12,           // an aah has ended when the level falls this far below the held level...
+    stopAfterMs: 90,          // ...for this long (or drops below the voice threshold)
     voiceAboveAmbientDb: 8,   // voice counts when this far above the room's background level
   },
 

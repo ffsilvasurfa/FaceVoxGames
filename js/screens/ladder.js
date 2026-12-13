@@ -71,7 +71,7 @@ function ladderDemo(app, cal) {
 function ladderGame(app, cal) {
   const level = gameLevel('ladder');
   const canSpeak = speechSupported();
-  let tapMode = !canSpeak, gotStart = false, gotAnything = false, lastError = '';
+  let tapMode = !canSpeak, gotStart = false, gotAnything = false, lastError = '', usedUtterance = false;
   const el = h(`
     <section class="screen lad">
       <div class="lad-top"><span class="lad-icon">🪜</span><div class="counter" id="count">1/${LADDERS}</div></div>
@@ -149,19 +149,27 @@ function ladderGame(app, cal) {
       gotAnything = true;
       heardText.textContent = `"${alts[0].trim()}"`;
       heard.classList.toggle('final', isFinal);
+      // Only the recogniser's FINAL answer counts, and only one word per thing said: half-heard
+      // guesses on the way used to add extra rungs Fiona never said (13 Dec).
+      if (!isFinal || usedUtterance) return;
       // Any real word one letter away counts. Exact words first, then sound-alikes
       // ("pi" = PIE), first among all real words, then among everyday ones if that was a tie.
       alts = alts.map(spoken);
       const cand = allNeighbours(current());
       const toks = alts.flatMap((a) => a.toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/)).filter(Boolean);
-      let w = toks.find((t) => cand.includes(t));
+      const first = alts[0].toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean);
+      // The best guess first; then the target if any guess was it; then any other exact word.
+      let w = first.find((t) => cand.includes(t))
+        || (cand.includes(puzzle.target) && toks.includes(puzzle.target) ? puzzle.target : null)
+        || toks.find((t) => cand.includes(t));
       if (!w) { const m = bestMatch(alts, cand, { min: 0.75 }) || bestMatch(alts, cand.filter(isCommon), { min: 0.75 }); if (m) w = m.word; }
-      if (w) { accept(w); flash(`"${w.toLowerCase()}" ✔`, 'match'); return; }
+      if (w) { usedUtterance = true; accept(w); flash(`"${w.toLowerCase()}" ✔`, 'match'); return; }
       // A real word but not one letter away: a gentle nudge.
       const real = isFinal && toks.find((t) => t.length === current().length && isWord(t) && t !== current() && !oneLetterApart(t, current()));
       if (real) heardText.textContent = `"${real.toLowerCase()}": change just one letter`;
     },
     onState(state, detail) {
+      if (state === 'listening') usedUtterance = false; // a fresh listen: ready for the next word
       if (state === 'listening' || state === 'audio') { heard.classList.add('listening'); gotStart = true; }
       if (state === 'error') {
         lastError = detail;
