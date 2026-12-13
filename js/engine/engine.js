@@ -65,6 +65,7 @@ export class Engine {
     if (this.faceReady) {
       // Phones can pause the camera video (e.g. after it moves on the page): keep it playing.
       if (this.video.paused && now - (this.lastKick || 0) > 1000) { this.lastKick = now; this.video.play().catch(() => {}); }
+      this.checkDark(now);
       try { this.face.sample(now); } catch (e) { console.warn(e); }
     }
     const frame = {
@@ -85,6 +86,44 @@ export class Engine {
     }
     requestAnimationFrame(this.tick);
   };
+
+  // Is the camera picture black? (PC webcams with a privacy cover or shutter, a camera already
+  // in use by another app, or a "virtual camera" chosen by default all give black frames:
+  // Fiona's PC, 13 Dec.) Checked about once a second on a tiny copy of the picture.
+  checkDark(now) {
+    if (now - (this.lastDarkCheck || 0) < 1000) return;
+    this.lastDarkCheck = now;
+    const v = this.video;
+    if (!this.darkCanvas) { this.darkCanvas = document.createElement('canvas'); this.darkCanvas.width = 16; this.darkCanvas.height = 12; }
+    let avg = 0;
+    try {
+      if (v.videoWidth) {
+        const g = this.darkCanvas.getContext('2d', { willReadFrequently: true });
+        g.drawImage(v, 0, 0, 16, 12);
+        const d = g.getImageData(0, 0, 16, 12).data;
+        for (let i = 0; i < d.length; i += 4) avg += d[i] + d[i + 1] + d[i + 2];
+        avg /= (d.length / 4) * 3;
+      }
+    } catch { avg = 255; }
+    this.darkCount = avg < 6 ? (this.darkCount || 0) + 1 : 0;
+    this.cameraDark = this.darkCount >= 3;
+  }
+
+  // Try the next camera (PCs often have more than one, e.g. a laptop camera plus a virtual one).
+  async switchCamera() {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+    const old = this.stream.getVideoTracks()[0];
+    const curId = old && old.getSettings().deviceId;
+    const i = cams.findIndex((c) => c.deviceId === curId);
+    const next = cams[(i + 1) % Math.max(1, cams.length)];
+    const s = await navigator.mediaDevices.getUserMedia({ video: next && next.deviceId ? { deviceId: { exact: next.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: 'user' } });
+    if (old) { old.stop(); this.stream.removeTrack(old); }
+    s.getVideoTracks().forEach((t) => this.stream.addTrack(t));
+    this.video.srcObject = this.stream;
+    await this.video.play().catch(() => {});
+    this.darkCount = 0; this.cameraDark = false;
+    return cams.length;
+  }
 
   onFrame(fn) {
     this.listeners.add(fn);

@@ -38,7 +38,7 @@ export function starsFor(id, s) {
     case 'cow': return s.clean >= s.total * 0.8 ? 3 : s.clean >= s.total * 0.5 ? 2 : 1;
     case 'drive': return !s.points ? 3 : s.points <= 3 ? 2 : 1;
     case 'pet': return s.happy ? 3 : 2;
-    case 'ladder': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
+    case 'ladder': return !s.skips ? 3 : s.skips <= 2 ? 2 : 1; // all ladders done with no skips = 3 stars (hints are fine)
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;

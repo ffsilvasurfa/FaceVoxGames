@@ -4,10 +4,11 @@ import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { mascot } from '../ui/art.js';
 import { sfx } from '../ui/sound.js';
+import { game as gameInfo } from '../progress.js';
 
 export function results(app, { game, summary: s, prevBest, progress = { stars: 0 } }) {
   const warmup = game === 'aah' || game === 'smile';
-  const again = () => app.go(game, { cal: app.store.lastCalibration(game === 'smile' || game === 'stack' || game === 'beetle' ? 'face' : 'voice') });
+  const again = () => app.go(game, { cal: app.store.lastCalibration((gameInfo(game) || {}).cal || 'voice') });
   const next = () => (app.dose ? app.nextDose() : app.go('games'));
   const happy = mascot({ smileL: 1, smileR: 1 }, 'mascot party');
 
@@ -34,7 +35,11 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   else if (game === 'cow') tiles = [['🐄', `${s.clean}/${s.total}`, 'Smooth jumps']];
   else if (game === 'drive') tiles = [['⏱', `${s.time ?? '–'}s`, 'Journey time'], ['🪪', String(s.points ?? 0), 'Points on licence']];
   else if (game === 'pet') tiles = [['🧸', s.happy ? '💛' : '🙂', 'Pet happy'], ['🌱', String(s.stage), 'Growth']];
-  else if (game === 'ladder') tiles = [['🪜', `${s.solved}/${s.total}`, 'Ladders climbed']];
+  else if (game === 'ladder') {
+    tiles = [['🪜', `${s.solved}/${s.total}`, 'Ladders climbed'], ['⏭', String(s.skips || 0), 'Skips']];
+    const week = app.store.sessions().filter((x) => x.type === 'ladder' && Date.now() - new Date(x.date) < 7 * 86400000);
+    if (week.length && week.every((x) => !x.skips)) tiles.push(['🏅', '✔', 'No skips this week']);
+  }
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'stack') tiles = [['🧱', `${s.blocks}/${s.total}`, 'Blocks'], ['📏', Math.round(s.width * 100) + '%', 'Top width']];
   else if (game === 'plane') tiles = [['⭕', `${s.hoops}/${s.total}`, 'Hoops']];

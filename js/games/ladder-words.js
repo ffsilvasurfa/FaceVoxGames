@@ -86,11 +86,11 @@ export function distancesTo(target, next = neighbours) {
   return dist;
 }
 
-// Level 1: 3-letter words, 2 changes. Level 2: 3 changes. Level 3: 4-letter words, 3 changes. Level 4+: 4 changes.
+// Level 1: 2 changes, level 2: 3 changes, level 3+: 4 changes, always 4-letter words.
 export function settingsForLevel(level) {
-  if (level <= 1) return { len: 3, steps: 2 };
-  if (level === 2) return { len: 3, steps: 3 };
-  if (level === 3) return { len: 4, steps: 3 };
+  // 4-letter words only: short 3-letter words are too often mis-heard (Fiona, 13 Dec: PAN / NAP).
+  if (level <= 1) return { len: 4, steps: 2 };
+  if (level === 2) return { len: 4, steps: 3 };
   return { len: 4, steps: 4 };
 }
 

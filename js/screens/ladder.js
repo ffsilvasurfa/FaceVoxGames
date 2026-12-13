@@ -77,12 +77,24 @@ function ladderGame(app, cal) {
       <div class="lad-top"><span class="lad-icon">🪜</span><div class="counter" id="count">1/${LADDERS}</div></div>
       <div class="lad-board" id="board"></div>
       <div class="lad-choices" id="choices"></div>
+      <button class="lad-skip" id="skip" hidden aria-label="Skip this word">⏭</button>
       <div class="ws-heard" id="heard"><span class="ear">👂</span><span id="heardtext">${canSpeak ? 'Say the next word' : 'Tap the next word'}</span></div>
     </section>`);
   app.root.append(el);
   const board = $(el, '#board'), choices = $(el, '#choices'), heard = $(el, '#heard'), heardText = $(el, '#heardtext'), count = $(el, '#count');
   let alive = true, hints = 0, solved = 0, said = 0;
-  let puzzle = null, path = [], lastStep = 0, hintLevel = 0, waiting = null;
+  let puzzle = null, path = [], lastStep = 0, hintLevel = 0, waiting = null, skips = 0;
+  const skipped = new Set();   // path indexes that were skipped, not said
+  // Skip (Fiona, 13 Dec): if the phone just won't hear a word, a tap fills in the next rung so you
+  // still finish the ladder. It counts as a skip; a week without skips earns a badge.
+  const skipBtn = $(el, '#skip');
+  skipBtn.onclick = () => {
+    if (!puzzle || current() === puzzle.target) return;
+    const nx = nextStep(current(), puzzle.dist);
+    if (!nx) return;
+    skips++; skipped.add(path.length);
+    accept(nx);
+  };
   const used = [];
 
   const current = () => path[path.length - 1];
@@ -92,7 +104,7 @@ function ladderGame(app, cal) {
     let html = row(path[0], 'start');
     for (let k = 1; k < path.length; k++) {
       const isTarget = path[k] === puzzle.target;
-      html += row(path[k], isTarget ? 'target said' : 'said', changedAt(path[k - 1], path[k]));
+      html += row(path[k], (isTarget ? 'target said' : 'said') + (skipped.has(k) ? ' skipped' : ''), changedAt(path[k - 1], path[k]));
     }
     if (!done) {
       for (let k = 0; k < left; k++) html += row(' '.repeat(puzzle.target.length), k === 0 ? 'rung now' : 'rung');
@@ -132,7 +144,7 @@ function ladderGame(app, cal) {
   function accept(w) {
     path.push(w); said++;
     listener.setPhrases(hintWords());
-    lastStep = performance.now(); hintLevel = 0;
+    lastStep = performance.now(); hintLevel = 0; if (w === puzzle.target) skipBtn.hidden = true; // once shown, skip stays for the rest of this ladder
     sfx.pop();
     draw();
     if (w === puzzle.target && waiting) { const r = waiting; waiting = null; r(); }
@@ -192,7 +204,7 @@ function ladderGame(app, cal) {
   function newLadder() {
     puzzle = makeLadder(level, used);
     used.push(puzzle.start, puzzle.target);
-    path = [puzzle.start]; hintLevel = 0; lastStep = performance.now();
+    path = [puzzle.start]; hintLevel = 0; lastStep = performance.now(); skipped.clear(); skipBtn.hidden = true;
     listener.setPhrases(hintWords());
     draw();
   }
@@ -218,7 +230,8 @@ function ladderGame(app, cal) {
           if (!alive) { clearInterval(tick); resolve(); return; }
           if (!waiting) { clearInterval(tick); return; }
           const wait = performance.now() - lastStep;
-          if ((hintLevel === 0 && wait > 30000) || (hintLevel === 1 && wait > 60000)) { hintLevel++; hints++; draw(); }
+          if ((hintLevel === 0 && wait > 25000) || (hintLevel === 1 && wait > 45000)) { hintLevel++; hints++; draw(); }
+          if (wait > 35000 && skipBtn.hidden) skipBtn.hidden = false;
         }, 500);
       });
       if (!alive) return;
@@ -231,7 +244,7 @@ function ladderGame(app, cal) {
     listener.stop();
     app.engine.resumeMic();
     if (!alive) return;
-    const summary = { solved, total: LADDERS, hints, said, level };
+    const summary = { solved, total: LADDERS, hints, said, skips, level };
     const progress = recordGame('ladder', summary);
     app.go('results', { game: 'ladder', summary, progress });
   })();

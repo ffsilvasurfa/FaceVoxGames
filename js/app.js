@@ -117,7 +117,21 @@ const app = {
   },
   // Show the one real camera video inside a screen (phones can't reliably show the same camera
   // in two video elements: the face tracker's copy stops). Put it back when the screen closes.
+  // A help bar when a face game is open but the camera picture is black.
+  watchCamera() {
+    if (app.camWatch) return;
+    const bar = document.createElement('div');
+    bar.className = 'cam-dark'; bar.hidden = true;
+    bar.innerHTML = '<span class="cam-dark-i">📷⚫</span><span>The camera picture is black. Is the camera covered, or open in another app?</span><button class="cam-switch" aria-label="Try another camera">🔄 📷</button>';
+    document.body.append(bar);
+    bar.querySelector('button').onclick = async () => { try { await app.engine.switchCamera(); } catch (e) { console.warn(e); } };
+    app.camWatch = setInterval(() => {
+      const inSlot = app.engine && app.engine.video.classList.contains('in-slot');
+      bar.hidden = !(inSlot && app.engine.cameraDark);
+    }, 500);
+  },
   showCamera(slot) {
+    app.watchCamera();
     const v = app.engine.video;
     slot.append(v); v.classList.add('in-slot'); v.play().catch(() => {});
   },
