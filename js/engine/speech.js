@@ -10,9 +10,16 @@ export const speechSupported = () => !!SR;
 // start() must be called from a tap (browsers need a user gesture). Keeps listening until stop().
 export function createListener({ lang = 'en-GB', onResult, onState, phrases = [] } = {}) {
   let rec = null, active = false, restartTimer = null, hints = phrases;
-  // Newer Chrome can be told which words to expect (contextual biasing). Ignored where unsupported.
+  // Newer Chrome can be told which words to expect (contextual biasing), but ONLY when it
+  // recognises on the phone itself. With Google's servers (the normal case) setting phrases makes
+  // every attempt fail with 'phrases-not-supported' (Fiona's Pixel, 13 Dec). So hints are only
+  // given for on-device recognition, and dropped for good after that error.
+  let hintsOk = true;
   function applyHints() {
-    try { if (rec && 'phrases' in rec && window.SpeechRecognitionPhrase) rec.phrases = hints.map((w) => new window.SpeechRecognitionPhrase(w.toLowerCase(), 5)); } catch { /* not supported */ }
+    try {
+      if (!rec || !('phrases' in rec) || !window.SpeechRecognitionPhrase) return;
+      rec.phrases = hintsOk && rec.processLocally ? hints.map((w) => new window.SpeechRecognitionPhrase(w.toLowerCase(), 5)) : [];
+    } catch { /* not supported */ }
   }
   function start() {
     if (!SR) return false;
@@ -35,6 +42,7 @@ export function createListener({ lang = 'en-GB', onResult, onState, phrases = []
       }
     };
     rec.onerror = (e) => {
+      if (e.error === 'phrases-not-supported') { hintsOk = false; applyHints(); return; } // onend restarts without them
       onState && onState('error', e.error);
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' || e.error === 'language-not-supported') active = false;
     };
