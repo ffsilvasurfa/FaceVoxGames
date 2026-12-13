@@ -2,8 +2,10 @@
 // AAH to drive (hold it to keep going: it's about sustaining, not loudness), go quiet and the
 // car gently rolls to a stop. Traffic lights on the way: when one turns red, stop (be quiet);
 // when it turns green, aah to set off again. That trains starting and stopping the voice.
-// Forgiving: the car always stops at a red light by itself; it just doesn't count as a good stop
-// if you were still aahing. The trip map at the top shows how far there is to go.
+// You CAN run a red light (Fiona, 13 Dec): keep aahing and the car drives straight through, but a
+// police car comes, nee-naw, pulls you over (which costs time) and puts 3 points on your licence.
+// Going quiet near a red light stops the car neatly at the line. The aim is to reach the seaside
+// quickly: a speedometer and a journey clock show how you're doing.
 // With { demo: true } the teddy drives up to one light first.
 import { h, $, sleep } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
@@ -25,6 +27,7 @@ export function drive(app, { cal, demo = false }) {
   const el = h(`
     <section class="screen tower drivegame">
       <div class="drive-trip"><span>🏠</span><div class="drive-line"><span class="drive-dot" id="dot">🚗</span></div><span>🏖️</span></div>
+      <div class="drive-info"><span class="drive-clock">⏱ <b id="clock">0</b></span><span class="drive-lic" aria-label="Points on licence">🪪 <b id="lic">0</b></span></div>
       <div class="tower-stage">
         <canvas id="cv" aria-label="Drive"></canvas>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Aah to drive</div></div>
@@ -33,7 +36,7 @@ export function drive(app, { cal, demo = false }) {
       <p class="feedback big" id="msg"></p>
     </section>`);
   app.root.append(el);
-  const canvas = $(el, '#cv'), g = canvas.getContext('2d'), msg = $(el, '#msg'), dot = $(el, '#dot');
+  const canvas = $(el, '#cv'), g = canvas.getContext('2d'), msg = $(el, '#msg'), dot = $(el, '#dot'), lic = $(el, '#lic'), clockEl = $(el, '#clock');
   const buddy = createCharacter('mascot');
   buddy.el.classList.add('plane-buddy');
   $(el, '#buddy').replaceWith(buddy.el);
@@ -50,15 +53,15 @@ export function drive(app, { cal, demo = false }) {
 
   let alive = true, autopilot = null, running = false, voiced = false;
   let pos = 0, speed = 0, tripLen = 100, lights = [], trees = [];
-  let goodStops = 0, reds = 0, engineHum = 0;
+  let goodStops = 0, reds = 0, engineHum = 0, points = 0, police = null, clock = 0;
 
   function setup(n, allRed = false) {
-    pos = 0; speed = 0; goodStops = 0; reds = 0;
+    pos = 0; speed = 0; goodStops = 0; reds = 0; points = 0; police = null; clock = 0;
     lights = Array.from({ length: n }, (_, i) => ({
       at: SPACING * (i + 1), willRed: allRed || i === 0 || Math.random() < 0.7, state: 'green', t: 0, judged: false,
     }));
     tripLen = SPACING * (n + 1);
-    trees = Array.from({ length: 60 }, (_, i) => ({ at: 4 + i * (tripLen / 60) + Math.random() * 2, side: i % 2 ? 1 : -1, kind: i % 5 === 0 ? 'house' : 'tree' }));
+    trees = Array.from({ length: 56 }, (_, i) => ({ at: 4 + i * ((tripLen - 8) / 56) + Math.random() * 2, side: i % 2 ? 1 : -1, kind: i % 5 === 0 ? 'house' : 'tree' }));
   }
 
   const unsub = app.engine.onFrame((f) => {
@@ -72,25 +75,55 @@ export function drive(app, { cal, demo = false }) {
       if (l.state === 'amber') { l.t += dt; if (l.t > 1.2) { l.state = 'red'; l.t = 0; if (running && !autopilot) { msg.textContent = 'Stop!'; } } }
       else if (l.state === 'red' && speed < 0.05 && l.at - pos < 20) { l.t += dt; if (l.t > 3) { l.state = 'go'; sfx.ding(); if (running && !autopilot) msg.textContent = 'Aah to go!'; } }
     }
+    if (police) stepPolice(dt);
     if (!running) { speed = Math.max(0, speed - COAST * dt * 2); return; }
+    clock += dt;
     const l = ahead();
-    if (l && l.state === 'green' && l.willRed && l.at - pos < 16) { l.state = 'amber'; l.t = 0; }
-    speed = voiced ? Math.min(MAX, speed + ACCEL * dt) : Math.max(0, speed - COAST * dt);
+    if (l && l.state === 'green' && l.willRed && l.at - pos < 22) { l.state = 'amber'; l.t = 0; }
+    const pulledOver = police && police.phase !== 'leave';
+    speed = pulledOver ? Math.max(0, speed - 4 * dt) : voiced ? Math.min(MAX, speed + ACCEL * dt) : Math.max(0, speed - COAST * dt);
     let np = pos + speed * dt;
-    // Red or amber light: the car stops at the line by itself (never crashes).
-    if (l && (l.state === 'red' || l.state === 'amber') && np >= l.at - 1) {
-      np = l.at - 1;
-      if (!l.judged) { l.judged = true; reds++; if (!voiced) goodStops++; else if (!autopilot) msg.textContent = 'Shh… wait for green'; }
-      speed = 0;
+    const red = l && (l.state === 'red' || l.state === 'amber');
+    if (red && np >= l.at - 1) {
+      if (!voiced) {
+        // Quiet as you reach the line: the car stops neatly there.
+        np = l.at - 1; speed = 0;
+        if (!l.judged) { l.judged = true; reds++; goodStops++; if (!autopilot) msg.textContent = 'Well stopped!'; }
+      } else if (!l.judged && l.state === 'amber') {
+        l.judged = true; // through on amber: allowed, no harm done
+      } else if (!l.judged) {
+        // Still aahing: straight through the red light... and here come the police.
+        l.judged = true; l.ran = true; reds++;
+        police = { phase: 'chase', t: 0, x: 1.4 };
+        if (!autopilot) msg.textContent = 'Uh oh…';
+      }
     } else if (l && (l.state === 'red' || l.state === 'amber') && speed < 0.05 && !l.judged && l.at - np < 6) {
       l.judged = true; reds++; goodStops++;    // stopped nicely before the line
       if (!autopilot) msg.textContent = 'Well stopped!';
     }
     pos = Math.min(tripLen, np);
     dot.style.left = `${(pos / tripLen) * 100}%`;
+    clockEl.textContent = Math.floor(clock);
     // soft engine purr while moving
     engineHum += dt;
     if (speed > 0.5 && engineHum > 0.35) { engineHum = 0; tone({ freq: 70 + speed * 10, dur: 0.3, type: 'triangle', vol: 0.06 }); }
+  }
+
+  // Police: siren, drive up beside you, pull you over for a few seconds, 3 points, drive off.
+  let sirenT = 0;
+  function stepPolice(dt) {
+    police.t += dt;
+    sirenT += dt;
+    if (police.phase !== 'leave' && sirenT > 0.45) { sirenT = 0; const hi = Math.floor(police.t / 0.45) % 2 === 0; tone({ freq: hi ? 960 : 720, dur: 0.42, type: 'square', vol: 0.05 }); tone({ freq: hi ? 960 : 720, dur: 0.42, type: 'triangle', vol: 0.12 }); }
+    if (police.phase === 'chase') { police.x += (0.62 - police.x) * Math.min(1, dt * 1.5); if (police.t > 2.2) { police.phase = 'book'; police.t = 0; } }
+    else if (police.phase === 'book') {
+      if (police.t > 0.6 && !police.booked) {
+        police.booked = true; points += 3; sfx.miss();
+        lic.textContent = points; lic.parentElement.classList.add('bump'); setTimeout(() => lic.parentElement.classList.remove('bump'), 700);
+        msg.textContent = '🪪 +3 points!';
+      }
+      if (police.t > 4.5) { police.phase = 'leave'; police.t = 0; msg.textContent = 'Off you go!'; }
+    } else if (police.phase === 'leave') { police.x += dt * 1.2; if (police.x > 1.6) police = null; }
   }
 
   // ---------- drawing ----------
@@ -117,6 +150,8 @@ export function drive(app, { cal, demo = false }) {
       const p = (y - HZ * H) / (H - HZ * H);
       const z = (1 / Math.max(p, 0.001) - 1) / 0.35;
       const cx = centreAt(p, z), half = p * W * 0.42;
+      const beyond = z - (tripLen - pos);
+      if (beyond > 0) { g.fillStyle = beyond < 2.5 ? '#f7e1a0' : '#4fb6f0'; g.fillRect(0, y, W, 2); continue; }
       const band = Math.floor((z + pos) / 2.2) % 2 === 0;
       g.fillStyle = band ? '#5cc65d' : '#52b953'; g.fillRect(0, y, W, 2);
       g.fillStyle = band ? '#e9eef3' : '#e94b4b'; g.fillRect(cx - half * 1.12, y, half * 2.24, 2);
@@ -145,8 +180,10 @@ export function drive(app, { cal, demo = false }) {
       } else {
         const l = th.l, s = pr.p * H * 1.1, x = pr.x + pr.half * 1.25;
         // stop line across the road
-        const pl = project(Math.max(0.05, l.at - 1 - pos));
-        g.fillStyle = '#fff'; g.fillRect(pl.x - pl.half, pl.y - Math.max(1, pl.p * 6), pl.half * 2, Math.max(2, pl.p * 8));
+        if (l.at - 1 - pos > 0.05) {
+          const pl = project(l.at - 1 - pos);
+          g.fillStyle = '#fff'; g.fillRect(pl.x - pl.half, pl.y - Math.max(1, pl.p * 6), pl.half * 2, Math.max(2, pl.p * 8));
+        }
         g.fillStyle = '#2b2f36'; g.fillRect(x - s * 0.02, pr.y - s * 0.55, s * 0.04, s * 0.55);
         g.fillStyle = '#17242c'; g.beginPath(); g.roundRect(x - s * 0.07, pr.y - s * 0.85, s * 0.14, s * 0.34, s * 0.03); g.fill();
         const on = { red: l.state === 'red', amber: l.state === 'amber', green: l.state === 'green' || l.state === 'go' };
@@ -158,14 +195,38 @@ export function drive(app, { cal, demo = false }) {
         });
       }
     }
-    // the destination: a strip of sea and sand at the end of the road
-    const zEnd = tripLen - pos;
-    if (zEnd < 60) {
-      const pe = project(Math.max(0.05, zEnd));
-      g.fillStyle = '#f7e1a0'; g.fillRect(0, pe.y - pe.p * 30, W, pe.p * 30);
-      g.fillStyle = '#4fb6f0'; g.fillRect(0, pe.y - pe.p * 70, W, pe.p * 40);
-    }
     drawCar();
+    if (police) drawPolice();
+    drawSpeedo();
+  }
+  function drawPolice() {
+    const k = H / 420 * 0.85, cx = police.x * W, by = H - 30 * k;
+    const flash = Math.floor(performance.now() / 180) % 2 === 0;
+    g.save(); g.translate(cx, by); g.scale(k, k);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 4, 92, 12, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#22262c'; g.beginPath(); g.roundRect(-82, -26, 30, 30, 8); g.roundRect(52, -26, 30, 30, 8); g.fill();
+    g.fillStyle = '#f4f6f8'; g.beginPath(); g.roundRect(-86, -70, 172, 56, 18); g.fill(); g.beginPath(); g.roundRect(-62, -122, 124, 60, 22); g.fill();
+    // blue and yellow check band
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f2d000' : '#1f4fbf'; g.fillRect(-86 + i * 21.5, -52, 21.5, 16); }
+    g.fillStyle = '#bfe3ff'; g.beginPath(); g.roundRect(-50, -114, 100, 44, 14); g.fill();
+    g.fillStyle = flash ? '#2f7bff' : '#9cc3ff'; g.beginPath(); g.roundRect(-30, -136, 26, 14, 5); g.fill();
+    g.fillStyle = flash ? '#9cc3ff' : '#2f7bff'; g.beginPath(); g.roundRect(4, -136, 26, 14, 5); g.fill();
+    if (flash) { g.save(); g.shadowColor = '#2f7bff'; g.shadowBlur = 30; g.fillStyle = 'rgba(47,123,255,.5)'; g.beginPath(); g.arc(-17, -129, 10, 0, Math.PI * 2); g.fill(); g.restore(); }
+    g.fillStyle = '#1f4fbf'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText('POLICE', 0, -18);
+    g.restore();
+  }
+  // Speedometer: a dial with a needle and the speed in mph, bottom left.
+  function drawSpeedo() {
+    const r = Math.min(W, H) * 0.11, cx = r + 12, cy = H - r * 0.55 - 10;
+    const mph = Math.round(speed * 6);
+    g.save();
+    g.fillStyle = 'rgba(23,36,44,.85)'; g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.lineTo(cx + r, cy + r * 0.35); g.lineTo(cx - r, cy + r * 0.35); g.fill();
+    g.strokeStyle = '#3a4048'; g.lineWidth = r * 0.14; g.beginPath(); g.arc(cx, cy, r * 0.78, Math.PI, 0); g.stroke();
+    g.strokeStyle = '#ffd54a'; g.beginPath(); g.arc(cx, cy, r * 0.78, Math.PI, Math.PI + Math.PI * Math.min(1, speed / 7)); g.stroke();
+    const a = Math.PI + Math.PI * Math.min(1, speed / 7);
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7); g.stroke();
+    g.fillStyle = '#fff'; g.font = `bold ${Math.round(r * 0.42)}px sans-serif`; g.textAlign = 'center'; g.fillText(String(mph), cx, cy + r * 0.3);
+    g.restore();
   }
   function drawCar() {
     const k = H / 420, sway = (bend(pos + 3) - bend(pos)) * 30 * k;
@@ -199,7 +260,7 @@ export function drive(app, { cal, demo = false }) {
 
   async function trip() {
     running = true;
-    while (alive && pos < tripLen - 0.01) {
+    while (alive && (pos < tripLen - 0.01 || police)) {
       // Out of lights: roll on to the seaside by itself once the last light is passed.
       await sleep(50);
     }
@@ -242,7 +303,7 @@ export function drive(app, { cal, demo = false }) {
     msg.textContent = 'You made it!';
     sfx.fanfare();
     await sleep(2200);
-    const summary = { lights: LIGHTS, reds, goodStops, level };
+    const summary = { lights: LIGHTS, reds, goodStops, points, time: Math.round(clock), level };
     const progress = recordGame('drive', summary);
     app.go('results', { game: 'drive', summary, progress });
   })();

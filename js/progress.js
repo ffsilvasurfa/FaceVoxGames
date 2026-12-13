@@ -36,7 +36,7 @@ export function starsFor(id, s) {
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
     case 'beetle': return s.solved >= 3 ? 3 : s.solved >= 2 ? 2 : 1;
     case 'cow': return s.clean >= s.total * 0.8 ? 3 : s.clean >= s.total * 0.5 ? 2 : 1;
-    case 'drive': return !s.reds || s.goodStops >= s.reds ? 3 : s.goodStops >= s.reds / 2 ? 2 : 1;
+    case 'drive': return !s.points ? 3 : s.points <= 3 ? 2 : 1;
     case 'pet': return s.happy ? 3 : 2;
     case 'ladder': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
@@ -59,8 +59,8 @@ export function highScore(id) {
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
     case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'cow': return max((s) => s.clean) + '/' + ss[0].total;
-    case 'drive': return max((s) => s.level || 1) + '';
-    case 'pet': return '🌱' + (Math.max(...ss.map((s) => s.stage || 0)) + 1);
+    case 'drive': { const t = ss.filter((s) => s.time).map((s) => s.time); return t.length ? Math.min(...t) + 's' : null; }
+    case 'pet': return '🌱' + Math.max(...ss.map((s) => s.stage || 0));
     case 'ladder': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
