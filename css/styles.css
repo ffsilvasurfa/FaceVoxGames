@@ -603,3 +603,31 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .ws-slot.done span { background: rgba(255,255,255,.88); animation: pop .35s ease-out; }
 .ws.tap-mode .ws-grid text { cursor: pointer; }
 .ws-demo .ws-slots { margin-top: .4rem; }
+
+/* Word Ladder */
+.lad { gap: .6rem; }
+.lad-top { display: flex; align-items: center; justify-content: center; gap: .8rem; }
+.lad-icon { font-size: 2rem; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
+.lad-board { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .8rem .6rem; border-radius: var(--radius);
+  background: linear-gradient(90deg, transparent 14%, #c99a5b 14%, #c99a5b 17%, transparent 17%, transparent 83%, #c99a5b 83%, #c99a5b 86%, transparent 86%), linear-gradient(#ffffff, #f1f7fc);
+  box-shadow: 0 6px 0 #d4e1ec, 0 10px 18px rgba(20,60,100,.12); overflow-y: auto; max-height: calc(100dvh - 17rem); }
+.lad-row { display: flex; gap: .35rem; }
+.lad-row span { width: 3.1rem; height: 3.3rem; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 2rem;
+  background: #fff; color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.14); }
+.lad-row.start span { background: radial-gradient(120% 120% at 50% 0%, #79c4fb, #2e94e6); color: #fff; box-shadow: 0 3px 0 #1f7cc8; }
+.lad-row.target span { background: radial-gradient(120% 120% at 50% 0%, #ffe27a, #f2b400); color: var(--ink); box-shadow: 0 3px 0 #c99100; }
+.lad-row.said span { background: #e9f7ee; animation: pop .35s ease-out; }
+.lad-row.said span.chg, .lad-row.target.said span.chg { background: radial-gradient(120% 120% at 50% 0%, #7fdc9a, #3fae46); color: #fff; box-shadow: 0 3px 0 #2a8a33; }
+.lad-row.rung span { background: #e6eef5; box-shadow: inset 0 2px 3px rgba(0,0,0,.12); }
+.lad-row.now span { outline: 3px dashed var(--blue); outline-offset: -3px; animation: breathe 1.6s ease-in-out infinite; }
+.lad-row.target.now span { outline-color: #c99100; }
+.lad-row.ghost span { color: rgba(30,40,60,.28); }
+.lad-row span.hint { outline: 4px solid #f2b400; animation: readypulse 1.4s ease-in-out infinite; }
+.lad-board.won { animation: pop .5s ease-out 2; }
+.lad-choices { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+.lad-choices:empty { display: none; }
+.lad-choice { font: inherit; font-weight: 800; font-size: 1.6rem; letter-spacing: .08em; padding: .5rem 1rem; border: none; border-radius: 14px;
+  background: radial-gradient(120% 120% at 50% 0%, #79c4fb, #2e94e6); color: #fff; box-shadow: 0 4px 0 #1f7cc8; cursor: pointer; }
+.lad-choice.nope { animation: shake .4s; background: #c9d3dc; box-shadow: 0 4px 0 #9aa7b3; }
+.lad-demo .lad-board { max-height: none; }
+.lad-demo .lad-row span { width: 2.6rem; height: 2.8rem; font-size: 1.7rem; }

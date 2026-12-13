@@ -22,9 +22,10 @@ import { golfDemo } from './screens/golf-demo.js';
 import { plane } from './screens/plane.js';
 import { tower } from './screens/tower.js';
 import { wordsearch } from './screens/wordsearch.js';
+import { ladder } from './screens/ladder.js';
 import { beetle } from './screens/beetle.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, beetle };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -108,7 +109,7 @@ const app = {
     // Quick practice before every Sudoku and a quick demo before every Golf (each has a skip button).
     else if (id === 'sudoku') app.go('sudokuTrain', { cal });
     else if (id === 'golf') app.go('golfDemo', { cal });
-    else if (id === 'plane' || id === 'stack' || id === 'words') app.go(id, { cal, demo: true });
+    else if (id === 'plane' || id === 'stack' || id === 'words' || id === 'ladder') app.go(id, { cal, demo: true });
     else app.go(id, { cal });
   },
   // Show the one real camera video inside a screen (phones can't reliably show the same camera
@@ -134,7 +135,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'beetle'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');

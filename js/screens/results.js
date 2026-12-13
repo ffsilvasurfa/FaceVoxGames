@@ -31,6 +31,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
 
   let tiles;
   if (game === 'beetle') tiles = [['🪲', String(s.solved), 'Puzzles solved'], ['⬆️', String(s.level), 'Beetle level']];
+  else if (game === 'ladder') tiles = [['🪜', `${s.solved}/${s.total}`, 'Ladders climbed']];
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'stack') tiles = [['🧱', `${s.blocks}/${s.total}`, 'Blocks'], ['📏', Math.round(s.width * 100) + '%', 'Top width']];
   else if (game === 'plane') tiles = [['⭕', `${s.hoops}/${s.total}`, 'Hoops']];
