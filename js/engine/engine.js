@@ -72,6 +72,8 @@ export class Engine {
       db: this.audio.smoothDb,
       rawDb: this.audio.db,
       ambientDb: this.audio.ambientDb,
+      pitchHz: this.audio.pitchHz,
+      pitchConf: this.audio.pitchConf,
       facePresent: this.face.present,
       faceReady: this.faceReady,
       smileRaw: this.face.smileRaw,
