@@ -17,7 +17,7 @@ import { voiceGate, waitForQuiet } from '../engine/voice.js';
 
 const HZ = 0.42;            // horizon height (fraction of canvas)
 const SPACING = 34;         // road units between traffic lights
-const ACCEL = 1.8, COAST = 1.1;
+const ACCEL = 1.8, COAST = 4.5;   // quiet = brake firmly: stops within about a second (Fiona, 13 Dec)
 
 export function drive(app, { cal, demo = false }) {
   const level = gameLevel('drive');
