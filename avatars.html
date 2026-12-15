@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FaceVox: pick a guide face</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #1d1d1f; --paper: #fbfaf6; --accent: #2f7fe0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Fredoka, system-ui, sans-serif; color: var(--ink); background: #efede6; }
+    header { display: flex; align-items: center; gap: 16px; padding: 14px 18px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.7rem; font-weight: 700; flex: 1; }
+    button { font: inherit; font-size: 1.15rem; font-weight: 600; border: 3px solid var(--ink); border-radius: 999px;
+      background: var(--paper); padding: 10px 20px; cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    #status { font-size: 1rem; opacity: .7; min-width: 9ch; }
+    #cam { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; border: 3px solid var(--ink);
+      transform: scaleX(-1); background: #333; }
+    .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0 14px 14px; }
+    @media (max-width: 760px) { .faces { grid-template-columns: 1fr; } }
+    .card { background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; padding: 12px 14px 16px;
+      display: flex; flex-direction: column; align-items: center; }
+    .card h2 { margin: 2px 0 0; font-size: 1.5rem; }
+    .card .live { width: min(100%, 300px); aspect-ratio: 1; padding: 8px; }
+    .inkface svg { width: 100%; height: 100%; display: block; }
+    .bars { width: 100%; display: grid; gap: 6px; margin-top: 4px; }
+    .bar { display: grid; grid-template-columns: 2.2em 1fr; align-items: center; gap: 8px; font-size: 1.3rem; }
+    .track { height: 16px; border: 2.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: #fff; position: relative; }
+    .fill { height: 100%; width: 0; background: var(--accent); }
+    .ghost { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--ink); opacity: .45; left: 0; }
+    .poses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin-top: 12px;
+      border-top: 2px dashed #ccc; padding-top: 10px; }
+    .poses figure { margin: 0; text-align: center; font-size: .9rem; opacity: .85; }
+    .poses .inkface { aspect-ratio: 1; padding: 3px; }
+    footer { padding: 4px 18px 24px; font-size: 1rem; opacity: .75; max-width: 70ch; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pick a guide face</h1>
+    <video id="cam" playsinline muted autoplay hidden></video>
+    <span id="status">Demo</span>
+    <button id="boost" aria-pressed="true" title="Small smiles show bigger on the face; the bars show the real amount">Boost small smiles</button>
+    <button id="go" class="primary">Use my camera</button>
+  </header>
+  <section class="faces" id="faces"></section>
+  <footer>
+    Each face copies you live. The bars under each face show your <b>real</b> smile (🙂) and mouth opening (😮).
+    The thin line shows what the face is showing, so with “Boost small smiles” on, the face goes further than you do.
+    Everything runs on this device; no camera pictures are saved or sent.
+  </footer>
+  <script type="module">
+    import { createInkFace, INK_FACES } from './js/ui/inkfaces.js?v=1';
+    import { FaceInput } from './js/engine/face.js?v=1';
+
+    const NAMES = { pebble: 'Pebble', mask: 'Mask', frog: 'Frog' };
+    const POSES = [
+      ['Rest', {}],
+      ['Small smile', { smileL: 0.35, smileR: 0.35 }],
+      ['Big smile', { smileL: 1, smileR: 1 }],
+      ['Aah', { open: 1 }],
+    ];
+    const live = [];
+    const root = document.getElementById('faces');
+    for (const k of INK_FACES) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = `<h2>${NAMES[k]}</h2><div class="live"></div>
+        <div class="bars">
+          <div class="bar"><span>🙂</span><div class="track"><div class="fill s"></div><div class="ghost gs"></div></div></div>
+          <div class="bar"><span>😮</span><div class="track"><div class="fill o"></div><div class="ghost go"></div></div></div>
+        </div>
+        <div class="poses"></div>`;
+      const face = createInkFace(k, { label: NAMES[k] + ' face copying you' });
+      card.querySelector('.live').append(face.el);
+      for (const [name, p] of POSES) {
+        const fig = document.createElement('figure');
+        const still = createInkFace(k, { label: `${NAMES[k]}: ${name}` });
+        still.update(p);
+        fig.append(still.el);
+        fig.insertAdjacentHTML('beforeend', `<figcaption>${name}</figcaption>`);
+        card.querySelector('.poses').append(fig);
+      }
+      root.append(card);
+      live.push({ face, s: card.querySelector('.s'), o: card.querySelector('.o'), gs: card.querySelector('.gs'), go: card.querySelector('.go') });
+    }
+
+    const clamp = (x) => Math.max(0, Math.min(1, x || 0));
+    const status = document.getElementById('status');
+    const video = document.getElementById('cam');
+    const boostBtn = document.getElementById('boost');
+    let boost = true;
+    boostBtn.onclick = () => { boost = !boost; boostBtn.setAttribute('aria-pressed', boost); };
+
+    let input = null;
+    const cur = { sL: 0, sR: 0, op: 0, fr: 0, bl: 0, lx: 0, ly: 0 };
+
+    // Demo loop when the camera is off: rest, small smile, big smile, rest, aah, with blinks.
+    function demo(t) {
+      const c = (t / 1000) % 12;
+      const ease = (a, b) => clamp((c - a) / (b - a));
+      const smile = c < 1 ? 0 : c < 2 ? ease(1, 2) * 0.35 : c < 3 ? 0.35 : c < 4 ? 0.35 + ease(3, 4) * 0.65 : c < 5.5 ? 1 : c < 6.3 ? 1 - ease(5.5, 6.3) : 0;
+      const open = c < 7 ? 0 : c < 7.6 ? ease(7, 7.6) : c < 10 ? 0.95 + Math.sin(t / 180) * 0.05 : c < 10.6 ? 1 - ease(10, 10.6) : 0;
+      const blink = (c > 0.4 && c < 0.55) || (c > 6.6 && c < 6.75) || (c > 11.2 && c < 11.35) ? 1 : 0;
+      return { sL: smile * 0.75, sR: smile * 0.75, op: open * 0.6, fr: 0, bl: blink, lx: Math.sin(t / 1700) * 0.4, ly: 0 };
+    }
+
+    function target(t) {
+      if (!input) return demo(t);
+      input.sample(t);
+      if (!input.present) return { sL: 0, sR: 0, op: 0, fr: 0, bl: 0, lx: 0, ly: 0 };
+      const b = input.blend, a = (x, y) => ((b[x] || 0) + (b[y] || 0)) / 2;
+      return {
+        sL: input.smileLeft, sR: input.smileRight,
+        op: b.jawOpen || 0,
+        fr: a('browDownLeft', 'browDownRight'),
+        bl: a('eyeBlinkLeft', 'eyeBlinkRight') > 0.45 ? 1 : 0,
+        lx: a('eyeLookOutLeft', 'eyeLookInRight') - a('eyeLookInLeft', 'eyeLookOutRight'),
+        ly: a('eyeLookDownLeft', 'eyeLookDownRight') - a('eyeLookUpLeft', 'eyeLookUpRight'),
+      };
+    }
+
+    function frame(t) {
+      const g = target(t);
+      for (const k in cur) cur[k] += (g[k] - cur[k]) * (k === 'bl' ? 0.6 : 0.35);
+      // Boost: small movements show bigger on the face (like the games do after calibration).
+      const sg = boost ? 1.6 : 1, og = boost ? 1.8 : 1.2;
+      const shown = { smileL: clamp(cur.sL * sg), smileR: clamp(cur.sR * sg), open: clamp(cur.op * og),
+        frown: clamp((cur.fr - 0.15) * 2), blink: cur.bl, look: { x: cur.lx, y: cur.ly } };
+      const realS = clamp((cur.sL + cur.sR) / 2), realO = clamp(cur.op);
+      for (const L of live) {
+        L.face.update(shown);
+        L.s.style.width = (realS * 100).toFixed(1) + '%';
+        L.o.style.width = (realO * 100).toFixed(1) + '%';
+        L.gs.style.left = ((shown.smileL + shown.smileR) / 2 * 100).toFixed(1) + '%';
+        L.go.style.left = (shown.open * 100).toFixed(1) + '%';
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    document.getElementById('go').onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true; status.textContent = 'Starting…';
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+        video.srcObject = stream; video.hidden = false; await video.play();
+        const fi = new FaceInput();
+        await fi.start(video);
+        input = fi; status.textContent = 'Live'; btn.hidden = true;
+      } catch (err) {
+        console.error(err); status.textContent = 'No camera'; btn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
