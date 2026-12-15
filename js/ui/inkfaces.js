@@ -53,8 +53,8 @@ function pebble(id) {
     svg: `
     <ellipse cx="100" cy="193" rx="52" ry="5" fill="${INK}" opacity=".1"/>
     <g class="body">
-      <path d="M100 20 C146 20 174 72 174 120 C174 162 142 189 100 189 C58 189 26 162 26 120 C26 72 54 20 100 20Z" fill="${PAPER}" ${stroke(5)}/>
-      <path d="M48 70 C56 50 70 38 84 33" ${stroke(3)} opacity=".35"/>
+      <path d="M100 14 C152 14 180 50 178 94 C176 140 132 189 100 189 C68 189 24 140 22 94 C20 50 48 14 100 14Z" fill="${PAPER}" ${stroke(5)}/>
+      <path d="M42 78 C46 54 60 36 80 28" ${stroke(3)} opacity=".35"/>
       <path class="browL" d="M60 82 Q74 73 88 80" ${stroke(5)}/>
       <path class="browR" d="M112 80 Q126 73 140 82" ${stroke(5)}/>
       <g class="eyeL"><ellipse class="eye" cx="76" cy="102" rx="6.5" ry="9" fill="${INK}"/></g>
@@ -75,7 +75,7 @@ function pebble(id) {
     draw(q, v) {
       const { sl, sr, op, fr, bl, lx, ly } = v, s = (sl + sr) / 2;
       // Squash and stretch: a smile widens the egg, an aah stretches it tall.
-      const sx = 1 + s * 0.04 - op * 0.03, sy = 1 - s * 0.02 + op * 0.07;
+      const sx = 1 + s * 0.02 - op * 0.03, sy = 1 - s * 0.02 + op * 0.07;
       q('.body').setAttribute('transform', `translate(100 189) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-100 -189)`);
       eyes(q, v, 76, 124, 102, 9);
       q('.lidL').setAttribute('d', `M64 ${f(118 - sl * 3)} Q76 ${f(114 - sl * 9)} 88 ${f(118 - sl * 3)}`);
