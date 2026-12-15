@@ -53,7 +53,7 @@ function pebble(id) {
     svg: `
     <ellipse cx="100" cy="193" rx="52" ry="5" fill="${INK}" opacity=".1"/>
     <g class="body">
-      <path d="M100 14 C152 14 180 50 178 94 C176 140 132 189 100 189 C68 189 24 140 22 94 C20 50 48 14 100 14Z" fill="${PAPER}" ${stroke(5)}/>
+      <path d="M100 18 C148 18 176 54 176 100 C176 150 140 189 100 189 C60 189 24 150 24 100 C24 54 52 18 100 18Z" fill="${PAPER}" ${stroke(5)}/>
       <path d="M42 78 C46 54 60 36 80 28" ${stroke(3)} opacity=".35"/>
       <path class="browL" d="M60 82 Q74 73 88 80" ${stroke(5)}/>
       <path class="browR" d="M112 80 Q126 73 140 82" ${stroke(5)}/>
