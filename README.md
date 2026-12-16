@@ -118,3 +118,12 @@ microphone data leaves the device.
   New York. Each gives a stamp and a tile of a 3x3 picture; with all nine the tiles flip to show
   Treasure Island, and the next day you sail there. "Unlock all games" in Settings skips the daily wait.
 - The map is simplified from Natural Earth (public domain); pitch is found with the YIN method in `js/engine/audio.js`.
+
+**Fruit Stall** (`js/screens/slots.js`, rules in `js/games/slots-logic.js`)
+- Five crates of fruit at a market stall. Say "go" (any short word) or smile to turn them; they stop one by one.
+- Each crate shows the fruit in the row and the fruit waiting above it. Smile and hold moves the pointer to the
+  next crate; frown and hold rolls that crate down one, so the fruit above drops into the row (3 rolls a spin).
+  Say "go" to keep the row. 3 / 4 / 5 of the same fruit earn 3 / 10 / 25 coins, kept in a coin jar.
+- Gambling-safe by design (dopamine agonists can trigger compulsive gambling): nothing is ever staked, a roll shows
+  what it brings, no flashing or near-miss messages, 8 spins a session and no "play again" button.
+- Fewer kinds of fruit at the start (4), more as the game's level rises (up to 7). Frown is calibrated per person.

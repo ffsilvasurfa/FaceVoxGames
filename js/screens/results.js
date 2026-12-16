@@ -29,8 +29,11 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     return;
   }
 
+  // Fruit Stall has no 'play again' button: a session is a fixed number of spins (gambling-safe design).
+  const noAgain = game === 'slots';
   let tiles;
   if (game === 'beetle') tiles = [['🪲', String(s.solved), 'Puzzles solved'], ['⬆️', String(s.level), 'Beetle level']];
+  else if (game === 'slots') tiles = [['🪙', `+${s.coins}`, 'Coins this time'], [s.bestFruit || '🍒', `×${s.best}`, 'Best row'], ['🫙', String(s.jar), 'Coins in your jar']];
   else if (game === 'cow') tiles = [['🐄', `${s.clean}/${s.total}`, 'Smooth jumps']];
   else if (game === 'drive') tiles = [['⏱', `${s.time ?? '–'}s`, 'Journey time'], ['🪪', String(s.points ?? 0), 'Points on licence']];
   else if (game === 'voyage') tiles = s.treasure ? [['💰', `🪙 ${s.coins}`, 'Treasure found']] : [['🛂', `${s.stamps}/9`, 'Stamps'], ['🏴‍☠️', s.beatPirates ? '🏆' : '😅', 'Pirates'], ['🪙', String(s.coins), 'Gold']];
@@ -57,12 +60,12 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
         ${tiles.map(([i, v, k]) => `<div class="stat" aria-label="${k}"><div class="stat-i">${i}</div><div class="stat-v">${v}</div></div>`).join('')}
       </div>
       <div class="row">
-        <button class="round-btn" id="again" aria-label="Play again">↻</button>
+        ${noAgain ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
         <button class="go-btn small" id="done" aria-label="Next">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
   if (progress.levelUp) sfx.levelUp(); else sfx.fanfare();
   $(el, '#done').onclick = next;
-  $(el, '#again').onclick = again;
+  if (!noAgain) $(el, '#again').onclick = again;
 }
