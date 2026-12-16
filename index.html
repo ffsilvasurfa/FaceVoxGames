@@ -8,12 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=40">
+  <link rel="stylesheet" href="css/styles.css?v=45">
 </head>
 <body>
   <main id="app" aria-live="polite"></main>
   <!-- Camera feed. Kept in the DOM so face tracking keeps running between screens. -->
   <video id="camera" playsinline muted autoplay></video>
-  <script type="module" src="js/app.js?v=40"></script>
+  <script type="module" src="js/app.js?v=45"></script>
+  <script>
+    // Always fetch the newest code after an update (see sw.js).
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
 </body>
 </html>
