@@ -71,24 +71,34 @@ export function aah(app, { cal }) {
   // the microphone only hears the player. The mouth stays open as the cue until they start.
   const aahSound = new Audio('media/sarah-aah.mp3');
   aahSound.preload = 'auto';
+  // The mic must never hear this clip: the level bar and the try only start after the clip has
+  // fully stopped (paused, not just faded), plus a safety gap, plus a moment of quiet in the room.
   async function sayAah() {
     wobble = true;
     animateOpen(1);
     aahSound.currentTime = 0; aahSound.volume = 1;
-    aahSound.play().catch(() => {});
+    // Wait for playback to really start (or fail), so a late start can't sneak in after we stop it.
+    await Promise.race([aahSound.play().catch(() => {}), sleep(1500)]);
     await sleep(1000);
     for (let v = 1; v > 0; v -= 0.2) { aahSound.volume = Math.max(0, v); await sleep(40); }
     aahSound.pause();
+    aahSound.currentTime = 0;
     wobble = false;
     animateOpen(1);
-    await sleep(250); // let the room go quiet before listening
+    await sleep(600); // safety gap: speaker and room echo die away before listening
   }
 
   let alive = true;
   let cur = null; // live attempt state
   const results = [];
 
+  // The level bar only comes alive at "Your turn!", so it never reacts before the player is told what to do.
+  let listening = false;
+  const vmeter = $(el, '.vmeter');
+  const setListening = (on) => { listening = on; vmeter.classList.toggle('idle', !on); if (!on) { level.style.height = '0%'; level.className = 'vlevel off'; } };
+  setListening(false);
   const unsub = app.engine.onFrame((f) => {
+    if (!listening) return;
     level.style.height = (pos(f.db) * 100).toFixed(1) + '%';
     level.className = 'vlevel ' + (f.db > shoutDb ? 'loud' : f.db >= zoneLo && f.db <= zoneHi ? 'good' : gate.voiced(f) ? 'low' : 'off');
     if (cur) track(cur, f);
@@ -132,17 +142,18 @@ export function aah(app, { cal }) {
     // One tap to start; after that the tries follow on by themselves, at a calm pace.
     if (i === 0) await waitTap(slot, { label: 'Start' });
     if (!alive) return null;
+    // The face shows what to do straight away: a quick smile, then it says 'aah' (Sarah-Jane's voice).
     say('Let\'s go!');
-    await sleep(2000);
-    // Every try counts, however long. If nothing is heard for 15 s, move on gently.
-    // Clear start signal: relaxed face, then it says 'aah' with "Say AAH!".
-    say('');
-    await waitForQuiet(app, gate, () => alive);
-    await sleep(1300);
+    buddy.update({ smileL: 0.7, smileR: 0.7 });
+    await sleep(500);
     if (!alive) return null;
-    say('Say AAH!');
     await sayAah();
     if (!alive) return null;
+    // Now it's the player's turn: the bar comes alive, the face keeps its mouth open as the cue.
+    await waitForQuiet(app, gate, () => alive);
+    if (!alive) return null;
+    say('Your turn!');
+    setListening(true);
     cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
       win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
     const waitStart = performance.now();
@@ -153,6 +164,7 @@ export function aah(app, { cal }) {
     const s = cur; cur = null;
     animateOpen(0);
     say('');
+    setListening(false);
     if (!alive) return null;
     const v = Math.max(1, s.voicedMs);
     const r = { hold: s.hold / 1000, zonePct: s.zoneMs / v, steadyPct: 1 - s.wobbleMs / v, shoutPct: s.shoutMs / v };

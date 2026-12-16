@@ -49,12 +49,12 @@ function mouth(cx, y, hw, sl, sr, op, fr, { jawOnly = false } = {}) {
 const stroke = (w = 4.5) => `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
 // ---------- Pebble: an egg-shaped abstract face (McCloud: the simpler the face, the more people see themselves in it)
-function pebble(id, { blush = ACCENT } = {}) {
+function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
   return {
     svg: `
     <ellipse cx="100" cy="194" rx="46" ry="4" fill="${INK}" opacity=".07"/>
     <g class="body">
-      <path d="M100 18 C148 18 176 54 176 100 C176 150 140 189 100 189 C60 189 24 150 24 100 C24 54 52 18 100 18Z" fill="${PAPER}" ${stroke(2.5)}/>
+      <path d="M100 18 C148 18 176 54 176 100 C176 150 140 189 100 189 C60 189 24 150 24 100 C24 54 52 18 100 18Z" fill="${fill}" ${stroke(2.5)}/>
       <path class="browL" d="M60 82 Q74 73 88 80" ${stroke(5)}/>
       <path class="browR" d="M112 80 Q126 73 140 82" ${stroke(5)}/>
       <g class="eyeL"><ellipse class="eye" cx="76" cy="102" rx="6.5" ry="9" fill="${INK}"/></g>
@@ -127,9 +127,9 @@ function mouthTo(q, m, { curl = 3.5 } = {}) {
 const KINDS = { pebble };
 export const INK_FACES = Object.keys(KINDS);
 
-export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, cls = '' } = {}) {
+export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, fill = PAPER, cls = '' } = {}) {
   const id = 'ink' + uid++;
-  const def = KINDS[kind](id, { blush });
+  const def = KINDS[kind](id, { blush, fill });
   const el = document.createElement('div');
   // 'character' lets it reuse the teddy's sizes and animations in the stylesheet.
   el.className = `inkface ${kind} character ${cls}`.trim();
