@@ -71,17 +71,21 @@ export function aah(app, { cal }) {
   // the microphone only hears the player. The mouth stays open as the cue until they start.
   const aahSound = new Audio('media/sarah-aah.mp3');
   aahSound.preload = 'auto';
+  // The mic must never hear this clip: the level bar and the try only start after the clip has
+  // fully stopped (paused, not just faded), plus a safety gap, plus a moment of quiet in the room.
   async function sayAah() {
     wobble = true;
     animateOpen(1);
     aahSound.currentTime = 0; aahSound.volume = 1;
-    aahSound.play().catch(() => {});
+    // Wait for playback to really start (or fail), so a late start can't sneak in after we stop it.
+    await Promise.race([aahSound.play().catch(() => {}), sleep(1500)]);
     await sleep(1000);
     for (let v = 1; v > 0; v -= 0.2) { aahSound.volume = Math.max(0, v); await sleep(40); }
     aahSound.pause();
+    aahSound.currentTime = 0;
     wobble = false;
     animateOpen(1);
-    await sleep(250); // let the room go quiet before listening
+    await sleep(600); // safety gap: speaker and room echo die away before listening
   }
 
   let alive = true;
