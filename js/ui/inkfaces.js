@@ -4,9 +4,10 @@
 // Colour is allowed for the cheek blush: blue for the guide, red for 'you'.
 //
 // Same update() as js/ui/character.js, so it can be swapped in later:
-//   update({ smileL, smileR, open, frown, blink, look })
+//   update({ smileL, smileR, open, frown, blink, look, raise, pucker, tongue })
 //   smile 0..1 per side (player's own side; the face mirrors it), open 0..1 (aah),
-//   frown 0..1, blink 0..1, look = { x, y } in -1..1.
+//   frown 0..1, blink 0..1, look = { x, y } in -1..1,
+//   raise 0..1 (eyebrows up), pucker 0..1 (kiss lips), tongue 0..1 ('lion face': mouth wide, tongue out).
 const INK = '#1d1d1f';
 const PAPER = '#fbfaf6';
 export const ACCENT = '#2f7fe0';
@@ -55,6 +56,7 @@ function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
     <ellipse cx="100" cy="194" rx="46" ry="4" fill="${INK}" opacity=".07"/>
     <g class="body">
       <path d="M100 18 C148 18 176 54 176 100 C176 150 140 189 100 189 C60 189 24 150 24 100 C24 54 52 18 100 18Z" fill="${fill}" ${stroke(2.5)}/>
+      <path class="forehead" d="M80 38 Q87 34 94 38 Q100 41 106 38 Q113 34 120 38 M85 47 Q92 43 100 46 Q108 43 115 47" ${stroke(2.5)} opacity="0"/>
       <path class="browL" d="M60 82 Q74 73 88 80" ${stroke(5)}/>
       <path class="browR" d="M112 80 Q126 73 140 82" ${stroke(5)}/>
       <g class="eyeL"><ellipse class="eye" cx="76" cy="102" rx="6.5" ry="9" fill="${INK}"/></g>
@@ -68,28 +70,53 @@ function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
       <path class="mouthOpen" fill="${INK}" ${stroke(4.5).replace('fill="none" ', '')}/>
       <path class="teeth" fill="${PAPER}" clip-path="url(#${id}mc)"/>
       <path class="tongue" fill="none" stroke="${PAPER}" stroke-width="3" stroke-linecap="round" clip-path="url(#${id}mc)"/>
+      <path class="tongueOut" fill="${PAPER}" ${stroke(4).replace('fill="none" ', '')}/>
       <path class="mouth" ${stroke(5)}/>
       <path class="dimpleL" ${stroke(3.5)}/>
       <path class="dimpleR" ${stroke(3.5)}/>
     </g>`,
     draw(q, v) {
-      const { sl, sr, op, fr, bl, lx, ly } = v, s = (sl + sr) / 2;
+      const { sl, sr, fr, bl, lx, ly, rs, pk, tg } = v, s = (sl + sr) / 2;
+      const op = Math.max(v.op, tg * 0.85); // the lion face opens the mouth wide
       // Squash and stretch: a smile widens the egg, an aah stretches it tall.
       const sx = 1 + s * 0.02 - op * 0.03, sy = 1 - s * 0.02 + op * 0.07;
       q('.body').setAttribute('transform', `translate(100 189) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-100 -189)`);
-      eyes(q, v, 76, 124, 102, 9);
+      eyes(q, v, 76, 124, 102, 9 * (1 + rs * 0.3));
+      q('.forehead').setAttribute('opacity', clamp((rs - 0.35) * 2).toFixed(2));
       q('.lidL').setAttribute('d', `M64 ${f(118 - sl * 3)} Q76 ${f(114 - sl * 9)} 88 ${f(118 - sl * 3)}`);
       q('.lidR').setAttribute('d', `M112 ${f(118 - sr * 3)} Q124 ${f(114 - sr * 9)} 136 ${f(118 - sr * 3)}`);
       q('.lidL').style.opacity = clamp((sl - 0.2) * 2);
       q('.lidR').style.opacity = clamp((sr - 0.2) * 2);
-      brows(q, op, fr, 74, 81, 126, 81);
+      brows(q, op, fr, 74, 81, 126, 81, rs);
       q('.cheekL').style.opacity = clamp(sl * 1.3);
       q('.cheekR').style.opacity = clamp(sr * 1.3);
       q('.cheekL').setAttribute('transform', `translate(0 ${f(-sl * 6)})`);
       q('.cheekR').setAttribute('transform', `translate(0 ${f(-sr * 6)})`);
-      mouthTo(q, mouth(100, 148, 18, sl, sr, op, fr));
+      if (pk > 0.05 && op < 0.06 && s < 0.3) mouthTo(q, kiss(100, 148, 18, pk));
+      else mouthTo(q, mouth(100, 148, 18, sl, sr, op, fr));
+      tongueOut(q, tg, 100, 148, 18, op);
     },
   };
+}
+
+// Kiss: the lips purse into a small rounded bud (narrow and pushed forward).
+function kiss(cx, y, hw, pk) {
+  const w = hw * (1 - pk * 0.45), hgt = hw * (0.15 + pk * 0.55);
+  const xl = cx - w, xr = cx + w;
+  const d = `M${f(xl)} ${f(y)} C${f(xl + w * 0.3)} ${f(y - hgt)} ${f(cx - w * 0.25)} ${f(y - hgt * 1.1)} ${f(cx)} ${f(y - hgt * 0.55)} ` +
+            `C${f(cx + w * 0.25)} ${f(y - hgt * 1.1)} ${f(xr - w * 0.3)} ${f(y - hgt)} ${f(xr)} ${f(y)} ` +
+            `C${f(xr - w * 0.3)} ${f(y + hgt * 1.3)} ${f(xl + w * 0.3)} ${f(y + hgt * 1.3)} ${f(xl)} ${f(y)}Z ` +
+            `M${f(xl + w * 0.35)} ${f(y + hgt * 0.1)} L${f(xr - w * 0.35)} ${f(y + hgt * 0.1)}`;
+  return { open: false, d, xl, yl: y, xr, yr: y, s: 0 };
+}
+// 'Lion face': the tongue pokes out over the lower lip.
+function tongueOut(q, tg, cx, y, hw, op) {
+  const t = q('.tongueOut');
+  if (tg < 0.15) { t.setAttribute('d', ''); return; }
+  const bot = y + hw * 0.15 + op * hw * 1.9, tw = hw * 0.62, len = hw * (0.3 + tg * 0.6);
+  const top = bot - hw * 0.5;
+  t.setAttribute('d', `M${f(cx - tw)} ${f(top)} L${f(cx - tw)} ${f(bot + len * 0.45)} C${f(cx - tw)} ${f(bot + len * 1.15)} ${f(cx + tw)} ${f(bot + len * 1.15)} ${f(cx + tw)} ${f(bot + len * 0.45)} L${f(cx + tw)} ${f(top)} ` +
+    `M${f(cx)} ${f(bot + len * 0.1)} L${f(cx)} ${f(bot + len * 0.55)}`);
 }
 
 // --- shared pieces
@@ -102,9 +129,10 @@ function eyes(q, v, xl, xr, y, ry) {
   q('.eyeL').setAttribute('transform', `translate(${f(lx)} ${f(ly - v.sl * 2)})`);
   q('.eyeR').setAttribute('transform', `translate(${f(lx)} ${f(ly - v.sr * 2)})`);
 }
-function brows(q, op, fr, lcx, lcy, rcx, rcy) {
-  q('.browL').setAttribute('transform', `translate(${f(fr * 5)} ${f(-op * 8 + fr * 8)}) rotate(${f(fr * 16 - op * 4)} ${lcx} ${lcy})`);
-  q('.browR').setAttribute('transform', `translate(${f(-fr * 5)} ${f(-op * 8 + fr * 8)}) rotate(${f(-fr * 16 + op * 4)} ${rcx} ${rcy})`);
+function brows(q, op, fr, lcx, lcy, rcx, rcy, rs = 0) {
+  const up = -op * 8 + fr * 8 - rs * 20;
+  q('.browL').setAttribute('transform', `translate(${f(fr * 5)} ${f(up)}) rotate(${f(fr * 16 - op * 4)} ${lcx} ${lcy})`);
+  q('.browR').setAttribute('transform', `translate(${f(-fr * 5)} ${f(up)}) rotate(${f(-fr * 16 + op * 4)} ${rcx} ${rcy})`);
 }
 function mouthTo(q, m, { curl = 3.5 } = {}) {
   const mo = q('.mouthOpen'), ml = q('.mouth'), mc = q('.mclip'), th = q('.teeth'), tg = q('.tongue');
@@ -138,11 +166,12 @@ export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, fil
   const q = (s) => cache[s] || (cache[s] = el.querySelector(s));
   let last = {}, blinking = false;
   function draw() {
-    const { smileL = 0, smileR = 0, open = 0, frown = 0, blink = 0, look = { x: 0, y: 0 } } = last;
+    const { smileL = 0, smileR = 0, open = 0, frown = 0, blink = 0, look = { x: 0, y: 0 }, raise = 0, pucker = 0, tongue = 0 } = last;
     // Mirror view: the face's screen-left follows the player's right side.
     def.draw(q, {
       sl: clamp(smileR), sr: clamp(smileL), op: clamp(open), fr: clamp(frown), bl: Math.max(clamp(blink), blinking ? 1 : 0),
       lx: Math.max(-1, Math.min(1, look.x || 0)), ly: Math.max(-1, Math.min(1, look.y || 0)),
+      rs: clamp(raise), pk: clamp(pucker), tg: clamp(tongue),
     });
   }
   function update(state = {}) { last = state; draw(); }
