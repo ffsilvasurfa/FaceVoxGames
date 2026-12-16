@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FaceVox: how your face moves</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #1d1d1f; --paper: #fbfaf6; --bg: #efede6; --accent: #2f7fe0; --hot: #ff5a2c; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: Fredoka, system-ui, sans-serif; color: var(--ink); background: var(--bg);
+      display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; gap: 14px; padding: 12px 18px 4px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.7rem; font-weight: 700; }
+    header p { margin: 0; flex: 1 1 260px; font-size: 1.05rem; opacity: .75; }
+    #cam { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; border: 3px solid var(--ink);
+      transform: scaleX(-1); background: #333; display: none; }
+    #cam.live { display: block; }
+    .stage { position: relative; flex: 1 1 auto; min-height: 380px; margin: 4px 12px 0; }
+    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    .overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .leaders { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .leaders path { fill: none; stroke: rgba(29,29,31,.5); stroke-width: 1.4; }
+    .leaders path.on { stroke: var(--hot); stroke-width: 2.4; }
+    .leaders circle { fill: var(--ink); }
+    .leaders circle.on { fill: var(--hot); }
+    .mlabel { position: absolute; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px;
+      padding: 3px 9px 5px; font-size: .95rem; font-weight: 600; line-height: 1.15; max-width: 190px; }
+    .mlabel .mbar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(29,29,31,.12); overflow: hidden; }
+    .mlabel .mbar i { display: block; height: 100%; width: 0; background: var(--hot); }
+    .mlabel.on { background: var(--hot); color: #fff; border-color: var(--hot); }
+    .mlabel.on .mbar { background: rgba(255,255,255,.35); }
+    .mlabel.on .mbar i { background: #fff; }
+    #status { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--ink); color: #fff;
+      border-radius: 999px; padding: 8px 18px; font-size: 1.05rem; pointer-events: none; white-space: nowrap; }
+    #status:empty { display: none; }
+    #caption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); text-align: center;
+      font-size: 1.15rem; background: rgba(251,250,246,.92); border-radius: 14px; padding: 6px 16px; max-width: min(560px, 92%);
+      pointer-events: none; }
+    #caption:empty { display: none; }
+    #caption b { color: var(--hot); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; padding: 10px 12px 6px; }
+    .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .group > span { font-size: .95rem; opacity: .7; margin-right: 2px; }
+    button { font: inherit; font-size: 1.05rem; font-weight: 600; border: 3px solid var(--ink); border-radius: 999px;
+      background: var(--paper); padding: 7px 16px; cursor: pointer; color: var(--ink); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    details { max-width: 760px; margin: 2px auto 14px; padding: 0 18px; font-size: 1.05rem; line-height: 1.45; }
+    summary { cursor: pointer; font-weight: 600; text-align: center; }
+    details p { margin: .6em 0; }
+    .note { font-size: .9rem; opacity: .65; }
+    @media (max-width: 640px) {
+      h1 { font-size: 1.35rem; }
+      header p { font-size: .95rem; }
+      .mlabel { font-size: .72rem; max-width: 104px; padding: 2px 6px 4px; border-width: 1.5px; }
+      button { font-size: .95rem; padding: 6px 12px; }
+      .stage { margin: 4px 4px 0; min-height: 420px; }
+      #caption { font-size: .95rem; padding: 4px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>How your face moves</h1>
+    <p>Make any face and watch the muscles work. Nothing is recorded or sent: it all runs in your browser.</p>
+    <video id="cam" playsinline muted></video>
+  </header>
+
+  <div class="stage">
+    <canvas id="view" aria-label="3D face showing the facial muscles"></canvas>
+    <div class="overlay" id="overlay"></div>
+    <div id="status"></div>
+    <div id="caption"></div>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <button id="start" class="primary">Use my face</button>
+      <button id="demo" aria-pressed="true">Demo</button>
+      <button id="relax" hidden>Relax &amp; reset</button>
+    </div>
+    <div class="group" role="group" aria-label="Layers">
+      <span>Show</span>
+      <button data-layer="skin" aria-pressed="true">Face</button>
+      <button data-layer="muscles" aria-pressed="true">Muscles</button>
+      <button data-layer="mesh" aria-pressed="false">Points</button>
+      <button data-layer="arrows" aria-pressed="false">Arrows</button>
+    </div>
+    <div class="group" role="group" aria-label="Boost">
+      <span>Boost</span>
+      <button data-boost="1" aria-pressed="true">x1</button>
+      <button data-boost="2" aria-pressed="false">x2</button>
+      <button data-boost="3" aria-pressed="false">x3</button>
+    </div>
+  </div>
+
+  <details>
+    <summary>How it works</summary>
+    <p><b>Points.</b> The camera picture goes to a face-tracking model (Google's MediaPipe) running on your device.
+      It finds 478 points on your face, many times a second, and joins them into a mesh of small triangles.</p>
+    <p><b>Arrows.</b> When you first start, we note where every point sits while your face is relaxed. After that,
+      each arrow shows which way a point has moved and how far (drawn 2.5 times longer so you can see it).
+      Head movements are taken out first, so only expressions count.</p>
+    <p><b>Muscles.</b> Patterns of movement tell which muscles are working: a smile pulls the mouth corners up and
+      out along the zygomaticus major, raised eyebrows lift the forehead with the frontalis. The model scores
+      52 such movements, and each muscle lights up with the ones it drives.</p>
+    <p><b>Boost.</b> x2 and x3 make every movement bigger on screen, so even a small expression shows clearly.</p>
+    <p class="note">The face is a standard 3D model, not a picture of you. Muscle positions are simplified for
+      teaching. Drag the face to turn it; double-tap to face front. This is a wellness demo, not a medical tool.</p>
+  </details>
+
+  <script type="module">
+    import { createTracker, N } from './js/muscles/track.js?v=1';
+    import { demoFrame } from './js/muscles/demo.js?v=1';
+    import { createFaceScene } from './js/muscles/scene.js?v=1';
+
+    const $ = (s) => document.querySelector(s);
+    const statusEl = $('#status'), caption = $('#caption');
+    let THREE;
+    try { THREE = await import('./js/vendor/three.js'); }
+    catch (e) { statusEl.textContent = 'Sorry, 3D is not available in this browser'; throw e; }
+    const view = createFaceScene(THREE, $('#view'), $('#overlay'));
+    new ResizeObserver(() => view.resize()).observe($('.stage'));
+
+    const tracker = createTracker();
+    const demoDisp = new Float32Array(N * 3);
+    let mode = 'demo', demoStart = performance.now();
+
+    // Layer and boost buttons.
+    document.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on);
+      view.set({ [b.dataset.layer]: on });
+    }));
+    document.querySelectorAll('[data-boost]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-boost]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      view.set({ boost: Number(b.dataset.boost) });
+    }));
+
+    $('#demo').addEventListener('click', () => {
+      mode = 'demo'; demoStart = performance.now();
+      $('#demo').setAttribute('aria-pressed', 'true');
+    });
+    $('#relax').addEventListener('click', () => tracker.relax());
+    $('#start').addEventListener('click', async () => {
+      const btn = $('#start');
+      btn.disabled = true;
+      statusEl.textContent = 'Starting the camera…';
+      try {
+        const video = $('#cam');
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        video.classList.add('live');
+        statusEl.textContent = 'Loading face tracking…';
+        await tracker.start(video);
+        mode = 'live';
+        tracker.relax();
+        btn.hidden = true;
+        $('#relax').hidden = false;
+        $('#demo').setAttribute('aria-pressed', 'false');
+      } catch (e) {
+        console.error(e);
+        statusEl.textContent = 'No camera, so here is the demo';
+        setTimeout(() => { if (mode === 'demo') statusEl.textContent = ''; }, 3000);
+        btn.disabled = false;
+      }
+    });
+
+    const zeros = new Float32Array(N * 3);
+    function frame(now) {
+      if (mode === 'live') {
+        tracker.sample(now);
+        if (!tracker.present) {
+          statusEl.textContent = 'Looking for your face…';
+          view.update(tracker.relaxed ? tracker.disp : zeros, tracker.blend, tracker.iris);
+        } else if (tracker.needRelax) {
+          statusEl.textContent = 'Relax your face for a moment' + '.'.repeat(1 + Math.floor(tracker.relaxProgress * 3));
+          view.update(zeros, {}, null);
+          caption.textContent = '';
+        } else {
+          statusEl.textContent = '';
+          view.update(tracker.disp, tracker.blend, tracker.iris);
+        }
+      } else {
+        const d = demoFrame((now - demoStart) / 1000, demoDisp);
+        view.update(demoDisp, d.blend, null);
+        if (!statusEl.textContent.startsWith('No camera')) statusEl.textContent = d.amount > 0.5 ? 'Demo: ' + d.name : '';
+      }
+      const m = view.busiest();
+      if (m) caption.innerHTML = `<b>${m.name}</b> ${m.does}`;
+      else if (mode === 'live' && tracker.present && !tracker.needRelax) caption.textContent = 'Make a face: smile, frown, raise your eyebrows…';
+      else caption.textContent = '';
+      view.render();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

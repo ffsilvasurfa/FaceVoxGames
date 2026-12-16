@@ -144,3 +144,18 @@ microphone data leaves the device.
 - Gambling-safe by design (dopamine agonists can trigger compulsive gambling): nothing is ever staked, a roll shows
   what it brings, no flashing or near-miss messages, 8 spins a session and no "play again" button.
 - Fewer kinds of fruit at the start (4), more as the game's level rises (up to 7). Frown is calibrated per person.
+
+## Face-muscles page (`muscles.html`)
+
+A stand-alone page for the website (not part of the app): a large 3D face that copies the
+visitor's expressions live, at https://ffsilvasurfa.github.io/FaceVoxGames/muscles.html.
+It collects no data: face tracking runs in the browser and nothing is saved or sent.
+
+- **Face**: the standard MediaPipe face model (not the visitor's own face). Each frame the 478
+  tracked points are lined up with the model (so head movement doesn't count) and compared with
+  the relaxed face captured at the start ("Relax & reset" captures it again).
+- **Muscles**: 13 key facial muscles, our own simplified line-art drawing on the face surface, with
+  labels. Each lights up from the blendshape scores it drives (`js/muscles/muscle-map.js`).
+- **Points / Arrows**: the landmark mesh, and arrows showing how each point has moved (drawn 2.5x).
+- **Boost x1/x2/x3** multiplies the movement and the muscle glow, for people with small expressions.
+- **Demo** plays built-in expressions for visitors without a camera (the default on opening).
