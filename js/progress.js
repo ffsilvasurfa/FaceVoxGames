@@ -29,6 +29,8 @@ export const GAMES = [
   { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', kind: 'play', unlock: 7, cal: 'voice' },
   // Fruit Stall: a calm fruit-crate game (smile picks a crate, frown rolls it). No stakes, coins only come in.
   { id: 'slots', title: 'Fruit', icon: '🍒', color: 'yellow', type: 'face', kind: 'play', unlock: 3, cal: 'face' },
+  // Smile Simon: copy the Pebble's run of face moves (smile, eyebrows up, kiss, lion face); it grows by one each time.
+  { id: 'simon', title: 'Simon', icon: '🧠', color: 'teal', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
   { id: 'beetle', title: 'Beetle', icon: '🪲', color: 'green', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
 ];
 export const game = (id) => GAMES.find((g) => g.id === id);
@@ -40,6 +42,7 @@ export function starsFor(id, s) {
     case 'aah': case 'smile': return 1;
     case 'sudoku': return s.wrong === 0 ? 3 : s.wrong <= 2 ? 2 : 1;
     case 'slots': return s.fours >= 3 ? 3 : s.fours >= 1 ? 2 : 1;
+    case 'simon': return s.longest >= 5 ? 3 : s.longest >= 3 ? 2 : 1;
     case 'beetle': return s.solved >= 3 ? 3 : s.solved >= 2 ? 2 : 1;
     case 'cow': return s.clean >= s.total * 0.8 ? 3 : s.clean >= s.total * 0.5 ? 2 : 1;
     case 'voyage': return s.beatPirates && s.bumps <= 1 ? 3 : s.beatPirates || s.bumps <= 2 ? 2 : 1;
@@ -68,6 +71,7 @@ export function highScore(id) {
     case 'sudoku': return max((s) => s.stars || 0) + '★';
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
     case 'slots': return '🪙' + max((s) => s.coins || 0);
+    case 'simon': return '🧠' + max((s) => s.longest || 0);
     case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'cow': return max((s) => s.clean) + '/' + ss[0].total;
     case 'drive': { const t = ss.filter((s) => s.time).map((s) => s.time); return t.length ? Math.min(...t) + 's' : null; }

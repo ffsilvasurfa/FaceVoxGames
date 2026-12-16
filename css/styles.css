@@ -899,3 +899,27 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .sd-stall .fruit { font-size: 1.7rem; }
 .sd-stall .awning { height: 1.6rem; }
 .slots-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
+
+/* Smile Simon: the Pebble shows a run of face moves; four soft coloured pads like Simon's buttons */
+.screen.simon { gap: .6rem; }
+.simon-stage { display: grid; place-items: center; }
+.simon-face { width: min(52vw, 13rem); }
+.simon-face .character { width: 100%; }
+.simon-face .character[hidden] { display: none; }
+.simon-say { min-height: 2.6em; text-align: center; margin: 0; }
+.simon-seq { display: flex; justify-content: center; gap: .55rem; min-height: 1.6rem; flex-wrap: wrap; }
+.simon-seq .sq { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 3px solid #1d1d1f; background: #fff; transition: background .2s, transform .2s; }
+.simon-seq .sq.shown, .simon-seq .sq.done { background: var(--pad); }
+.simon-seq .sq.done { transform: scale(1.15); }
+.simon-pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; width: 100%; max-width: 26rem; margin: 0 auto; }
+.simon-pad { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .4rem .6rem .55rem; border-radius: 20px; min-width: 0;
+  background: color-mix(in srgb, var(--pad) 28%, #fff); border: 3px solid color-mix(in srgb, var(--pad) 70%, #1d1d1f); transition: transform .15s, background .15s; }
+.simon-pad[hidden] { display: none; }
+.simon-pad .sp-face .character { width: 3.6rem; }
+.simon-pad .sp-name { font-size: 1.3rem; font-weight: 700; line-height: 1.1; text-align: center; }
+.simon-pad .mc-bar { width: 100%; }
+.simon-pad.lit { background: var(--pad); transform: scale(1.07); box-shadow: 0 0 0 5px color-mix(in srgb, var(--pad) 45%, transparent); }
+.simon-pad.teach { animation: readypulse 1.2s ease-in-out infinite; }
+.simon-pad .mc-bar div { background: color-mix(in srgb, var(--pad) 75%, #1d1d1f); }
+.simon-dface .character { width: min(40vw, 10rem); }
+.simon-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
