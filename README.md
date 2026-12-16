@@ -63,6 +63,19 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 - Hold an "aah" to putt: the longer the hold, the further the ball rolls. A dotted aim line grows
   while you hold. 5 holes, each further away; 3 tries each; 3/2/1 points; score out of 15.
 
+**Sing: karaoke** (`js/screens/sing.js`, songs in `js/games/songs.js`, music in `js/ui/backing.js`)
+- Singing practice for clear words. One tap starts; the big words fill with colour in time with the music, the
+  next line shows faintly below, and dots count in each verse. It then runs by itself to the end.
+- Speech recognition listens (final results only) and each word that comes through clearly turns green.
+  The score is the share of words heard clearly (little words like "the" and "and" are shown but not counted).
+- The backing is synthesised by the app (bass, plucked chords and a soft wordless guide tune), so it has no
+  words that could be mistaken for the singer. It dips while a line is being sung and comes back between lines.
+  The 🎧 button keeps it fuller for people wearing headphones.
+- Level 1 is slower with 2 verses; it speeds up a little and adds verses as the Sing level rises.
+- Without speech recognition (e.g. Firefox) it becomes a sing-along that just notices your voice on each line.
+- Songs must be public domain, tune and words. Scarborough Fair is the traditional tune and verses (not the
+  Simon & Garfunkel arrangement). To add a song, copy its entry in `js/games/songs.js` (instructions at the top).
+
 ## Progression (`js/progress.js`)
 
 - Every game earns 1–3 stars. Every 5 stars is a new player level; levels unlock games

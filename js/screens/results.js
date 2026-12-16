@@ -40,6 +40,8 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     const week = app.store.sessions().filter((x) => x.type === 'ladder' && Date.now() - new Date(x.date) < 7 * 86400000);
     if (week.length && week.every((x) => !x.skips)) tiles.push(['🏅', '✔', 'No skips this week']);
   }
+  else if (game === 'sing') tiles = s.clarity == null ? [['🎤', `${s.linesSung}/${s.lines}`, 'Lines sung']]
+    : [['🗣️', `${s.clarity}%`, 'Words heard clearly'], ['🎤', `${s.linesSung}/${s.lines}`, 'Lines sung']];
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'stack') tiles = [['🧱', `${s.blocks}/${s.total}`, 'Blocks'], ['📏', Math.round(s.width * 100) + '%', 'Top width']];
   else if (game === 'bowling') tiles = [['🎳', `${s.score}/${s.maxScore}`, 'Pins'], ['💥', String(s.strikes), 'Strikes'], ['✨', String(s.spares), 'Spares']];

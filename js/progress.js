@@ -19,7 +19,8 @@ export const GAMES = [
   { id: 'drive', title: 'Drive', icon: '🚗', color: 'yellow', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
   { id: 'voyage', title: 'Voyage', icon: '⛵', color: 'blue', type: 'voice', kind: 'play', unlock: 3, cal: 'voice' },
   { id: 'ladder', title: 'Ladder', icon: '🪜', color: 'green', type: 'voice', kind: 'play', unlock: 6, cal: 'voice' },
-  { id: 'crowd', title: 'Crowd', icon: '🏟️', color: 'blue', type: 'voice', unlock: 9, soon: true },
+  // Karaoke singing practice: clear words over our own backing music.
+  { id: 'sing', title: 'Sing', icon: '🎤', color: 'pink', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
   { id: 'cow', title: 'Cow', icon: '🐄', color: 'green', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
   { id: 'pet', title: 'Pet', icon: '🧸', color: 'pink', type: 'face', kind: 'play', unlock: 4, cal: 'face' },
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 6, soon: true },
@@ -42,6 +43,8 @@ export function starsFor(id, s) {
     case 'drive': return !s.points ? 3 : s.points <= 3 ? 2 : 1;
     case 'pet': return s.happy ? 3 : 2;
     case 'ladder': return !s.skips ? 3 : s.skips <= 2 ? 2 : 1; // all ladders done with no skips = 3 stars (hints are fine)
+    case 'sing': return s.clarity == null ? (s.linesSung >= s.lines * 0.7 ? 3 : s.linesSung >= s.lines * 0.4 ? 2 : 1)
+      : s.clarity >= 60 ? 3 : s.clarity >= 30 ? 2 : 1; // generous: recognisers find singing hard
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;
@@ -67,6 +70,7 @@ export function highScore(id) {
     case 'voyage': return '🛂' + Math.max(...ss.map((s) => s.stamps || 0));
     case 'pet': return '🌱' + Math.max(...ss.map((s) => s.stage || 0));
     case 'ladder': return String(Math.max(...ss.map((s) => s.level || 1)));
+    case 'sing': { const c = ss.filter((s) => s.clarity != null).map((s) => s.clarity); return c.length ? '🗣️' + Math.max(...c) + '%' : '🎤' + max((s) => s.linesSung || 0); }
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;
