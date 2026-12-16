@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>FaceVox: pick a guide face</title>
+  <title>FaceVox: guide face</title>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root { --ink: #1d1d1f; --paper: #fbfaf6; --accent: #2f7fe0; }
@@ -18,12 +18,11 @@
     #status { font-size: 1rem; opacity: .7; min-width: 9ch; }
     #cam { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; border: 3px solid var(--ink);
       transform: scaleX(-1); background: #333; }
-    .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0 14px 14px; }
-    @media (max-width: 760px) { .faces { grid-template-columns: 1fr; } }
+    .faces { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; padding: 0 14px 14px; }
     .card { background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; padding: 12px 14px 16px;
       display: flex; flex-direction: column; align-items: center; }
     .card h2 { margin: 2px 0 0; font-size: 1.5rem; }
-    .card .live { width: min(100%, 300px); aspect-ratio: 1; padding: 8px; }
+    .card .live { width: min(100%, 400px); aspect-ratio: 1; padding: 8px; }
     .inkface svg { width: 100%; height: 100%; display: block; }
     .bars { width: 100%; display: grid; gap: 6px; margin-top: 4px; }
     .bar { display: grid; grid-template-columns: 2.2em 1fr; align-items: center; gap: 8px; font-size: 1.3rem; }
@@ -39,7 +38,7 @@
 </head>
 <body>
   <header>
-    <h1>Pick a guide face</h1>
+    <h1>Guide face</h1>
     <video id="cam" playsinline muted autoplay hidden></video>
     <span id="status">Demo</span>
     <button id="boost" aria-pressed="true" title="Small smiles show bigger on the face; the bars show the real amount">Boost small smiles</button>
@@ -47,15 +46,15 @@
   </header>
   <section class="faces" id="faces"></section>
   <footer>
-    Each face copies you live. The bars under each face show your <b>real</b> smile (🙂) and mouth opening (😮).
+    The face copies you live. The bars under it show your <b>real</b> smile (🙂) and mouth opening (😮).
     The thin line shows what the face is showing, so with “Boost small smiles” on, the face goes further than you do.
     Everything runs on this device; no camera pictures are saved or sent.
   </footer>
   <script type="module">
-    import { createInkFace, INK_FACES } from './js/ui/inkfaces.js?v=3';
+    import { createInkFace, INK_FACES } from './js/ui/inkfaces.js?v=4';
     import { FaceInput } from './js/engine/face.js?v=1';
 
-    const NAMES = { pebble: 'Pebble', mask: 'Mask', frog: 'Frog' };
+    const NAMES = { pebble: 'Pebble' };
     const POSES = [
       ['Rest', {}],
       ['Small smile', { smileL: 0.35, smileR: 0.35 }],
