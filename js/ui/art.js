@@ -15,10 +15,15 @@ export const neutralFace = () => mascot({}, 'cue-face still');
 export const aahFace = () => mascot({ open: 1 }, 'cue-face aahing');
 // Big smile.
 export const smileFace = () => mascot({ smileL: 1, smileR: 1 }, 'cue-face still');
-// Bright, cheerful face colours for 'Well done!' (one picked at random each time).
+// Cheerful face colours for 'Well done!': the rainbow, faded a little (one picked at random each time).
+// No browns or skin-like tones, so the face never reads as a particular skin colour.
 const BRIGHT = [
-  { fill: '#ffd54a', blush: '#e0505a' }, // sunny yellow
-  { fill: '#ff8a7a', blush: '#c2273a' }, // coral red
-  { fill: '#d9a066', blush: '#a8432f' }, // warm brown
+  { fill: '#f4a3a3', blush: '#c2273a' }, // red
+  { fill: '#f9c08a', blush: '#c2273a' }, // orange
+  { fill: '#fbe38e', blush: '#e0505a' }, // yellow
+  { fill: '#b5e2a8', blush: '#e0505a' }, // green
+  { fill: '#a9d4f2', blush: '#e0505a' }, // blue
+  { fill: '#c3b5ec', blush: '#c2273a' }, // indigo
+  { fill: '#e3b3e6', blush: '#c2273a' }, // violet
 ];
 export const brightFace = (state, cls) => mascot(state, cls, BRIGHT[Math.floor(Math.random() * BRIGHT.length)]);
