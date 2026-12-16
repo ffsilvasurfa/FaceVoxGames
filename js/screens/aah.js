@@ -71,8 +71,8 @@ export function aah(app, { cal }) {
   // the microphone only hears the player. The mouth stays open as the cue until they start.
   const aahSound = new Audio('media/sarah-aah.mp3');
   aahSound.preload = 'auto';
-  // The mic must never hear this clip: the level bar and the try only start after the clip has
-  // fully stopped (paused, not just faded), plus a safety gap, plus a moment of quiet in the room.
+  // The mic must never hear this clip: the try only starts after the clip has fully stopped
+  // (paused, not just faded) plus 150 ms for the echo.
   async function sayAah() {
     wobble = true;
     animateOpen(1);
@@ -85,7 +85,6 @@ export function aah(app, { cal }) {
     aahSound.currentTime = 0;
     wobble = false;
     animateOpen(1);
-    await sleep(600); // safety gap: speaker and room echo die away before listening
   }
 
   let alive = true;
@@ -106,6 +105,9 @@ export function aah(app, { cal }) {
 
   function track(s, f) {
     const voiced = gate.voiced(f);
+    // Sound that was already going when the try began (the tail of the face's clip) doesn't start
+    // it: wait for a quiet moment, or 0.4 s of continuous sound, which can only be the player.
+    if (!s.armed) { if (!voiced || f.now - s.born > 400) s.armed = true; else return; }
     if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.start = f.now; s.lastVoiced = f.now; showDial(); fb.text(''); }
     if (s.phase !== 'voicing') return;
     const inZone = f.db >= zoneLo && f.db <= zoneHi;
@@ -149,12 +151,14 @@ export function aah(app, { cal }) {
     if (!alive) return null;
     await sayAah();
     if (!alive) return null;
-    // Now it's the player's turn: the bar comes alive, the face keeps its mouth open as the cue.
-    await waitForQuiet(app, gate, () => alive);
-    if (!alive) return null;
+    // Now it's the player's turn, straight away: the bar comes alive and the face keeps its mouth
+    // open as the cue. The try itself starts listening 150 ms later, once the speaker has fully
+    // stopped and its echo has died away, so the clip can never count as the player's aah.
     say('Your turn!');
     setListening(true);
-    cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
+    await sleep(150);
+    if (!alive) return null;
+    cur = { phase: 'waiting', armed: false, born: performance.now(), hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
       win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
     const waitStart = performance.now();
     while (alive && cur.phase !== 'ended') {
