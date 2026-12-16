@@ -911,3 +911,39 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .sh-demo .say-bubble::after { display: none; }
 .sh-demo .sh-wrap { width: min(86vw, 22rem); }
 .sh-demo .sh-board { max-height: none; }
+
+/* Fruit Stall: a calm market stall, not a casino (no lights, no lever, nothing flashing) */
+.screen.slots { gap: .7rem; }
+.slots .sdk-head { grid-template-columns: 60px 1fr auto; }
+.slot-coins { font-size: 1.5rem; font-weight: 700; color: #8a5a00; background: #fff4d6; border-radius: 999px; padding: .15rem .7rem; box-shadow: 0 3px 0 #ecd49a; }
+.stall { position: relative; padding: 0 .3rem .6rem; border-radius: 0 0 22px 22px; background: linear-gradient(#c99560, #a8723f); box-shadow: 0 6px 0 #7f5229, 0 12px 18px rgba(80,40,10,.18); }
+.awning { height: 2.4rem; margin: 0 -.6rem .6rem; border-radius: 14px 14px 0 0;
+  background: repeating-linear-gradient(90deg, #4caf6a 0 2.2rem, #fbfaf6 2.2rem 4.4rem);
+  -webkit-mask: radial-gradient(1.1rem at 1.1rem 100%, #0000 98%, #000) 0 0 / 2.2rem 100%;
+          mask: radial-gradient(1.1rem at 1.1rem 100%, #0000 98%, #000) 0 0 / 2.2rem 100%;
+  box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
+.crates { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; }
+.crate { position: relative; padding-bottom: 1.6rem; }
+.reel { position: relative; height: 9.2rem; overflow: hidden; border-radius: 12px; background: #fffaf0;
+  border: 4px solid #6f4320; box-shadow: inset 0 3px 6px rgba(0,0,0,.18); }
+/* the top half shows the fruit waiting above; the bottom half is the row */
+.reel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%; background: rgba(233,215,186,.55); z-index: 1; pointer-events: none; border-bottom: 3px dashed #c9a273; }
+.fruit { position: absolute; left: 0; right: 0; top: 0; height: 50%; display: grid; place-items: center; font-size: 2.6rem; line-height: 1; will-change: transform; }
+.pointer { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 1.5rem; color: var(--blue-dark); opacity: 0; transition: opacity .2s; }
+.crate.sel .reel { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(63,164,236,.45), inset 0 3px 6px rgba(0,0,0,.18); }
+.crate.sel .pointer { opacity: 1; }
+.crate.match .reel { background: linear-gradient(#fffaf0 50%, #e4f6df 50%); }
+.slot-rolls { display: flex; justify-content: center; gap: .4rem; font-size: 1.6rem; min-height: 2rem; }
+.slot-rolls .used { opacity: .2; filter: grayscale(1); }
+.move-card.idle { opacity: .35; }
+.voice-card { border: none; font: inherit; color: inherit; }
+.vc-say { height: 3.6rem; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; color: var(--blue-dark); }
+.slots-party { position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; background: rgba(255,250,240,.75); pointer-events: none; }
+.slots-party .celebrate-text { font-size: 2.6rem; max-width: none; }
+.slots-demo .sd-row { display: flex; align-items: center; gap: .6rem; width: 100%; max-width: 34rem; }
+.slots-demo .bd-teddy.character { width: min(26vw, 7rem); flex: none; }
+.sd-stall { flex: 1; min-width: 0; }
+.sd-stall .reel { height: 6.4rem; border-width: 3px; }
+.sd-stall .fruit { font-size: 1.7rem; }
+.sd-stall .awning { height: 1.6rem; }
+.slots-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
