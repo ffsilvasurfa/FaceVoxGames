@@ -63,6 +63,15 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 - Hold an "aah" to putt: the longer the hold, the further the ball rolls. A dotted aim line grows
   while you hold. 5 holes, each further away; 3 tries each; 3/2/1 points; score out of 15.
 
+**Crossword: spoken mini crossword** (`js/screens/crossword.js`, puzzles in `js/games/crosswords.js`)
+- A 5x5 grid of everyday words, all 4+ letters (3-letter words are often misheard). One clue at a time,
+  big, with its squares highlighted. Say the whole answer (no spelling); any other answer said counts too.
+- Hands-free: after a right answer the next clue comes up by itself. Say "next" to go to another clue.
+  Hints: a letter at 25 s, another at 45 s; at 70 s it gently moves on (that clue comes back later).
+  A show-the-answer button appears at 45 s. A word already filled in by its crossings is still read aloud.
+- Puzzles are plain data (grid rows plus numbered clues), one a day, going round the list. Add more to
+  `CROSSWORDS`. Stars: no answers shown = 3, 1-2 shown = 2.
+
 **Sing: karaoke** (`js/screens/sing.js`, songs in `js/games/songs.js`, music in `js/ui/backing.js`)
 - Singing practice for clear words. One tap starts; the big words fill with colour in time with the music, the
   next line shows faintly below, and dots count in each verse. It then runs by itself to the end.
