@@ -778,3 +778,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 /* Aah warm-up: the level bar is faded and still until "Your turn!". */
 .vmeter { transition: opacity .3s; }
 .vmeter.idle { opacity: .35; }
+/* Timer dials: pale green with dark green lines, so they never read as the black-and-white Pebble face. */
+.dial-face { fill: #dff3e6; stroke: #157a45; }
+.dial-tick, .dial-hand { stroke: #157a45; }
+.dial-hub { fill: #157a45; }
