@@ -38,6 +38,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   else if (game === 'drive') tiles = [['⏱', `${s.time ?? '–'}s`, 'Journey time'], ['🪪', String(s.points ?? 0), 'Points on licence']];
   else if (game === 'voyage') tiles = s.treasure ? [['💰', `🪙 ${s.coins}`, 'Treasure found']] : [['🛂', `${s.stamps}/9`, 'Stamps'], ['🏴‍☠️', s.beatPirates ? '🏆' : '😅', 'Pirates'], ['🪙', String(s.coins), 'Gold']];
   else if (game === 'pet') tiles = [['🧸', s.happy ? '💛' : '🙂', 'Pet happy'], ['🌱', String(s.stage), 'Growth']];
+  else if (game === 'crossword') tiles = [['✏️', `${s.said}/${s.total}`, 'Answers said'], ['⏭', String(s.shown || 0), 'Answers shown']];
   else if (game === 'ladder') {
     tiles = [['🪜', `${s.solved}/${s.total}`, 'Ladders climbed'], ['⏭', String(s.skips || 0), 'Skips']];
     const week = app.store.sessions().filter((x) => x.type === 'ladder' && Date.now() - new Date(x.date) < 7 * 86400000);

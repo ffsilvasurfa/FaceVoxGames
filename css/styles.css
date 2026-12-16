@@ -899,3 +899,27 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .sd-stall .fruit { font-size: 1.7rem; }
 .sd-stall .awning { height: 1.6rem; }
 .slots-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
+
+/* ---------- Crossword (spoken mini crossword) ---------- */
+.xw { gap: .7rem; }
+.xw-top { display: flex; align-items: center; justify-content: center; gap: .8rem; }
+.xw-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); gap: 4px; padding: 6px; border-radius: 14px;
+  background: #1d1d1f; width: min(88vw, calc(100dvh - 24rem), 22rem); min-width: 14rem; margin: 0 auto; aspect-ratio: 1; }
+.xw-cell { position: relative; background: #fff; border-radius: 6px; display: grid; place-items: center; transition: background .3s; }
+.xw-cell.block { background: transparent; }
+.xw-n { position: absolute; top: 2px; left: 4px; font-size: .8rem; font-weight: 700; color: #55606b; line-height: 1; }
+.xw-l { font-weight: 800; font-size: clamp(1.6rem, 9vw, 2.4rem); color: var(--ink); line-height: 1; }
+.xw-cell.focus { background: #ffe27a; box-shadow: inset 0 0 0 3px #f2b400; }
+.xw-cell.said { background: #c9efd4; }
+.xw-cell.said.focus { background: #a8e3b9; }
+.xw-cell.shown { background: #e3e8ed; }
+.xw-cell.shown .xw-l { color: #7d8894; }
+.xw-cell.hint .xw-l { color: rgba(30,40,60,.4); }
+.xw-cell.flash { animation: pop .4s ease-out; }
+.xw-grid.won { animation: pop .5s ease-out 2; }
+.xw-clue { display: flex; align-items: center; gap: .7rem; background: #fff; border-radius: var(--radius); padding: .7rem 1rem;
+  box-shadow: 0 4px 0 rgba(0,0,0,.1); min-height: 4.4rem; max-width: 26rem; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.xw-clue.pop { animation: pop .35s ease-out; }
+.xw-clue.hidden-clue { visibility: hidden; }
+.xw-num { flex: none; font-weight: 800; font-size: 1.5rem; color: #fff; background: #2e94e6; border-radius: 12px; padding: .2rem .55rem; white-space: nowrap; }
+.xw-text { font-weight: 800; font-size: 1.55rem; line-height: 1.2; color: var(--ink); }
