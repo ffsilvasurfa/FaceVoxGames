@@ -30,10 +30,11 @@ import { beetle } from './screens/beetle.js';
 import { voyage } from './screens/voyage.js';
 import { bowling } from './screens/bowling.js';
 import { sing } from './screens/sing.js';
+import { ships } from './screens/ships.js';
 import { slots } from './screens/slots.js';
 import { crossword } from './screens/crossword.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, slots, crossword };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, ships, slots, crossword };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -117,7 +118,7 @@ const app = {
     // Quick practice before every Sudoku and a quick demo before every Golf (each has a skip button).
     else if (id === 'sudoku') app.go('sudokuTrain', { cal });
     else if (id === 'golf') app.go('golfDemo', { cal });
-    else if (id === 'plane' || id === 'stack' || id === 'words' || id === 'ladder' || id === 'cow' || id === 'drive' || id === 'voyage' || id === 'bowling') app.go(id, { cal, demo: true });
+    else if (id === 'plane' || id === 'stack' || id === 'words' || id === 'ladder' || id === 'cow' || id === 'drive' || id === 'voyage' || id === 'bowling' || id === 'ships') app.go(id, { cal, demo: true });
     else app.go(id, { cal });
   },
   // Show the one real camera video inside a screen (phones can't reliably show the same camera
@@ -157,7 +158,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'slots', 'crossword'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'ships', 'slots', 'crossword'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');

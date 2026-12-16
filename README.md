@@ -85,6 +85,14 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
 - Songs must be public domain, tune and words. Scarborough Fair is the traditional tune and verses (not the
   Simon & Garfunkel arrangement). To add a song, copy its entry in `js/games/songs.js` (instructions at the top).
 
+**Battleships** (`js/screens/ships.js`, board, computer and speech parsing in `js/games/ships-logic.js`)
+Say a square out loud: a column word and a row number, such as "cooker 7" (either order). Letters
+blur in speech-to-text, so the columns are apple, button, cooker, doormat, eggplant, finger, goblin,
+hangman, icecream and jumper. What was heard shows on the board for about 3 seconds and then fires;
+saying another square changes the aim and "no" cancels. Half a square ("cooker…") is kept until the
+number comes. Level 1 is 6x6 with 3 ships, level 2 is 8x8, and level 3 and up is the full 10x10
+(the computer gets smarter from level 4). Tap a square if speech isn't available.
+
 ## Progression (`js/progress.js`)
 
 - Every game earns 1–3 stars. Every 5 stars is a new player level; levels unlock games
