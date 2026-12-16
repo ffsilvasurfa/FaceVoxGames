@@ -11,7 +11,8 @@ export function browRaw(b = {}) {
   return Math.max(avg(b, 'browDownLeft', 'browDownRight'), avg(b, 'mouthFrownLeft', 'mouthFrownRight') * 0.8, avg(b, 'noseSneerLeft', 'noseSneerRight') * 0.7);
 }
 
-export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'], onFire, onChange, frown = null } = {}) {
+// Options: holdMs = how long a move must be held to count; on/off override the thresholds per move.
+export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'], onFire, onChange, frown = null, holdMs = 200, on = {}, off = {} } = {}) {
   let moves = initialMoves;
   let frownCal = frown; // { rest, max } from the player's own frown, if measured
   const span = Math.max(0.05, cal.max - cal.rest);
@@ -19,7 +20,7 @@ export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'
   let base = null, n = 0;
   const strength = { go: 0, turn: 0, eat: 0 };
   let active = null, since = 0, cooldownUntil = 0;
-  const ON = { go: 0.45, turn: 0.4, eat: 0.5 }, OFF = { go: 0.3, turn: 0.25, eat: 0.3 };
+  const ON = { go: 0.45, turn: 0.4, eat: 0.5, ...on }, OFF = { go: 0.3, turn: 0.25, eat: 0.3, ...off };
 
   function raw(f) {
     const b = f.blend || {};
@@ -48,9 +49,9 @@ export function createGestures(cal, { moves: initialMoves = ['go', 'turn', 'eat'
       const m = active, held = f.now - since;
       active = null; onChange && onChange(null);
       cooldownUntil = f.now + 350;
-      if (held > 200) onFire && onFire(m);
+      if (held > holdMs) onFire && onFire(m);
     }
     return strength;
   }
-  return { update, strength, get active() { return active; }, reset() { active = null; }, setMoves(m) { moves = m; active = null; }, setFrown(fc) { frownCal = fc; } };
+  return { update, strength, get active() { return active; }, get since() { return since; }, reset() { active = null; }, setMoves(m) { moves = m; active = null; }, setFrown(fc) { frownCal = fc; } };
 }
