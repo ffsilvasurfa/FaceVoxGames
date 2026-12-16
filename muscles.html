@@ -47,6 +47,8 @@
       background: var(--paper); padding: 7px 16px; cursor: pointer; color: var(--ink); }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    button.swatch { width: 40px; height: 40px; padding: 0; }
+    button.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink); }
     details { max-width: 760px; margin: 2px auto 14px; padding: 0 18px; font-size: 1.05rem; line-height: 1.45; }
     summary { cursor: pointer; font-weight: 600; text-align: center; }
     details p { margin: .6em 0; }
@@ -88,11 +90,15 @@
       <button data-layer="mesh" aria-pressed="false">Points</button>
       <button data-layer="arrows" aria-pressed="false">Arrows</button>
     </div>
+    <div class="group" role="group" aria-label="Face colour">
+      <span>Colour</span>
+      <button class="swatch" data-skin="#cfe0f2" aria-pressed="true" aria-label="Pale blue"></button>
+      <button class="swatch" data-skin="#f6e7a6" aria-pressed="false" aria-label="Pale yellow"></button>
+    </div>
     <div class="group" role="group" aria-label="Boost">
       <span>Boost</span>
       <button data-boost="1" aria-pressed="true">x1</button>
       <button data-boost="2" aria-pressed="false">x2</button>
-      <button data-boost="3" aria-pressed="false">x3</button>
     </div>
   </div>
 
@@ -106,7 +112,7 @@
     <p><b>Muscles.</b> Patterns of movement tell which muscles are working: a smile pulls the mouth corners up and
       out along the zygomaticus major, raised eyebrows lift the forehead with the frontalis. The model scores
       52 such movements, and each muscle lights up with the ones it drives.</p>
-    <p><b>Boost.</b> x2 and x3 make every movement bigger on screen, so even a small expression shows clearly.</p>
+    <p><b>Boost.</b> x2 makes every movement twice as big on screen, so even a small expression shows clearly.</p>
     <p class="note">The face is a standard 3D model, not a picture of you. Muscle positions are simplified for
       teaching. Drag the face to turn it; double-tap to face front. This is a wellness demo, not a medical tool.</p>
   </details>
@@ -114,7 +120,7 @@
   <script type="module">
     import { createTracker, N } from './js/muscles/track.js?v=1';
     import { demoFrame } from './js/muscles/demo.js?v=1';
-    import { createFaceScene } from './js/muscles/scene.js?v=1';
+    import { createFaceScene } from './js/muscles/scene.js?v=2';
 
     const $ = (s) => document.querySelector(s);
     const statusEl = $('#status'), caption = $('#caption');
@@ -138,6 +144,14 @@
       document.querySelectorAll('[data-boost]').forEach((x) => x.setAttribute('aria-pressed', x === b));
       view.set({ boost: Number(b.dataset.boost) });
     }));
+
+    document.querySelectorAll('[data-skin]').forEach((b) => {
+      b.style.background = b.dataset.skin;
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-skin]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+        view.setSkinColour(b.dataset.skin);
+      });
+    });
 
     $('#demo').addEventListener('click', () => {
       mode = 'demo'; demoStart = performance.now();
