@@ -218,11 +218,15 @@ export function golf(app, { cal }) {
     return 0;
   }
 
+  // 'Hole in one!', 'Hole in 2!', ... however many putts it took.
+  const holeIn = (n) => (n === 1 ? 'Hole in one! 🎉' : n ? `Hole in ${n}!` : 'Next hole');
+
   (async () => {
     q('#hole').innerHTML = `Hole 1 <small>of ${G.holes.length}</small>`;
     placeHole(G.holes[0], G.angles[0] || 0);
     await resetBall(G.tries - 1, false);
-    await waitTap(el, { float: true });
+    // Start button sits up on the green, centred, clear of the tee and the first hole.
+    await waitTap(q('.golf-field'));
     if (!alive) return;
     let score = 0, holesInOne = 0;
     const holes = [];
@@ -238,7 +242,7 @@ export function golf(app, { cal }) {
         const pts = made ? Math.max(1, DOG_TRIES + 1 - made) : 0;
         score += pts;
         holes.push({ target: 'crazy', tries: made || null, pts });
-        fb.text(made ? 'In the hole!' : 'Next hole');
+        fb.text(holeIn(made));
         await sleep(2400);
         continue;
       }
@@ -268,7 +272,7 @@ export function golf(app, { cal }) {
       score += pts;
       if (made === 1) holesInOne++;
       holes.push({ target, tries: made || null, pts });
-      fb.text(made === 1 ? 'Hole in one! 🎉' : made ? 'In the hole!' : 'Next hole');
+      fb.text(holeIn(made));
       await sleep(2400);
     }
     if (!alive) return;

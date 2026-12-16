@@ -2,7 +2,7 @@
 // Games: stars, a level-up/unlock message, the score, and again / next buttons.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
-import { mascot } from '../ui/art.js';
+import { brightFace } from '../ui/art.js';
 import { sfx } from '../ui/sound.js';
 import { game as gameInfo } from '../progress.js';
 
@@ -10,7 +10,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   const warmup = game === 'aah' || game === 'smile';
   const again = () => app.go(game, { cal: app.store.lastCalibration((gameInfo(game) || {}).cal || 'voice') });
   const next = () => (app.dose ? app.nextDose() : app.go('games'));
-  const happy = mascot({ smileL: 1, smileR: 1 }, 'mascot party');
+  const happy = brightFace({ smileL: 1, smileR: 1 }, 'mascot party');
 
   if (warmup) {
     // What comes next in today's dose decides the call to action.

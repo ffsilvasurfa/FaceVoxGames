@@ -782,3 +782,6 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .dial-face { fill: #dff3e6; stroke: #157a45; }
 .dial-tick, .dial-hand { stroke: #157a45; }
 .dial-hub { fill: #157a45; }
+/* Golf: the start button sits up on the green, centred, clear of the tee and hole 1. */
+.golf-field > .ready-btn { position: absolute; left: 50%; top: 18%; margin: 0; transform: translateX(-50%); z-index: 5; }
+.golf-field > .ready-btn:active { transform: translateX(-50%) translateY(4px); }
