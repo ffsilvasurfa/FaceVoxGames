@@ -46,6 +46,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   }
   else if (game === 'sing') tiles = s.clarity == null ? [['🎤', `${s.linesSung}/${s.lines}`, 'Lines sung']]
     : [['🗣️', `${s.clarity}%`, 'Words heard clearly'], ['🎤', `${s.linesSung}/${s.lines}`, 'Lines sung']];
+  else if (game === 'ships') tiles = [[s.won ? '🏆' : '💪', s.won ? '✔' : `${s.sunk}/${s.total}`, s.won ? 'You won' : 'Ships sunk'], ['🎯', `${s.hits}/${s.shots}`, 'Hits']];
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'stack') tiles = [['🧱', `${s.blocks}/${s.total}`, 'Blocks'], ['📏', Math.round(s.width * 100) + '%', 'Top width']];
   else if (game === 'bowling') tiles = [['🎳', `${s.score}/${s.maxScore}`, 'Pins'], ['💥', String(s.strikes), 'Strikes'], ['✨', String(s.spares), 'Spares']];
