@@ -32,8 +32,9 @@ import { bowling } from './screens/bowling.js';
 import { sing } from './screens/sing.js';
 import { ships } from './screens/ships.js';
 import { slots } from './screens/slots.js';
+import { simon } from './screens/simon.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, ships, slots };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, ships, slots, simon };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
@@ -157,7 +158,7 @@ const app = {
     app.screen = name;
     cleanup = SCREENS[name](app, params);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'ships', 'slots'].includes(name);
+    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'ships', 'slots', 'simon'].includes(name);
     document.body.classList.toggle('has-skip', !!skip);
     if (skip) {
       const b = document.createElement('button');
