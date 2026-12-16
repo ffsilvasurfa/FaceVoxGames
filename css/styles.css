@@ -775,3 +775,30 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .aah-side.both .inkface.cue-face { width: min(40vw, 170px); }
 .aah-slot { min-height: min(36vw, 170px); display: flex; align-items: center; justify-content: center; }
 .aah-slot .ready-btn { margin: 0; }
+
+/* ---------- Bowling (3D lane) ---------- */
+.screen.bowling { gap: .6rem; }
+.bowl-frames { display: flex; justify-content: center; gap: .35rem; }
+.bf { display: flex; width: 3.6rem; height: 2.6rem; border: 3px solid var(--ink); border-radius: 12px; background: #fff; overflow: hidden; }
+.bf span { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; }
+.bf span + span { border-left: 2px solid #c9d3dc; }
+.bf.cur { border-color: var(--blue, #2f7fe0); box-shadow: 0 0 0 3px rgba(47,127,224,.3); }
+.bf.x span:first-child { color: #c0262d; }
+.bowl-stage { position: relative; }
+.bowl-stage canvas { width: 100%; height: calc(100dvh - 15rem); max-height: 40rem; border-radius: var(--radius); display: block;
+  background: #1c2a4f; box-shadow: inset 0 0 0 4px rgba(0,0,0,.06); }
+body.has-skip .bowl-stage canvas { height: calc(100dvh - 18.5rem); }
+.bowl-you { position: absolute; left: .5rem; bottom: .5rem; display: flex; align-items: flex-end; gap: .4rem; pointer-events: none; }
+.bowl-you .inkface { width: 5.6rem; height: 5.6rem; }
+.bowl-dial { position: absolute; right: .5rem; bottom: .5rem; pointer-events: none; }
+.bowl-dial .dial.small { width: 4.8rem; }
+.bowl-guide { position: absolute; left: .5rem; top: .5rem; right: .5rem; display: flex; align-items: center; gap: .4rem; pointer-events: none; }
+.bowl-guide .inkface { width: 6rem; height: 6rem; flex: none; }
+.bowl-guide .cue-say { font-size: 1.6rem; background: rgba(255,255,255,.94); border-radius: 18px; padding: .3rem .8rem; }
+.bowl-call { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 3.6rem; font-weight: 700; color: #fff;
+  text-shadow: 0 4px 0 rgba(0,0,0,.35); opacity: 0; transform: scale(.6); transition: opacity .25s, transform .35s cubic-bezier(.2,1.6,.4,1); pointer-events: none; }
+.bowl-call.on { opacity: 1; transform: scale(1); }
+.bowl-call.strike { color: #ffd23f; font-size: 4.4rem; }
+.bowl-call.spare { color: #7ee08a; font-size: 4rem; }
+.bowl-call.soft { font-size: 3rem; }
+.bowl-stage .ready-btn { position: absolute; right: .5rem; top: 42%; width: 5.4rem; height: 5.4rem; font-size: 2.4rem; z-index: 3; }
