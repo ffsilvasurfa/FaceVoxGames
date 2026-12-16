@@ -863,3 +863,51 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
   border-radius: 24px; border: none; background: var(--panel); color: var(--ink); box-shadow: 0 6px 0 var(--line); cursor: pointer; }
 .song-tile span { font-size: 2.2rem; }
 .song-tile.first { outline: 4px solid var(--blue); }
+
+/* Battleships (spoken grid references: word columns, number rows) */
+.sh { gap: .5rem; padding-left: .4rem; padding-right: .4rem; }
+.sh-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: 0 .4rem; }
+.sh-who { font-size: 1.7rem; font-weight: 800; white-space: nowrap; }
+.sh-who span { font-size: 1.4rem; }
+.sh-fleet { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; }
+.sh-pill { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #5d6b78; }
+.sh-pill i { width: .8rem; height: .8rem; border-radius: 50%; background: #c9d3dc; }
+.sh-pill.sunk { background: #e0662c; }
+.sh-pill.sunk i { background: #ffd2bd; }
+.sh-wrap { position: relative; border-radius: var(--radius); padding: .35rem; overflow: hidden;
+  background: linear-gradient(#ffffff, #f1f7fc); box-shadow: 0 6px 0 #d4e1ec, 0 10px 18px rgba(20,60,100,.12); transition: background .4s; }
+.sh-wrap.mine { background: linear-gradient(#f3fbf6, #e2f3e8); box-shadow: 0 6px 0 #c4e2cf, 0 10px 18px rgba(20,100,60,.12); }
+.sh-board { width: 100%; max-height: calc(100dvh - 15.5rem); display: block; margin: 0 auto; }
+.sh-board text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
+.sh-col rect, .sh-rownum rect { fill: transparent; transition: fill .25s; }
+.sh-col.on rect, .sh-rownum.on rect { fill: #ffe27a; }
+.sh-icon { font-size: 34px; }
+.sh-word { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.sh-rownum text { font-size: 30px; font-weight: 800; fill: var(--ink); }
+.sh-cell { fill: #3f8fd2; stroke: #2a76b8; stroke-width: 2; }
+.sh-wrap.mine .sh-cell { fill: #57b3a8; stroke: #3e9488; }
+.tap-mode .sh-wrap.enemy .sh-cell { cursor: pointer; }
+.sh-ship { fill: #8d99a6; stroke: #4c5866; stroke-width: 3; }
+.sh-ship.sunk { fill: #4c5866; stroke: #2b333c; animation: pop .5s ease-out; }
+.sh-miss circle { fill: #fff; opacity: .9; }
+.sh-miss .ring { fill: none; stroke: #fff; stroke-width: 3; opacity: .55; }
+.sh-hit polygon { fill: #ffb12b; stroke: #e0662c; stroke-width: 3; stroke-linejoin: round; }
+.sh-hit circle { fill: #e0441f; }
+.sh-marks > g:last-child { animation: pop .45s ease-out; transform-box: fill-box; transform-origin: center; }
+.sh-cross circle { fill: none; stroke-width: 7; }
+.sh-cross .track { stroke: rgba(255,255,255,.55); }
+.sh-cross .fill { stroke: #ffd23f; animation: sh-fill linear forwards; }
+.sh-cross line { stroke: #ffd23f; stroke-width: 6; stroke-linecap: round; }
+@keyframes sh-fill { to { stroke-dashoffset: 0; } }
+.sh-call { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; z-index: 3;
+  font-size: 3rem; font-weight: 800; color: #fff; padding: .2rem 1.2rem; border-radius: 22px; white-space: nowrap; transition: transform .3s, opacity .3s;
+  background: #2e94e6; box-shadow: 0 5px 0 #1f7cc8; }
+.sh-call.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.sh-call.hit, .sh-call.sunk { background: #e0662c; box-shadow: 0 5px 0 #b04a1a; }
+.sh-call.mine-hit { background: #5d6b78; box-shadow: 0 5px 0 #3c4650; }
+.ws-heard.nudge { color: #b05a00; }
+.sh .ws-heard { margin: 0 .4rem; }
+.sh-demo .say-bubble { align-self: center; margin: 0; }
+.sh-demo .say-bubble::after { display: none; }
+.sh-demo .sh-wrap { width: min(86vw, 22rem); }
+.sh-demo .sh-board { max-height: none; }
