@@ -562,11 +562,8 @@ export function voyage(app, { cal, demo = false }) {
       g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, s * 0.015); g.beginPath(); g.moveTo(s * 0.05, -s * 0.43); g.lineTo(s * 0.19, -s * 0.4); g.moveTo(s * 0.19, -s * 0.46); g.lineTo(s * 0.05, -s * 0.38); g.stroke();
       g.fillStyle = '#17242c'; g.beginPath(); g.moveTo(0, -s * 0.95); g.lineTo(s * 0.12, -s * 0.91); g.lineTo(0, -s * 0.87); g.fill();
     } else {
-      // pennant and the purple teddy at the helm
+      // pennant (no figure at the helm: faces only where they teach a movement)
       g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(0, -s * 0.95); g.lineTo(s * 0.12 + Math.sin(now * 5) * s * 0.01, -s * 0.92); g.lineTo(0, -s * 0.89); g.fill();
-      g.fillStyle = '#8a6bef'; g.beginPath(); g.arc(-s * 0.13, -s * 0.24, s * 0.075, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(-s * 0.19, -s * 0.31, s * 0.03, 0, Math.PI * 2); g.arc(-s * 0.07, -s * 0.31, s * 0.03, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#c7b6ff'; g.beginPath(); g.arc(-s * 0.19, -s * 0.31, s * 0.014, 0, Math.PI * 2); g.arc(-s * 0.07, -s * 0.31, s * 0.014, 0, Math.PI * 2); g.fill();
     }
     g.restore();
   }

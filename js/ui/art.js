@@ -48,6 +48,6 @@ export function celebration(text = 'Well done!') {
       <g class="cf-rays" stroke="#1d1d1f" stroke-width="3.5" stroke-linecap="round">${rays}</g>
       ${bits}
     </svg>
-    <div class="celebrate-text">${text}</div>
+    <div class="celebrate-text${text.length > 12 ? ' long' : ''}">${text}</div>
   </div>`;
 }

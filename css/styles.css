@@ -802,3 +802,4 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .sdk-play #dialwrap { position: relative; }
 .sdk-play #dialwrap > .ready-btn { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); z-index: 5; }
 .sdk-play #dialwrap > .ready-btn:active { transform: translate(-50%, -50%) translateY(4px); }
+.celebrate-text.long { font-size: 1.45rem; max-width: 8ch; }

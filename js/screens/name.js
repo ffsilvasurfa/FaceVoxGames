@@ -1,12 +1,11 @@
 // First visit only: ask what to call the user. Skippable.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
-import { mascot } from '../ui/art.js';
 
 export function name(app) {
   const el = h(`
     <section class="screen center">
-      <div class="hero-row compact">${mascot({ smileL: .5, smileR: .5, look: { x: .6, y: -.2 } })}<div class="bubble">What's your name?</div></div>
+      <h2 class="headline">What's your name?</h2>
       <input class="text-input" id="name" type="text" autocomplete="given-name" maxlength="30" aria-label="Your first name"
         value="${(app.store.profile().name || '').replace(/"/g, '&quot;')}">
       <button class="go-btn" id="go" aria-label="Continue">${ICONS.next}</button>
