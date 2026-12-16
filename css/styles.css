@@ -785,3 +785,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 /* Golf: the start button sits up on the green, centred, clear of the tee and hole 1. */
 .golf-field > .ready-btn { position: absolute; left: 50%; top: 18%; margin: 0; transform: translateX(-50%); z-index: 5; }
 .golf-field > .ready-btn:active { transform: translateX(-50%) translateY(4px); }
+/* Golf shot counter and optional skip */
+.golf-shots { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+.golf-dots { color: #fff; -webkit-text-stroke: 1.5px #7d8b97; letter-spacing: .1em; }
+.golf-skip { width: 3.6rem; height: 3.6rem; border-radius: 50%; font-size: 1.5rem; }

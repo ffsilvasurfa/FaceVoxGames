@@ -1,6 +1,9 @@
 // Aah Mini-golf. Hold an 'aah' to putt: the longer you sustain it, the further the ball rolls.
 // A dotted aim line grows up the green while you hold, so you can see when to stop.
-// 5 holes, each further away; 3 tries per hole. Score: 3 points for a hole in one, 2, 1, or 0.
+// 5 holes, each further away. Like real putting, the ball stays where it stops and you keep
+// putting until it drops (or skip the hole). A shot counter shows how many putts so far.
+// Score per hole: 3 points at par (1 putt, or 2 round a wall), one less for each extra putt, at
+// least 1 for getting it in, 0 if skipped.
 // Gentle on volume: any aah at normal speaking level counts.
 import { waitTap } from '../ui/ready.js';
 import { h, $, sleep } from '../ui/dom.js';
@@ -49,7 +52,7 @@ export function golf(app, { cal }) {
 
   const el = h(`
     <section class="screen golf">
-      <div class="golf-top"><div class="counter" id="hole"></div></div>
+      <div class="golf-top"><div class="counter" id="hole"></div><div class="golf-shots" id="shots" aria-live="polite"></div><button class="round-btn golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button></div>
       <div class="golf-field">
         <svg viewBox="0 0 ${W} ${H}" class="green" aria-hidden="true">
           <defs><pattern id="stripes" width="60" height="60" patternUnits="userSpaceOnUse">
@@ -65,7 +68,6 @@ export function golf(app, { cal }) {
           <line id="aim" x1="${W / 2}" x2="${W / 2}" y1="${TEE}" y2="${TEE}" stroke="#fff" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
           <circle id="aimdot" cx="${W / 2}" cy="${TEE}" r="9" fill="none" stroke="#fff" stroke-width="4" opacity="0"/>
           <rect x="${W / 2 - 22}" y="${TEE - 4}" width="44" height="12" rx="6" fill="#3d9a4a"/>
-          <g id="spares"></g>
           <circle id="ball" cx="${W / 2}" cy="${TEE}" r="12" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>
         </svg>
         <div class="golf-dial" id="dialwrap"></div>
@@ -149,26 +151,17 @@ export function golf(app, { cal }) {
     aim.setAttribute('opacity', 0.45);
     aimdot.setAttribute('cx', origin.x); aimdot.setAttribute('cy', origin.y); aimdot.setAttribute('opacity', 0);
   }
-  // Spare balls wait beside the tee; the next one rolls onto the tee for each putt.
-  const SPARE_X = (k) => W / 2 - 48 - k * 30;
-  function drawSpares(n) {
-    q('#spares').innerHTML = Array.from({ length: n }, (_, k) =>
-      `<circle cx="${SPARE_X(k)}" cy="${TEE + 2}" r="11" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>`).join('');
-    q('#spares').setAttribute('aria-label', `${n} spare balls`);
-  }
-  async function resetBall(spares, fromSpare) {
-    drawSpares(spares);
-    ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
-    if (fromSpare) {
-      // Next ball rolls in from the spares.
-      for (let k = 0; k <= 1; k += 0.08) { ball.setAttribute('cx', SPARE_X(0) + (W / 2 - SPARE_X(0)) * (1 - (1 - k) ** 2)); await sleep(16); }
-    }
-    ball.setAttribute('cx', W / 2);
+  // Ball on the tee for a new hole.
+  function teeUp() {
+    ball.setAttribute('cx', W / 2); ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
     origin = { x: W / 2, y: TEE };
     for (const [k, v] of [['x1', W / 2], ['y1', TEE], ['x2', W / 2], ['y2', TEE]]) aim.setAttribute(k, v);
     aimdot.setAttribute('cx', W / 2); aimdot.setAttribute('cy', TEE); aimdot.setAttribute('opacity', 0);
     dial.update(0);
   }
+  // Shot counter: one dot per putt so far, plus the number.
+  const shotsEl = q('#shots');
+  const showShots = (n) => { shotsEl.innerHTML = n ? `<span class="golf-dots">${'●'.repeat(Math.min(n, 8))}</span> ${n} ${n === 1 ? 'shot' : 'shots'}` : ''; };
   async function roll(to, sink) {
     sfx.putt();
     const t0 = performance.now(), dur = 1000;
@@ -187,34 +180,48 @@ export function golf(app, { cal }) {
     }
   }
 
-  // One crazy-golf hole: up to DOG_TRIES putts; the ball stays where it stops between putts.
-  // In two putts = 3 points, three = 2, four = 1. Returns the putt it went in on, or 0.
-  const DOG_TRIES = 4;
-  async function playDogleg(side) {
-    placeDogleg(side);
-    await resetBall(DOG_TRIES - 1, true);
-    for (let t = 1; t <= DOG_TRIES && alive; t++) {
-      drawSpares(DOG_TRIES - t);
+  // Skip: a tap leaves the hole (never needed; it's there if a hole is getting tiresome).
+  const skipBtn = q('#skip');
+  let skipped = false;
+  skipBtn.onclick = () => { skipped = true; if (cur) cur.phase = 'ended'; };
+  const SKIP_AFTER = 3; // the skip button shows from the 3rd putt on a hole
+
+  // One hole. The ball stays wherever it stops; each putt aims at the hole from there
+  // (or round the wall's open end first). Returns the number of putts it went in on, or 0 if skipped.
+  async function playHole(i, dogleg) {
+    skipped = false; skipBtn.hidden = true;
+    if (dogleg) placeDogleg(dogleg); else placeHole(G.holes[i], G.angles[i] || 0);
+    teeUp();
+    let shots = 0;
+    showShots(0);
+    while (alive) {
       const goal = aimNext();
       showGuide();
-      fb.text(t === 1 ? 'Aah round the wall' : goal === 'hole' ? 'Now to the hole!' : 'Keep going');
-      await sleep(t === 1 ? 600 : 1200);
-      await waitForQuiet(app, gate, () => alive);
+      fb.text(shots === 0 ? (dogleg ? 'Aah round the wall' : 'Aah to putt') : goal === 'hole' ? (dogleg && shots === 1 ? 'Now to the hole!' : 'Again!') : 'Keep going');
+      await sleep(shots === 0 ? 600 : 1200);
+      await waitForQuiet(app, gate, () => alive && !skipped);
+      if (!alive) return 0;
+      if (skipped) break;
       cur = { phase: 'waiting', ms: 0 };
       while (alive && cur.phase !== 'ended') await sleep(40);
       if (!alive) return 0;
       const sec = cur.ms / 1000;
       cur = null;
-      if (sec < 0.3) { t--; continue; }
+      if (skipped) break;
+      if (sec < 0.3) continue; // a cough or a click doesn't count as a putt
+      shots++;
+      showShots(shots);
+      if (shots >= SKIP_AFTER) skipBtn.hidden = false;
       const target = Math.hypot(holePos.x - origin.x, holePos.y - origin.y) / pxPerS;
       const sink = goal === 'hole' && Math.abs(sec - target) <= tol;
       const to = sink ? holePos : at(sec);
       await roll(to, sink);
-      if (sink) { drawSpares(0); sfx.yay(); return t; }
+      if (sink) { skipBtn.hidden = true; if (shots === 1) sfx.levelUp(); else sfx.yay(); return shots; }
       origin = to; // the ball stays where it stopped
       if (goal === 'hole') { sfx.miss(); fb.text(sec < target ? 'A bit longer' : 'A bit shorter'); await sleep(1500); }
       else sfx.ding();
     }
+    skipBtn.hidden = true;
     return 0;
   }
 
@@ -224,59 +231,30 @@ export function golf(app, { cal }) {
   (async () => {
     q('#hole').innerHTML = `Hole 1 <small>of ${G.holes.length}</small>`;
     placeHole(G.holes[0], G.angles[0] || 0);
-    await resetBall(G.tries - 1, false);
+    teeUp();
     // Start button sits up on the green, centred, clear of the tee and the first hole.
     await waitTap(q('.golf-field'));
     if (!alive) return;
     let score = 0, holesInOne = 0;
     const holes = [];
-    // From Golf level 2, some holes become crazy-golf holes (two putts round a wall).
+    // From Golf level 2, some holes become crazy-golf holes (round a wall).
     const lvl = gameLevel('golf');
     const doglegs = lvl >= 3 ? [1, 3, 4] : lvl >= 2 ? [2, 4] : [];
     for (let i = 0; i < G.holes.length && alive; i++) {
-      const target = G.holes[i];
       q('#hole').innerHTML = `Hole ${i + 1} <small>of ${G.holes.length}</small>`;
-      if (doglegs.includes(i)) {
-        const made = await playDogleg(i % 2 ? 1 : -1);
-        if (!alive) return;
-        const pts = made ? Math.max(1, DOG_TRIES + 1 - made) : 0;
-        score += pts;
-        holes.push({ target: 'crazy', tries: made || null, pts });
-        fb.text(holeIn(made));
-        await sleep(2400);
-        continue;
-      }
-      placeHole(target, G.angles[i] || 0);
-      let made = 0, putted = false;
-      for (let t = 1; t <= G.tries && alive; t++) {
-        // Ball on the tee, spares beside it.
-        await resetBall(G.tries - t, putted);
-        putted = false;
-        fb.text(t === 1 ? 'Aah to putt' : 'Again!');
-        await waitForQuiet(app, gate, () => alive);
-        cur = { phase: 'waiting', ms: 0 };
-        while (alive && cur.phase !== 'ended') await sleep(40);
-        if (!alive) return;
-        const sec = cur.ms / 1000;
-        cur = null;
-        if (sec < 0.3) { t--; continue; } // a cough or a click doesn't use up a try
-        putted = true;
-        const sink = Math.abs(sec - target) <= tol;
-        await roll(sink ? at(target) : at(sec), sink);
-        if (sink) { made = t; drawSpares(0); if (t === 1) sfx.levelUp(); else sfx.yay(); break; }
-        sfx.miss();
-        fb.text(sec < target ? 'A bit longer' : 'A bit shorter');
-        await sleep(2000);
-      }
-      const pts = made ? G.tries + 1 - made : 0;
+      const dog = doglegs.includes(i);
+      const made = await playHole(i, dog ? (i % 2 ? 1 : -1) : 0);
+      if (!alive) return;
+      const par = dog ? 2 : 1;
+      const pts = made ? Math.max(1, 3 - (made - par)) : 0;
       score += pts;
       if (made === 1) holesInOne++;
-      holes.push({ target, tries: made || null, pts });
+      holes.push({ target: dog ? 'crazy' : G.holes[i], tries: made || null, pts });
       fb.text(holeIn(made));
       await sleep(2400);
     }
     if (!alive) return;
-    const summary = { score, maxScore: G.holes.length * G.tries, holesInOne, holes };
+    const summary = { score, maxScore: G.holes.length * 3, holesInOne, holes };
     const progress = recordGame('golf', summary);
     app.go('results', { game: 'golf', summary, progress });
   })();
