@@ -190,14 +190,10 @@ export function plane(app, { cal, demo = false }) {
     if (dark) { bg.addColorStop(0, '#8a8f99'); bg.addColorStop(1, '#3d424b'); }
     else { bg.addColorStop(0, '#ffe680'); bg.addColorStop(0.5, '#ffc928'); bg.addColorStop(1, '#d99a00'); }
     g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, s * 1.3, s * 0.45, 0, 0, Math.PI * 2); g.fill();
-    // pilot: your purple teddy in the cockpit
-    g.fillStyle = dark ? '#5a5466' : '#8a6bef';
-    g.beginPath(); g.arc(-s * 0.05, -s * 0.55, s * 0.36, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(-s * 0.32, -s * 0.85, s * 0.13, 0, Math.PI * 2); g.arc(s * 0.22, -s * 0.85, s * 0.13, 0, Math.PI * 2); g.fill();
-    g.fillStyle = dark ? '#9a94a6' : '#e6ddff'; g.beginPath(); g.ellipse(s * 0.08, -s * 0.45, s * 0.17, s * 0.12, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#17242c'; g.beginPath(); g.arc(-s * 0.08, -s * 0.62, s * 0.05, 0, Math.PI * 2); g.arc(s * 0.12, -s * 0.62, s * 0.05, 0, Math.PI * 2); g.fill();
-    if (voiced) { g.fillStyle = '#5a1a24'; g.beginPath(); g.ellipse(s * 0.1, -s * 0.38, s * 0.06, s * 0.08, 0, 0, Math.PI * 2); g.fill(); }
-    // cockpit rim over the teddy
+    // cockpit canopy (no pilot: faces only where they teach a movement)
+    g.fillStyle = dark ? 'rgba(200,210,220,.6)' : 'rgba(190,230,255,.9)';
+    g.beginPath(); g.ellipse(0, -s * 0.32, s * 0.42, s * 0.3, 0, Math.PI, 0); g.fill();
+    // cockpit rim
     g.fillStyle = bg; g.beginPath(); g.ellipse(0, -s * 0.12, s * 0.55, s * 0.2, 0, 0, Math.PI * 2); g.fill();
     // wing (in front)
     const wg = g.createLinearGradient(0, 0, 0, s * 0.5);

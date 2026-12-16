@@ -238,13 +238,9 @@ export function drive(app, { cal, demo = false }) {
     const body = g.createLinearGradient(0, -110, 0, 0); body.addColorStop(0, '#ffe27a'); body.addColorStop(0.5, '#f2b400'); body.addColorStop(1, '#c58f00');
     g.fillStyle = body; g.beginPath(); g.roundRect(-86, -70, 172, 56, 18); g.fill();
     g.beginPath(); g.roundRect(-62, -122, 124, 60, 22); g.fill();
-    // rear window with the purple teddy's head and ears
+    // rear window (no driver drawn: faces only where they teach a movement)
     g.fillStyle = '#bfe3ff'; g.beginPath(); g.roundRect(-50, -114, 100, 44, 14); g.fill();
-    g.save(); g.beginPath(); g.roundRect(-50, -114, 100, 44, 14); g.clip();
-    g.fillStyle = '#8a6bef'; g.beginPath(); g.arc(0, -66, 30, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(-24, -94, 11, 0, Math.PI * 2); g.arc(24, -94, 11, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#c7b6ff'; g.beginPath(); g.arc(-24, -94, 5.5, 0, Math.PI * 2); g.arc(24, -94, 5.5, 0, Math.PI * 2); g.fill();
-    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(-40, -108); g.lineTo(-18, -108); g.lineTo(-34, -76); g.lineTo(-44, -76); g.fill();
     // lights and plate
     const braking = speed > 0.05 && !voiced;
     g.fillStyle = braking || speed < 0.05 ? '#ff4a4a' : '#b8322f';

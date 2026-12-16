@@ -79,7 +79,8 @@ export function sudoku(app, { cal }) {
   }
 
   (async () => {
-    await waitTap(el, { float: true });
+    // Start button sits right on the centre of the choose wheel.
+    await waitTap($(el, '#dialwrap'));
     if (!alive) return;
     fb.text('Aah… stop on your number');
     await sleep(2000);

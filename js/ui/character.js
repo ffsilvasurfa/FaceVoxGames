@@ -7,8 +7,20 @@ export const PALETTES = {
   player: { fur: '#8a6bef', dark: '#5f45c4', light: '#e6ddff', ear: '#c7b6ff' },
 };
 
-let uid = 0;
+import { createInkFace, ACCENT, BLUSH_YOU } from './inkfaces.js';
+
+// Fiona (16 Dec): one face throughout, and faces only where they teach a movement.
+// Every demo/guide now gets the Pebble line-art face: blue blush for the guide, red for 'you'.
+// The beetle's 'lion face' (tongue) shows as a wide-open mouth.
 export function createCharacter(kind = 'mascot', { label = '' } = {}) {
+  const face = createInkFace('pebble', { label: label || (kind === 'mascot' ? 'FaceVox guide' : 'You'), blush: kind === 'mascot' ? ACCENT : BLUSH_YOU });
+  const update = (st = {}) => face.update({ ...st, open: Math.max(st.open || 0, (st.tongue || 0) * 0.9) });
+  return { el: face.el, update };
+}
+
+// The old teddy, kept for reference only (not used).
+let uid = 0;
+export function createTeddy(kind = 'mascot', { label = '' } = {}) {
   const c = PALETTES[kind], id = 'ch' + uid++;
   const el = document.createElement('div');
   el.className = 'character ' + kind;
