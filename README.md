@@ -157,5 +157,6 @@ It collects no data: face tracking runs in the browser and nothing is saved or s
 - **Muscles**: 13 key facial muscles, our own simplified line-art drawing on the face surface, with
   labels. Each lights up from the blendshape scores it drives (`js/muscles/muscle-map.js`).
 - **Points / Arrows**: the landmark mesh, and arrows showing how each point has moved (drawn 2.5x).
-- **Boost x1/x2/x3** multiplies the movement and the muscle glow, for people with small expressions.
+- **Boost x1/x2** (x3 dropped: it distorted the face) multiplies the movement and the muscle glow, for people with small expressions.
+- **Colour**: pale blue (default) or pale yellow face; the muscles stay red.
 - **Demo** plays built-in expressions for visitors without a camera (the default on opening).

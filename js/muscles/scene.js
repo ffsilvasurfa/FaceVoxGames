@@ -74,7 +74,7 @@ export function createFaceScene(THREE, canvas, overlay) {
   geo.setIndex(new THREE.BufferAttribute(openTriangles(), 1));
   geo.computeVertexNormals();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#ebe6dd', roughness: 0.82, metalness: 0,
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#cfe0f2', roughness: 0.82, metalness: 0,
     polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2, transparent: true, opacity: 1 });
   const skin = new THREE.Mesh(geo, skinMat);
   const inside = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#4a3533', roughness: 1, side: THREE.BackSide }));
@@ -441,5 +441,5 @@ export function createFaceScene(THREE, canvas, overlay) {
   canvas.addEventListener('dblclick', () => { state.yaw = 0; state.pitch = 0; });
 
   resize();
-  return { update, render, resize, set, state, busiest, dispose: () => renderer.dispose() };
+  return { update, render, resize, set, state, busiest, setSkinColour: (c) => skinMat.color.set(c), dispose: () => renderer.dispose() };
 }
