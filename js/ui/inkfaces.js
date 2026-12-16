@@ -153,7 +153,7 @@ export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, cls
   (function idle(now) {
     if (el.isConnected) seen = true;
     else if (seen || now - t0 > 8000) return; // removed from the page (or never shown)
-    const b = (now - t0) % period < 150;
+    const b = (now - t0) % period > period - 150; // never blinking at the very start (static copies)
     if (b !== blinking) { blinking = b; draw(); }
     requestAnimationFrame(idle);
   })(t0);

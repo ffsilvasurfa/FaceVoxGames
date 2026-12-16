@@ -4,7 +4,7 @@ import { waitTap } from '../ui/ready.js';
 import { h, $, sleep, median, percentile, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { createDial } from '../ui/dial.js';
-import { aahFace } from '../ui/art.js';
+import { aahFace, neutralFace, smileFace } from '../ui/art.js';
 
 export function calibrate(app, { next = 'games' }) {
   const C = CONFIG.calibration;
@@ -62,7 +62,7 @@ export function calibrate(app, { next = 'games' }) {
   }
 
   async function runVoice() {
-    set(1, '<div class="cue-emoji">🤫</div>', 'Quiet');
+    set(1, neutralFace(), 'Quiet');
     if (!(await ready())) return null;
     await sleep(600);
     const quiet = await record(C.quietSeconds, (f) => f.db);
@@ -80,14 +80,14 @@ export function calibrate(app, { next = 'games' }) {
 
   async function runFace() {
     await waitForFace();
-    set(3, '<div class="cue-emoji">😐</div>', 'Relax');
+    set(3, neutralFace(), 'Relax');
     if (!(await ready())) return null;
     await sleep(600);
     const restVals = await record(C.restFaceSeconds, (f) => (f.facePresent ? f.smileRaw : null));
     const rest = median(restVals) || 0;
     for (let tries = 0; alive; tries++) {
       await waitForFace();
-      set(4, '<div class="cue-emoji">😁</div>', tries ? 'Bigger smile!' : 'Big smile!');
+      set(4, smileFace(), tries ? 'Bigger smile!' : 'Big smile!');
       if (!(await ready())) return null;
       await countdown();
       const vals = await record(C.bigSmileSeconds, (f) => (f.facePresent ? f.smileRaw : null));
@@ -106,7 +106,7 @@ export function calibrate(app, { next = 'games' }) {
     if (!alive || !face) return;
     app.store.addCalibration('face', face);
     step.textContent = '';
-    cue.innerHTML = '<div class="cue-emoji">👍</div>';
+    cue.innerHTML = smileFace();
     instr.textContent = 'All set!';
     await sleep(2200);
     if (!alive) return;
