@@ -2,7 +2,7 @@
 // a spinner shows if the video is still loading after you press play.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
-import { createCharacter } from '../ui/character.js';
+import { createInkFace } from '../ui/inkfaces.js';
 import { TRACKS } from '../ui/tracks.js';
 
 const VIDEOS = {
@@ -38,7 +38,7 @@ export function intro(app, { game }) {
   const video = $(el, '#intro'), poster = $(el, '#poster'), playBtn = $(el, '#playvid'), spin = $(el, '#spin');
   // The mascot joins in: it looks up at Sarah-Jane while she explains,
   // then looks forward and does the aah (or the smile) with her.
-  const buddy = createCharacter('mascot');
+  const buddy = createInkFace('pebble', { label: 'FaceVox guide' });
   buddy.el.classList.add('mascot', 'buddy');
   $(el, '#buddy').replaceWith(buddy.el);
   let alive = true, look = { x: 0, y: 0.2 }, open = 0, smileAmt = 0.3;

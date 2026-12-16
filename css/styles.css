@@ -766,3 +766,12 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .vy-treasure { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .vy-chest { font-size: 7rem; animation: vy-slam .6s cubic-bezier(.3,1.6,.6,1) both; filter: drop-shadow(0 0 24px #ffd54a); }
 .vy-coins { font-size: 2.4rem; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+
+/* Pebble guide face (js/ui/inkfaces.js): black line art, no backdrop. It moves eyes and
+   blinks by itself, so the teddy's CSS blink is switched off. */
+.inkface.character svg, .character.mascot.inkface svg { background: none; overflow: visible; }
+.inkface.character .eyeL, .inkface.character .eyeR { animation: none; }
+/* Aah warm-up: the face stays put; the slot underneath keeps its size whatever it shows. */
+.aah-side.both .inkface.cue-face { width: min(40vw, 170px); }
+.aah-slot { min-height: min(36vw, 170px); display: flex; align-items: center; justify-content: center; }
+.aah-slot .ready-btn { margin: 0; }

@@ -7,7 +7,7 @@ import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
-import { createCharacter } from '../ui/character.js';
+import { createInkFace, BLUSH_YOU } from '../ui/inkfaces.js';
 import { sfx } from '../ui/sound.js';
 import { createDial } from '../ui/dial.js';
 
@@ -41,11 +41,11 @@ export function smile(app, { cal }) {
       <div class="lost" id="lost" hidden>📱🙂</div>
     </section>`);
   app.root.append(el);
-  // Your own camera picture, side by side with your purple teddy (mirrored, like a mirror).
+  // Your own camera picture, side by side with your own face drawing (mirrored, like a mirror).
   app.showCamera($(el, '#camslot'));
-  // ME = the blue mascot (shows the target smile), YOU = the purple player character (mirrors you).
-  const me = createCharacter('mascot', { label: 'Me' });
-  const you = createCharacter('player', { label: 'You' });
+  // ME = the guide face with blue blush (shows the target smile), YOU = the same face with red blush (mirrors you).
+  const me = createInkFace('pebble', { label: 'Me' });
+  const you = createInkFace('pebble', { label: 'You', blush: BLUSH_YOU });
   $(el, '#me').append(me.el);
   $(el, '#you').append(you.el);
   const holdDial = createDial({ period: S.holdSeconds, size: 'small' });

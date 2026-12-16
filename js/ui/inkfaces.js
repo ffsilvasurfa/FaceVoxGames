@@ -1,6 +1,7 @@
 // Adult guide characters drawn as black-and-white "ligne claire" ink line art
 // (even line weight, flat fills, one accent colour), to replace the teddy.
 // Fiona chose the 'pebble' (an abstract oval face); the mask and frog were dropped (16 Dec).
+// Colour is allowed for the cheek blush: blue for the guide, red for 'you'.
 //
 // Same update() as js/ui/character.js, so it can be swapped in later:
 //   update({ smileL, smileR, open, frown, blink, look })
@@ -9,6 +10,7 @@
 const INK = '#1d1d1f';
 const PAPER = '#fbfaf6';
 export const ACCENT = '#2f7fe0';
+export const BLUSH_YOU = '#e0505a';
 
 let uid = 0;
 const clamp = (x) => Math.max(0, Math.min(1, x || 0));
@@ -47,7 +49,7 @@ function mouth(cx, y, hw, sl, sr, op, fr, { jawOnly = false } = {}) {
 const stroke = (w = 4.5) => `fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
 // ---------- Pebble: an egg-shaped abstract face (McCloud: the simpler the face, the more people see themselves in it)
-function pebble(id) {
+function pebble(id, { blush = ACCENT } = {}) {
   return {
     svg: `
     <ellipse cx="100" cy="194" rx="46" ry="4" fill="${INK}" opacity=".07"/>
@@ -59,8 +61,8 @@ function pebble(id) {
       <g class="eyeR"><ellipse class="eye" cx="124" cy="102" rx="6.5" ry="9" fill="${INK}"/></g>
       <path class="lidL" ${stroke(3.5)}/>
       <path class="lidR" ${stroke(3.5)}/>
-      <g class="cheekL" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"><path d="M52 128 l4 -7 M60 129 l4 -7 M68 130 l4 -7"/></g>
-      <g class="cheekR" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"><path d="M128 130 l4 -7 M136 129 l4 -7 M144 128 l4 -7"/></g>
+      <g class="cheekL" stroke="${blush}" stroke-width="3" stroke-linecap="round"><path d="M52 128 l4 -7 M60 129 l4 -7 M68 130 l4 -7"/></g>
+      <g class="cheekR" stroke="${blush}" stroke-width="3" stroke-linecap="round"><path d="M128 130 l4 -7 M136 129 l4 -7 M144 128 l4 -7"/></g>
       <path d="M101 112 Q95 126 103 128" ${stroke(3.5)}/>
       <clipPath id="${id}mc"><path class="mclip"/></clipPath>
       <path class="mouthOpen" fill="${INK}" ${stroke(4.5).replace('fill="none" ', '')}/>
@@ -125,21 +127,35 @@ function mouthTo(q, m, { curl = 3.5 } = {}) {
 const KINDS = { pebble };
 export const INK_FACES = Object.keys(KINDS);
 
-export function createInkFace(kind = 'pebble', { label = '' } = {}) {
+export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, cls = '' } = {}) {
   const id = 'ink' + uid++;
-  const def = KINDS[kind](id);
+  const def = KINDS[kind](id, { blush });
   const el = document.createElement('div');
-  el.className = 'inkface ' + kind;
-  el.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${label || kind}" overflow="visible">${def.svg}</svg>`;
+  // 'character' lets it reuse the teddy's sizes and animations in the stylesheet.
+  el.className = `inkface ${kind} character ${cls}`.trim();
+  el.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${label || 'Guide face'}" overflow="visible">${def.svg}</svg>`;
   const cache = {};
   const q = (s) => cache[s] || (cache[s] = el.querySelector(s));
-  function update({ smileL = 0, smileR = 0, open = 0, frown = 0, blink = 0, look = { x: 0, y: 0 } } = {}) {
+  let last = {}, blinking = false;
+  function draw() {
+    const { smileL = 0, smileR = 0, open = 0, frown = 0, blink = 0, look = { x: 0, y: 0 } } = last;
     // Mirror view: the face's screen-left follows the player's right side.
     def.draw(q, {
-      sl: clamp(smileR), sr: clamp(smileL), op: clamp(open), fr: clamp(frown), bl: clamp(blink),
+      sl: clamp(smileR), sr: clamp(smileL), op: clamp(open), fr: clamp(frown), bl: Math.max(clamp(blink), blinking ? 1 : 0),
       lx: Math.max(-1, Math.min(1, look.x || 0)), ly: Math.max(-1, Math.min(1, look.y || 0)),
     });
   }
+  function update(state = {}) { last = state; draw(); }
   update();
+  // A natural blink every few seconds, even while the face is otherwise still.
+  const t0 = performance.now(), period = 4200 + Math.random() * 1600;
+  let seen = false;
+  (function idle(now) {
+    if (el.isConnected) seen = true;
+    else if (seen || now - t0 > 8000) return; // removed from the page (or never shown)
+    const b = (now - t0) % period < 150;
+    if (b !== blinking) { blinking = b; draw(); }
+    requestAnimationFrame(idle);
+  })(t0);
   return { el, update };
 }
