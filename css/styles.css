@@ -789,3 +789,16 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .golf-shots { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
 .golf-dots { color: #fff; -webkit-text-stroke: 1.5px #7d8b97; letter-spacing: .1em; }
 .golf-skip { width: 3.6rem; height: 3.6rem; border-radius: 50%; font-size: 1.5rem; }
+/* 'Well done!' starburst with confetti (results screens) */
+.celebrate { position: relative; width: min(64vw, 15rem); aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; }
+.celebrate svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celebrate .cf-rays { transform-origin: 100px 100px; animation: cfspin 14s linear infinite, cfpop .5s ease-out; }
+.celebrate .cf { animation: cfburst .9s cubic-bezier(.2,.8,.3,1) both; }
+.celebrate-text { position: relative; font-size: 2.1rem; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.1; max-width: 7ch; }
+@keyframes cfspin { to { transform: rotate(360deg); } }
+@keyframes cfpop { from { transform: scale(.4); opacity: 0; } }
+@keyframes cfburst { from { transform: translate(calc(var(--dx) * -2.5), calc(var(--dy) * -2.5)) scale(.3); opacity: 0; } }
+/* Sudoku: start button on the centre of the choose wheel */
+.sdk-play #dialwrap { position: relative; }
+.sdk-play #dialwrap > .ready-btn { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); z-index: 5; }
+.sdk-play #dialwrap > .ready-btn:active { transform: translate(-50%, -50%) translateY(4px); }

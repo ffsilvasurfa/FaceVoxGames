@@ -2,7 +2,7 @@
 // Games: stars, a level-up/unlock message, the score, and again / next buttons.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
-import { brightFace } from '../ui/art.js';
+import { celebration } from '../ui/art.js';
 import { sfx } from '../ui/sound.js';
 import { game as gameInfo } from '../progress.js';
 
@@ -10,7 +10,6 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   const warmup = game === 'aah' || game === 'smile';
   const again = () => app.go(game, { cal: app.store.lastCalibration((gameInfo(game) || {}).cal || 'voice') });
   const next = () => (app.dose ? app.nextDose() : app.go('games'));
-  const happy = brightFace({ smileL: 1, smileR: 1 }, 'mascot party');
 
   if (warmup) {
     // What comes next in today's dose decides the call to action.
@@ -18,7 +17,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     const cta = !upcoming ? '' : upcoming.id === 'smile' ? "Let's smile!" : "Let's play!";
     const el = h(`
       <section class="screen center results warm">
-        <div class="hero-row compact">${happy}<div class="bubble">Well done!</div></div>
+        ${celebration()}
         ${cta ? `<p class="headline cta">${cta}</p>` : ''}
         <button class="go-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.next}</button>
         ${app.dose ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
@@ -48,7 +47,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   else tiles = [['✅', `${s.cells}/${s.cells}`, 'Squares filled']];
   const el = h(`
     <section class="screen center results">
-      <div class="hero-row compact">${happy}<div class="bubble">Well done!</div></div>
+      ${celebration()}
       <div class="stars-row" aria-label="${progress.stars} of 3 stars">${[1, 2, 3].map((n) => `<span class="${n <= progress.stars ? 'on' : ''}" style="animation-delay:${n * 0.25}s">★</span>`).join('')}</div>
       ${progress.levelUp ? `<div class="levelup">⬆️ Level ${progress.levelUp}!${(progress.newlyUnlocked || []).map((g) => ` <span class="unlocked">🔓 ${g.icon} ${g.title}</span>`).join('')}</div>` : ''}
       <div class="stats">
