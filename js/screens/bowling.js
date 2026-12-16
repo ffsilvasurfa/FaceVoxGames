@@ -11,7 +11,7 @@
 import { h, $, sleep, clamp } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
-import { createInkFace, BLUSH_YOU } from '../ui/inkfaces.js';
+import { createInkFace } from '../ui/inkfaces.js';
 import { createDial } from '../ui/dial.js';
 import { waitTap } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
@@ -37,7 +37,6 @@ export function bowling(app, { cal, demo = false }) {
       <div class="bowl-stage">
         <canvas id="cv" aria-label="Bowling lane"></canvas>
         <div class="bowl-guide" id="guide" hidden><div id="gface"></div><div class="cue-say" id="gsay"></div></div>
-        <div class="bowl-you"><div id="you"></div></div>
         <div class="bowl-dial"><div id="dial"></div></div>
         <div class="bowl-call" id="call"></div>
       </div>
@@ -46,8 +45,6 @@ export function bowling(app, { cal, demo = false }) {
     </section>`);
   app.root.append(el);
   const canvas = $(el, '#cv'), msg = $(el, '#msg'), call = $(el, '#call'), lost = $(el, '#lost');
-  const you = createInkFace('pebble', { label: 'You', blush: BLUSH_YOU, cls: 'bowl-you-face' });
-  $(el, '#you').replaceWith(you.el);
   const guide = createInkFace('pebble', { label: 'FaceVox guide', cls: 'bowl-guide-face' });
   $(el, '#gface').replaceWith(guide.el);
   const dial = createDial({ period: sweepS, size: 'small' });
@@ -60,8 +57,6 @@ export function bowling(app, { cal, demo = false }) {
   const unsub = app.engine.onFrame((f) => {
     present = f.facePresent;
     lost.hidden = present || !!auto;
-    const sl = clamp((f.smileLeft - faceCal.rest) / span), sr = clamp((f.smileRight - faceCal.rest) / span);
-    you.update({ smileL: sl, smileR: sr, open: clamp(((f.blend && f.blend.jawOpen) || 0) * 1.8) });
     if (auto) { voiced = auto.voiced; smile = auto.smile; }
     else { voiced = gate.voiced(f); smile = present ? clamp((f.smileRaw - faceCal.rest) / span, 0, 1.5) : 0; }
   });
@@ -89,7 +84,27 @@ export function bowling(app, { cal, demo = false }) {
       box.classList.toggle('x', !!frames[i] && frames[i][0] === 10);
     });
   }
+  // Celebration: a burst of confetti and stars from the pins (no faces: Fiona, 16 Dec).
+  function confetti(n = 40) {
+    const stage = $(el, '.bowl-stage');
+    const cols = ['#ffd23f', '#5fe08a', '#ff6b6b', '#5cc0ff', '#b99cff', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i');
+      c.className = 'bowl-confetti' + (i % 4 === 0 ? ' star' : '');
+      if (i % 4 === 0) c.textContent = '★';
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 120 + Math.random() * 220;
+      c.style.setProperty('--dx', `${Math.cos(a) * v}px`);
+      c.style.setProperty('--dy', `${Math.sin(a) * v}px`);
+      c.style.setProperty('--r', `${(Math.random() - 0.5) * 900}deg`);
+      c.style.color = c.style.background = cols[i % cols.length];
+      if (i % 4 === 0) c.style.background = 'none';
+      c.style.animationDelay = `${Math.random() * 0.15}s`;
+      stage.append(c);
+      setTimeout(() => c.remove(), 2200);
+    }
+  }
   function shout(text, cls = '') {
+    if (cls === 'strike') confetti(60); else if (cls === 'spare') confetti(36);
     call.textContent = text; call.className = 'bowl-call on ' + cls;
     setTimeout(() => { if (call.textContent === text) call.className = 'bowl-call'; }, 1800);
   }

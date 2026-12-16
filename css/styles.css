@@ -535,8 +535,11 @@ body.has-skip .plane-stage canvas { height: calc(100dvh - 19rem); }
 .bowl-stage canvas { width: 100%; height: calc(100dvh - 15rem); max-height: 40rem; border-radius: var(--radius); display: block;
   background: #1c2a4f; box-shadow: inset 0 0 0 4px rgba(0,0,0,.06); }
 body.has-skip .bowl-stage canvas { height: calc(100dvh - 18.5rem); }
-.bowl-you { position: absolute; left: .5rem; bottom: .5rem; display: flex; align-items: flex-end; gap: .4rem; pointer-events: none; }
-.bowl-you .inkface { width: 5.6rem; height: 5.6rem; }
+.bowl-confetti { position: absolute; left: 50%; top: 34%; width: 10px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 2;
+  animation: bowl-burst 1.9s cubic-bezier(.15,.7,.4,1) both; }
+.bowl-confetti.star { width: auto; height: auto; font-size: 1.6rem; line-height: 1; font-style: normal; }
+@keyframes bowl-burst { 0% { transform: translate(-50%, 0) scale(.4); opacity: 1; }
+  60% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(var(--dy) + 260px)) rotate(var(--r)) scale(1); opacity: 0; } }
 .bowl-dial { position: absolute; right: .5rem; bottom: .5rem; pointer-events: none; }
 .bowl-dial .dial.small { width: 4.8rem; }
 .bowl-guide { position: absolute; left: .5rem; top: .5rem; right: .5rem; display: flex; align-items: center; gap: .4rem; pointer-events: none; }
