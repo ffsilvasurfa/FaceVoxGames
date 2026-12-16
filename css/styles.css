@@ -801,4 +801,3 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .aah-side.both .inkface.cue-face { width: min(40vw, 170px); }
 .aah-slot { min-height: min(36vw, 170px); display: flex; align-items: center; justify-content: center; }
 .aah-slot .ready-btn { margin: 0; }
-
