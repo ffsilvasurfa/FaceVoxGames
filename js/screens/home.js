@@ -2,7 +2,7 @@
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { CONFIG } from '../config.js';
-import { createCharacter } from '../ui/character.js';
+import { createInkFace } from '../ui/inkfaces.js';
 
 export function home(app) {
   const name = app.store.profile().name;
@@ -25,7 +25,7 @@ export function home(app) {
     </section>`);
   app.root.append(el);
   // The mascot says hello: a big smile, glancing at you and then at its speech bubble.
-  const m = createCharacter('mascot');
+  const m = createInkFace('pebble', { label: 'FaceVox guide' });
   m.el.classList.add('mascot', 'hello');
   $(el, '#mascot').replaceWith(m.el);
   let alive = true;

@@ -8,7 +8,7 @@ import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
-import { createCharacter } from '../ui/character.js';
+import { createInkFace } from '../ui/inkfaces.js';
 import { sfx } from '../ui/sound.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 
@@ -43,33 +43,46 @@ export function aah(app, { cal }) {
   app.root.append(el);
   const level = $(el, '#level'), side = $(el, '#side'), attemptLabel = $(el, '#attempt');
   const dial = createDial({ period: 30 }); // one full turn = 30 s
-  const cue = h('<div class="cue"></div>');
   const fb = new Feedback($(el, '#msg'));
-  const showCue = (html) => { cue.innerHTML = html; side.replaceChildren(cue); };
-  // The mascot shows when to start: relaxed face, then its mouth opens into 'aah'.
-  const buddy = createCharacter('mascot');
-  buddy.el.classList.add('cue-face');
-  const showBuddy = (open, say = '') => {
-    cue.replaceChildren(buddy.el);
-    if (say) cue.insertAdjacentHTML('beforeend', `<div class="cue-say">${say}</div>`);
-    side.replaceChildren(cue);
-    buddy.el.classList.toggle('aahing', open > 0);
-    animateOpen(open);
-  };
-  let openNow = 0, openAnim = 0;
+  // The guide face stays in one place the whole time and only animates. Underneath it, one
+  // fixed-size slot holds the start button, a short cue ("Let's go!", "Say AAH!") or the timer.
+  const buddy = createInkFace('pebble', { label: 'FaceVox guide', cls: 'cue-face' });
+  const slot = h('<div class="aah-slot"></div>');
+  side.classList.add('both');
+  side.replaceChildren(buddy.el, slot);
+  const say = (text) => { slot.innerHTML = text ? `<div class="cue-say">${text}</div>` : ''; };
+  const showDial = () => slot.replaceChildren(dial.el);
+  let openNow = 0, openAnim = 0, wobble = false;
   function animateOpen(goal) {
     cancelAnimationFrame(openAnim);
+    buddy.el.classList.toggle('aahing', goal > 0);
     const from = openNow, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / 450);
       openNow = from + (goal - from) * (1 - Math.pow(1 - k, 3));
-      buddy.update({ open: openNow, smileL: 0.15, smileR: 0.15 });
-      if (k < 1 && alive) openAnim = requestAnimationFrame(step);
+      // While Sarah's 'aah' plays, the mouth moves a little with the sound.
+      const o = wobble ? openNow * (0.92 + 0.06 * Math.sin(now / 80)) : openNow;
+      buddy.update({ open: o, smileL: 0.15, smileR: 0.15 });
+      if ((k < 1 || wobble) && alive) openAnim = requestAnimationFrame(step);
     };
     openAnim = requestAnimationFrame(step);
   }
-  // While the player holds the aah, the teddy keeps aahing above the timer until they stop.
-  const showDial = () => { side.replaceChildren(buddy.el, dial.el); side.classList.add('both'); };
+  // The face says 'aah' out loud (Sarah-Jane's voice) for about a second, then goes quiet so
+  // the microphone only hears the player. The mouth stays open as the cue until they start.
+  const aahSound = new Audio('media/sarah-aah.mp3');
+  aahSound.preload = 'auto';
+  async function sayAah() {
+    wobble = true;
+    animateOpen(1);
+    aahSound.currentTime = 0; aahSound.volume = 1;
+    aahSound.play().catch(() => {});
+    await sleep(1000);
+    for (let v = 1; v > 0; v -= 0.2) { aahSound.volume = Math.max(0, v); await sleep(40); }
+    aahSound.pause();
+    wobble = false;
+    animateOpen(1);
+    await sleep(250); // let the room go quiet before listening
+  }
 
   let alive = true;
   let cur = null; // live attempt state
@@ -115,21 +128,21 @@ export function aah(app, { cal }) {
     attemptLabel.textContent = `${i + 1}/${A.attempts}`;
     dial.update(0);
     fb.text('');
+    say('');
     // One tap to start; after that the tries follow on by themselves, at a calm pace.
-    side.classList.remove('both');
-    showBuddy(0);
-    if (i === 0) await waitTap(side, { label: 'Start' });
+    if (i === 0) await waitTap(slot, { label: 'Start' });
     if (!alive) return null;
-    showCue('<div class="cue-text">Let\'s go!</div>');
+    say('Let\'s go!');
     await sleep(2000);
     // Every try counts, however long. If nothing is heard for 15 s, move on gently.
-    // Clear start signal: relaxed face, then it opens into 'aah' with "Say AAH!".
-    side.classList.remove('both');
-    showBuddy(0);
+    // Clear start signal: relaxed face, then it says 'aah' with "Say AAH!".
+    say('');
     await waitForQuiet(app, gate, () => alive);
     await sleep(1300);
     if (!alive) return null;
-    showBuddy(1, 'Say AAH!');
+    say('Say AAH!');
+    await sayAah();
+    if (!alive) return null;
     cur = { phase: 'waiting', hold: 0, voicedMs: 0, zoneMs: 0, shoutMs: 0, wobbleMs: 0,
       win: [], runZone: 0, runLow: 0, runLoud: 0, runWobble: 0 };
     const waitStart = performance.now();
@@ -139,6 +152,7 @@ export function aah(app, { cal }) {
     }
     const s = cur; cur = null;
     animateOpen(0);
+    say('');
     if (!alive) return null;
     const v = Math.max(1, s.voicedMs);
     const r = { hold: s.hold / 1000, zonePct: s.zoneMs / v, steadyPct: 1 - s.wobbleMs / v, shoutPct: s.shoutMs / v };
@@ -164,5 +178,5 @@ export function aah(app, { cal }) {
     app.go('results', { game: 'aah', summary, prevBest, progress });
   })();
 
-  return () => { alive = false; unsub(); cancelAnimationFrame(openAnim); };
+  return () => { alive = false; unsub(); cancelAnimationFrame(openAnim); aahSound.pause(); };
 }
