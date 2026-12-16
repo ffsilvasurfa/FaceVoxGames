@@ -24,7 +24,8 @@ export const GAMES = [
   { id: 'pet', title: 'Pet', icon: '🧸', color: 'pink', type: 'face', kind: 'play', unlock: 4, cal: 'face' },
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 6, soon: true },
   { id: 'stack', title: 'Tower', icon: '🧱', color: 'pink', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
-  { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', unlock: 7, soon: true },
+  // Bowling uses both: aah aims, a smile bowls (it needs both calibrations).
+  { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', kind: 'play', unlock: 7, cal: 'voice' },
   { id: 'beetle', title: 'Beetle', icon: '🪲', color: 'green', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
 ];
 export const game = (id) => GAMES.find((g) => g.id === id);
@@ -44,6 +45,7 @@ export function starsFor(id, s) {
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;
+    case 'bowling': return s.score >= s.maxScore * 0.7 ? 3 : s.score >= s.maxScore * 0.45 ? 2 : 1;
     case 'golf': return s.score >= s.maxScore * 0.8 ? 3 : s.score >= s.maxScore * 0.5 ? 2 : 1;
     default: return 1;
   }
@@ -68,6 +70,7 @@ export function highScore(id) {
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;
+    case 'bowling': return '🎳' + max((s) => s.score);
     default: return null;
   }
 }
