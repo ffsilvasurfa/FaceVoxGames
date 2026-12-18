@@ -47,7 +47,7 @@ export function stats(app) {
       <text x="${x + bw / 2}" y="${base + 22}" class="bar-day">${d.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</text></g>`;
   }).join('');
 
-  const played = GAMES.filter((g) => isUnlocked(g));
+  const played = GAMES.filter((g) => isUnlocked(g) && g.kind !== 'tool');
   const el = h(`
     <section class="screen">
       <header class="bar"><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button><span></span></header>

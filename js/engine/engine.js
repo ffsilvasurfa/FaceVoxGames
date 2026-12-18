@@ -81,6 +81,7 @@ export class Engine {
       smileLeft: this.face.smileLeft,
       smileRight: this.face.smileRight,
       blend: this.face.blend,
+      landmarks: this.face.landmarks,
     };
     this.lastFrame = frame;
     for (const fn of this.listeners) {

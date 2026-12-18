@@ -9,6 +9,7 @@ export class FaceInput {
     this.smileRaw = 0;     // mean of left and right smile blendshapes
     this.smileLeft = 0;    // user's own left (appears on the right of a mirrored view)
     this.smileRight = 0;
+    this.landmarks = null; // the 478 face points (x, y 0..1 across the camera picture; z depth), for the Mirror
     this.lastVideoTime = -1;
   }
 
@@ -39,8 +40,9 @@ export class FaceInput {
     this.lastVideoTime = v.currentTime;
     const res = this.landmarker.detectForVideo(v, nowMs);
     const shapes = res.faceBlendshapes && res.faceBlendshapes[0];
-    if (!shapes) { this.present = false; return; }
+    if (!shapes) { this.present = false; this.landmarks = null; return; }
     this.present = true;
+    this.landmarks = (res.faceLandmarks && res.faceLandmarks[0]) || null;
     const b = {};
     for (const c of shapes.categories) b[c.categoryName] = c.score;
     this.blend = b;
