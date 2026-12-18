@@ -25,7 +25,9 @@ def draw(bgr, ts):
     r = seg.segment_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
     m = np.stack([c.numpy_view() for c in r.confidence_masks], -1).astype(np.float32)
     if state['m'] is None: state['m'] = m
-    state['m'] = state['m'] * 0.5 + m * 0.5          # calm frame-to-frame flicker
+    # Hair and shoulders: heavy smoothing over time so the outlines hardly move. Face: light smoothing.
+    k = np.array([0.88, 0.88, 0.5, 0.5, 0.88, 0.5], np.float32)
+    state['m'] = state['m'] * k + m * (1 - k)
     m = np.stack([cv2.GaussianBlur(state['m'][..., i], (0, 0), 2) for i in range(state['m'].shape[-1])], -1)
     person = 1 - m[..., 0]
     skin = m[..., 2] + m[..., 3] + m[..., 5] * 0.0
@@ -36,21 +38,23 @@ def draw(bgr, ts):
     if face.sum() > 500:
         px = rgb[face].astype(np.float32); lum = px.sum(1); tone = px[(lum > np.percentile(lum, 55)) & (lum < np.percentile(lum, 90))].mean(0)
         state['skin'] = tone if state['skin'] is None else state['skin'] * 0.9 + tone * 0.1
-    tone = state['skin'] * 0.7 + PAPER * 0.3
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    g = cv2.bilateralFilter(gray, 9, 30, 7)
-    out[skin > 0.5] = tone.astype(np.uint8)
-    med = np.median(g[face]) if face.sum() > 500 else 128
-    # Feature lines inside the face only: eyes, brows, glasses, nose, mouth
-    d = cv2.GaussianBlur(g, (0, 0), 1.0) - cv2.GaussianBlur(g, (0, 0), 2.4)
-    inner = cv2.erode((m[..., 3] + m[..., 5] > 0.5).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
-    feat = ((d < -4.5) | (g < med - 85)) & inner
-    feat = speckless(feat, 25) | speckless((g < med - 60) & inner, 80)
-    lines = feat
+    # Face and neck: the posterised shading of the first (blue) version, in her own skin colours.
+    t = state['skin'].astype(np.float32)
+    ramp = np.array([INK, t * 0.55 + INK * 0.15, t * 0.8, t * 0.95 + PAPER * 0.05, t * 0.45 + PAPER * 0.55]).clip(0, 255).astype(np.uint8)
+    sm = cv2.bilateralFilter(rgb, 9, 25, 8)
+    y = (0.2126 * sm[..., 0] + 0.7152 * sm[..., 1] + 0.0722 * sm[..., 2]) / 255
+    band = np.digitize(y, [0.12, 0.28, 0.48, 0.72])
+    zone = (m[..., 2] + m[..., 3] + m[..., 5]) > 0.5
+    zone = cv2.morphologyEx(zone.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)) > 0
+    out[zone] = ramp[band][zone]
+    g = cv2.cvtColor(sm, cv2.COLOR_RGB2GRAY)
+    soft = (cv2.Canny(cv2.GaussianBlur(g, (0, 0), 1.2), 20, 51) > 0) & zone
+    lines = np.zeros_like(soft)
     # Outlines only: her silhouette, the hairline round the face, and the neck
     lines |= edge(person, 3)
-    lines |= edge(m[..., 3] + m[..., 2], 3) & (person > 0.5)
+    lines |= edge(zone.astype(np.float32), 2) & (person > 0.5)
     lines |= speckless(edge(m[..., 1], 3) & (person > 0.5), 150)
+    out[soft] = ramp[1][None]  # fine face lines in a dark skin shade, like a pencil
     out[lines] = INK
     out = cv2.GaussianBlur(out, (0, 0), 0.6)
     return out[a.crop_top:]
