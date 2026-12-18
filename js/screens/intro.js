@@ -1,4 +1,4 @@
-// Therapist intro video before each warm-up. The picture and the ▶ button show straight away;
+// Therapist intro video before each warm-up (posterised to the app's colours by tools/posterise/posterise.sh). The picture and the ▶ button show straight away;
 // a spinner shows if the video is still loading after you press play.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
