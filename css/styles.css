@@ -853,9 +853,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .karaoke .ln.prev .syl, .karaoke .ln.next .syl { --p: 0; }
 .karaoke .ln.prev .syl { background-image: none; color: var(--muted); }
 .karaoke .ln.next .syl { background-image: none; color: var(--ink); }
-/* A word that came through clearly turns green, with a soft underline */
-.karaoke .w.heard { --sung: var(--good); box-shadow: inset 0 -.14em 0 rgba(30, 158, 90, .35); }
-.karaoke .ln.prev .w.heard .syl { color: var(--good); }
+
 .sing-dots { display: flex; justify-content: center; gap: .8rem; min-height: 1.6rem; }
 .sing-dots span { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--blue); animation: breathe 1s ease-in-out infinite; }
 .song-pick { display: grid; grid-template-columns: 1fr; gap: .8rem; }
@@ -1028,3 +1026,5 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
    takes their shape and the play button sits low, over her shoulders rather than her face. */
 .intro .video-wrap { aspect-ratio: 406 / 530; height: auto; width: min(100%, 30rem); max-height: calc(100dvh - 15.5rem); }
 .intro .play-overlay { inset: auto 0 8% 0; }
+.sing.picking .karaoke, .sing.picking .sing-dots { display: none; }
+.sing.picking .song-pick { margin: auto 0; }

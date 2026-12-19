@@ -73,25 +73,15 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
   `CROSSWORDS`. Stars: no answers shown = 3, 1-2 shown = 2.
 
 **Sing: karaoke** (`js/screens/sing.js`, songs in `js/games/songs.js`, music in `js/ui/backing.js`)
-- Singing practice for clear words. One tap starts; the big words fill with colour in time with the music, the
-  next line shows faintly below, and dots count in each verse. It then runs by itself to the end.
-- Speech recognition listens (final results only) and each word that comes through clearly turns green.
-  The score is the share of words heard clearly (little words like "the" and "and" are shown but not counted).
-- The backing is synthesised by the app (bass, plucked chords and a soft wordless guide tune), so it has no
-  words that could be mistaken for the singer. It dips while a line is being sung and comes back between lines.
-  The 🎧 button keeps it fuller for people wearing headphones.
+- Singing just for fun (speech recognition couldn't follow singing, so nothing listens or scores the words).
+  One tap on a song starts it; the big words fill with colour in time with the music, the next line shows
+  faintly below, and dots count in each verse. It then runs by itself to the end.
+- The backing is synthesised by the app (bass, plucked chords and a soft wordless guide tune). Songs marked
+  `crowd: true` (When the Saints) get a football crowd instead: "aah" voices singing the tune, claps and a cheer.
+  The music dips a little while a line is sung. The 🎧 button keeps it fuller for headphone users.
 - Level 1 is slower with 2 verses; it speeds up a little and adds verses as the Sing level rises.
-- Without speech recognition (e.g. Firefox) it becomes a sing-along that just notices your voice on each line.
 - Songs must be public domain, tune and words. Scarborough Fair is the traditional tune and verses (not the
-  Simon & Garfunkel arrangement). To add a song, copy its entry in `js/games/songs.js` (instructions at the top).
-
-**Battleships** (`js/screens/ships.js`, board, computer and speech parsing in `js/games/ships-logic.js`)
-Say a square out loud: a column word and a row number, such as "cooker 7" (either order). Letters
-blur in speech-to-text, so the columns are apple, button, cooker, doormat, eggplant, finger, goblin,
-hangman, icecream and jumper. What was heard shows on the board for about 3 seconds and then fires;
-saying another square changes the aim and "no" cancels. Half a square ("cooker…") is kept until the
-number comes. Level 1 is 6x6 with 3 ships, level 2 is 8x8, and level 3 and up is the full 10x10
-(the computer gets smarter from level 4). Tap a square if speech isn't available.
+  Simon & Garfunkel arrangement). To add a song, copy an entry in `js/games/songs.js` (instructions at the top).
 
 ## Progression (`js/progress.js`)
 

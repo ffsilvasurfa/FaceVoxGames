@@ -21,7 +21,7 @@ export const GAMES = [
   // Spoken mini crossword: say each whole answer. One puzzle a day (js/games/crosswords.js).
   { id: 'crossword', title: 'Crossword', icon: '✏️', color: 'teal', type: 'voice', kind: 'play', unlock: 5, cal: 'voice' },
   { id: 'ladder', title: 'Ladder', icon: '🪜', color: 'green', type: 'voice', kind: 'play', unlock: 6, cal: 'voice' },
-  // Karaoke singing practice: clear words over our own backing music.
+  // Karaoke singing practice, just for fun, over our own backing music.
   { id: 'sing', title: 'Sing', icon: '🎤', color: 'pink', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
   // Spoken Battleships: say a square like "cooker 7" (word columns, since letters blur in speech-to-text).
   { id: 'ships', title: 'Ships', icon: '🚢', color: 'blue', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
@@ -59,8 +59,7 @@ export function starsFor(id, s) {
     case 'pet': return s.happy ? 3 : 2;
     case 'crossword': return !s.shown ? 3 : s.shown <= 2 ? 2 : 1; // hints are fine; only shown answers cost stars
     case 'ladder': return !s.skips ? 3 : s.skips <= 2 ? 2 : 1; // all ladders done with no skips = 3 stars (hints are fine)
-    case 'sing': return s.clarity == null ? (s.linesSung >= s.lines * 0.7 ? 3 : s.linesSung >= s.lines * 0.4 ? 2 : 1)
-      : s.clarity >= 60 ? 3 : s.clarity >= 30 ? 2 : 1; // generous: recognisers find singing hard
+    case 'sing': return 3; // just for fun: singing a whole song is the achievement
     case 'ships': return s.won ? 3 : s.sunk >= s.total / 2 ? 2 : 1;
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
@@ -91,7 +90,7 @@ export function highScore(id) {
     case 'pet': return '🌱' + Math.max(...ss.map((s) => s.stage || 0));
     case 'crossword': return '✏️' + ss.length;
     case 'ladder': return String(Math.max(...ss.map((s) => s.level || 1)));
-    case 'sing': { const c = ss.filter((s) => s.clarity != null).map((s) => s.clarity); return c.length ? '🗣️' + Math.max(...c) + '%' : '🎤' + max((s) => s.linesSung || 0); }
+    case 'sing': return '🎤' + ss.length;
     case 'ships': { const w = ss.filter((s) => s.won).length; return w ? '🏆' + w : '🚢' + max((s) => s.sunk || 0); }
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
