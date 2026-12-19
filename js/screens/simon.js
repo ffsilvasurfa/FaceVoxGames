@@ -12,11 +12,10 @@
 // the session ends at 8 in a row or after two misses on the same round.
 // Faces appear only to teach (the Pebble shows each move; during your turn it copies what it sees).
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
 import { celebration } from '../ui/art.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
 import { MOVES, MOVE_INFO, faceRaw, quantile, buildCalibration, createReader, extend, startLength, MAX_LENGTH, TRIES } from '../games/simon-logic.js';
 
@@ -43,7 +42,6 @@ export function simon(app) {
       <div class="beetle-demo simon-demo" id="demo" hidden>
         <div class="bd-say" id="dsay"></div>
         <div id="dface" class="simon-dface"></div>
-        <button class="go-btn small" id="dgo" aria-label="Start">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
@@ -199,34 +197,25 @@ export function simon(app) {
     party.hidden = true; party.innerHTML = '';
   }
 
-  // ---------- Demo (first time, and the ? button) ----------
-  function showDemo() {
+  // ---------- Demo (first time, and the ? button): shown once, in grey (the demo look) ----------
+  async function showDemo() {
     demoOn = true;
     const box = $(el, '#demo'), dsay = $(el, '#dsay');
     box.hidden = false;
+    const endDemo = demoMode(el);
     const face = createCharacter('mascot'); face.el.classList.add('bd-teddy');
     $(el, '#dface').replaceChildren(face.el);
-    const run = { done: false };
-    const over = () => run.done || !alive;
-    (async () => {
-      while (!over()) {
-        dsay.innerHTML = 'Watch the faces…';
-        for (const m of ['smile', 'brows', 'lion']) {
-          if (over()) return;
-          face.update(MOVE_INFO[m].face); await sleep(1300); face.update({}); await sleep(600);
-        }
-        if (over()) return;
-        dsay.innerHTML = '…then copy them back.<br>Relax after each one.';
-        await sleep(3200);
-      }
-    })();
-    return new Promise((resolve) => {
-      $(el, '#dgo').onclick = () => {
-        run.done = true; box.hidden = true; demoOn = false;
-        app.store.saveProfile({ simonSeen: true });
-        resolve();
-      };
-    });
+    dsay.innerHTML = 'Watch the faces…';
+    for (const m of ['smile', 'brows', 'lion']) {
+      if (!alive) return;
+      face.update(MOVE_INFO[m].face); await sleep(1300); face.update({}); await sleep(600);
+    }
+    if (!alive) return;
+    dsay.innerHTML = '…then copy them back.<br>Relax after each one.';
+    await sleep(3200);
+    endDemo();
+    box.hidden = true; demoOn = false;
+    app.store.saveProfile({ simonSeen: true });
   }
   $(el, '#help').onclick = () => { if (!demoOn) showDemo(); };
 
@@ -234,7 +223,8 @@ export function simon(app) {
   (async () => {
     roundEl.textContent = '';
     if (!profile.simonSeen) await showDemo();
-    else await waitTap(el, { float: true });
+    if (!alive) return;
+    await waitTap(el);
     if (!alive) return;
     await learn();
     if (!alive || !cal) return;

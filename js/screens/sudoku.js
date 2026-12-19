@@ -12,7 +12,7 @@ import { sfx } from '../ui/sound.js';
 import { makePuzzle } from '../games/sudoku-grid.js';
 import { createZonePicker } from '../games/zone-picker.js';
 
-export function sudoku(app, { cal }) {
+export function sudoku(app, { cal, started = false }) {
   const Z = CONFIG.sudoku;
   // More empty squares as the player's Sudoku level rises.
   const { solution, grid, order } = makePuzzle(Math.min(10, Z.blanks + gameLevel('sudoku') - 1));
@@ -79,8 +79,8 @@ export function sudoku(app, { cal }) {
   }
 
   (async () => {
-    // Start button sits right on the centre of the choose wheel.
-    await waitTap($(el, '#dialwrap'));
+    // One PLAY (unless the practice screen's PLAY already started it).
+    if (!started) await waitTap($(el, '#dialwrap'));
     if (!alive) return;
     fb.text('Aah… stop on your number');
     await sleep(2000);

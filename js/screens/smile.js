@@ -23,10 +23,10 @@ export function smile(app, { cal }) {
   const prevBest = app.store.best('smile', 'peakRaw');
 
   const el = h(`
-    <section class="screen">
-      <h2 class="game-title">Smile Warm-up</h2>
-      <div class="counter" id="rep"></div>
-      <div class="smile-me"><div id="me"></div><div class="say-bubble">SMILE WHEN<br>I SMILE!</div></div>
+    <section class="screen smile-wu">
+      <div class="smile-top"><h2 class="game-title">Smile Warm-up</h2><div class="counter" id="rep"></div></div>
+      <div class="say-bubble smile-say">SMILE WHEN I SMILE!</div>
+      <div class="smile-me"><div id="me"></div></div>
       <div class="match-stage">
         <figure class="match cam" id="camslot"></figure>
         <figure class="match you"><div id="you"></div></figure>

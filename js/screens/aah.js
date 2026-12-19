@@ -142,7 +142,7 @@ export function aah(app, { cal }) {
     fb.text('');
     say('');
     // One tap to start; after that the tries follow on by themselves, at a calm pace.
-    if (i === 0) await waitTap(slot, { label: 'Start' });
+    if (i === 0) await waitTap(slot);
     if (!alive) return null;
     // The face shows what to do straight away: a quick smile, then it says 'aah' (Sarah-Jane's voice).
     say('Let\'s go!');

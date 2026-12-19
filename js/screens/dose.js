@@ -9,7 +9,7 @@ export function newgame(app) {
       ${app.doseTrail()}
       <p class="headline">New game coming soon!</p>
       <div class="tile teal locked big-tile"><span class="tile-icon">✈️</span><span class="lock">🔒</span></div>
-      <button class="go-btn small" id="go" aria-label="Continue">${ICONS.next}</button>
+      <button class="go-btn small continue-btn" id="go" aria-label="Continue">${ICONS.cont}</button>
     </section>`);
   app.root.append(el);
   $(el, '#go').onclick = () => app.nextDose();

@@ -1,5 +1,5 @@
-// Therapist intro video before each warm-up (cropped and softened by tools/videos/make-videos.sh). The picture and the ▶ button show straight away;
-// a spinner shows if the video is still loading after you press play.
+// Therapist intro video before each warm-up (cropped and softened by tools/videos/make-videos.sh). It starts by itself
+// where the browser allows; otherwise the ▶ button shows. A spinner shows if the video is still loading.
 import { h, $ } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { createInkFace } from '../ui/inkfaces.js';
@@ -32,7 +32,7 @@ export function intro(app, { game }) {
         <div class="spinner" id="spin" hidden></div>
         <button class="play-overlay" id="playvid" aria-label="Play video">▶</button>
       </div>
-      <div class="intro-row"><div id="buddy"></div><button class="go-btn small" id="skip" aria-label="Go to the warm-up">${ICONS.next}</button></div>
+      <div class="intro-row"><div id="buddy"></div><button class="go-btn small continue-btn" id="skip" aria-label="Go to the warm-up">${ICONS.cont}</button></div>
     </section>`);
   app.root.append(el);
   const video = $(el, '#intro'), poster = $(el, '#poster'), playBtn = $(el, '#playvid'), spin = $(el, '#spin');
@@ -72,5 +72,8 @@ export function intro(app, { game }) {
   video.addEventListener('waiting', () => { spin.hidden = false; });
   playBtn.onclick = () => { playBtn.hidden = true; spin.hidden = !(video.readyState < 3); video.play().catch(() => { playBtn.hidden = false; spin.hidden = true; }); };
   $(el, '#skip').onclick = next;
+  // People arrive here with a tap, so most browsers let the video start by itself: one less button
+  // before the warm-up's PLAY. If the browser blocks it, the ▶ on the video stays.
+  playBtn.onclick();
   return () => { alive = false; video.pause(); };
 }
