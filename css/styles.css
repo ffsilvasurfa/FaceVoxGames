@@ -1028,6 +1028,9 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
    takes their shape and the play button sits low, over her shoulders rather than her face. */
 .intro .video-wrap { aspect-ratio: 406 / 530; height: auto; width: min(100%, 30rem); max-height: calc(100dvh - 15.5rem); }
 .intro .play-overlay { inset: auto 0 8% 0; }
+/* Beetle: ooh / eeh word under each move face (19 Dec) */
+.mc-word { font-size: 1rem; font-weight: 800; color: var(--blue-dark); letter-spacing: .03em; line-height: 1.1; }
+.bd-note { text-align: center; font-size: 1.05rem; color: var(--blue-dark); opacity: .8; margin: 0; }
 
 /* ======== Demo vs PLAY (shared by every game: js/ui/ready.js) ======== */
 /* Demo: the whole game goes grey and a DEMO banner sits at the top, so nobody thinks it is responding to them. */

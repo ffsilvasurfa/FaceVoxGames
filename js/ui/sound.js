@@ -64,4 +64,52 @@ export const sfx = {
     sparkle(0.55, 8);
   },
 };
+
+// A live 'what the camera sees' hum (Beetle, Fiona 19 Dec): a low note for an ooh, a high note for an eeh.
+// set(low, high) with 0..1 strengths; each note fades in with the strength and bends up a little as it grows.
+export function createHum({ low = 196, high = 659, vol = 0.12 } = {}) {
+  if (!ctx) return { set() {}, stop() {} };
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
+  const voice = (freq, type) => {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq; o2.type = 'sine'; o2.frequency.value = freq * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.25;
+    g.gain.value = 0;
+    o.connect(g); o2.connect(g2).connect(g); g.connect(out);
+    o.start(); o2.start();
+    return { o, o2, g, freq };
+  };
+  const lo = voice(low, 'triangle'), hi = voice(high, 'sine');
+  const level = (v) => (v < 0.12 ? 0 : Math.min(1, (v - 0.12) / 0.6));
+  function set(a, b) {
+    const t = ctx.currentTime;
+    for (const [vc, v] of [[lo, a], [hi, b]]) {
+      const k = level(v);
+      vc.g.gain.setTargetAtTime(k * vol, t, 0.05);
+      const fq = vc.freq * (1 + Math.min(1, v) * 0.12); // up to about two semitones as the shape grows
+      vc.o.frequency.setTargetAtTime(fq, t, 0.05); vc.o2.frequency.setTargetAtTime(fq * 2, t, 0.05);
+    }
+  }
+  function stop() {
+    const t = ctx.currentTime;
+    out.gain.setTargetAtTime(0, t, 0.05);
+    for (const vc of [lo, hi]) { vc.o.stop(t + 0.3); vc.o2.stop(t + 0.3); }
+    setTimeout(() => out.disconnect(), 400);
+  }
+  return { set, stop };
+}
+
+// Beetle movement noises.
+export const bug = {
+  // tiny scuttling feet across one tile
+  walk: () => { for (let i = 0; i < 6; i++) { noise({ dur: 0.04, from: 2500, to: 1800, vol: 0.12, delay: i * 0.065, q: 4 }); tone({ freq: 1400 - (i % 2) * 300, dur: 0.025, type: 'triangle', vol: 0.06, delay: i * 0.065 }); } },
+  // a swivel: short swish plus a little rising creak
+  turn: () => { noise({ dur: 0.3, from: 600, to: 2500, vol: 0.09 }); tone({ freq: 330, to: 520, dur: 0.28, type: 'sawtooth', vol: 0.025 }); },
+  // crunch of a fly: two quick snaps
+  chomp: () => { [0, 0.11].forEach((d) => { noise({ dur: 0.06, from: 3000, to: 900, vol: 0.2, delay: d, q: 2 }); tone({ freq: 240, to: 120, dur: 0.06, type: 'square', vol: 0.05, delay: d }); }); },
+  // a soft thud into a rock or the edge
+  bump: () => { tone({ freq: 140, to: 70, dur: 0.18, type: 'sine', vol: 0.4 }); noise({ dur: 0.1, from: 400, to: 200, vol: 0.12 }); },
+  // ooh / eeh recognised: a little chime on that note, so you know it counted
+  heard: (high) => { const f = high ? 988 : 294; tone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.18 }); tone({ freq: f * 1.5, dur: 0.18, type: 'sine', vol: 0.06, delay: 0.05 }); },
+};
 export { tone, noise };
