@@ -16,6 +16,7 @@
 //    in the browser: the words light up in time with the tune.
 //    A verse can also use other tune lines (e.g. a chorus): { tune: [4, 5, 6, 7], lines: [...] }.
 //  - intro: bars of the first chord before singing, and between verses.
+//  - crowd: true for a terrace/stadium feel: a wordless crowd choir, claps and a cheer at the end.
 export const SONGS = [
   {
     id: 'scarborough',
@@ -37,6 +38,29 @@ export const SONGS = [
       ['Are you go-ing to Scar-bo-rough Fair?', 'Pars-ley, sage, rose-ma-ry and thyme;', 'Re-mem-ber me to one who lives there,', 'For once she was a true love of mine.'],
       ['Tell her to make me a cam-bric shirt,', 'Pars-ley, sage, rose-ma-ry and thyme;', 'With-out a-ny seam or nee-dle-work,', 'And then she\'ll be a true love of mine.'],
       ['Tell her to find me an a-cre of land,', 'Pars-ley, sage, rose-ma-ry and thyme;', 'Be-tween the salt wa-ter and the sea strand,', 'And then she\'ll be a true love of mine.'],
+    ],
+  },
+  {
+    id: 'saints',
+    title: 'When the Saints',
+    icon: '🎺',
+    // Traditional American spiritual, sung at football grounds for decades; tune and words are public domain.
+    source: 'Traditional (spiritual)',
+    beats: 4,
+    bpm: 100,
+    intro: 1,
+    crowd: true, // a crowd sings along (wordless "aah" voices), claps on 2 and 4, and cheers at the end
+    tune: [
+      { notes: '_ C4 E4 F4 G4:4', chords: 'C:4 C:4' },
+      { notes: '_ C4 E4 F4 G4:4', chords: 'C:4 C:4' },
+      { notes: '_ C4 E4 F4 G4:2 E4:2 C4:2 E4:2 D4:4', chords: 'C:4 C:4 G7:4 G7:4' },
+      { notes: '_ E4 E4 D4 C4:3 C4 E4:2 G4:2 G4 F4:2 F4', chords: 'C:4 C:4 C7:4 F:4' },
+      { notes: '_ C4 E4 F4 G4:2 E4:2 C4:2 D4:2 C4:4', chords: 'C:4 C:4 G7:4 C:4' },
+    ],
+    verses: [
+      ['Oh when the saints', 'go march-ing in,', 'Oh when the saints go march-ing in,', 'Oh Lord, I want to be in that num-ber,', 'Oh when the saints go march-ing in.'],
+      ['Oh when the sun', 're-fuse to shine,', 'Oh when the sun re-fuse to shine,', 'Oh Lord, I want to be in that num-ber,', 'Oh when the sun re-fuse to shine.'],
+      ['Oh when the stars', 'fall from the sky,', 'Oh when the stars fall from the sky,', 'Oh Lord, I want to be in that num-ber,', 'Oh when the saints go march-ing in.'],
     ],
   },
 ];
@@ -103,8 +127,11 @@ export function buildSong(song, verses = song.verses.length) {
     spec.lines.forEach((text, li) => {
       const t = song.tune[spec.tune[li]];
       const notes = parseSpans(t.notes);
+      // Rests before the first word (a pickup) just delay it.
+      let lead = 0;
+      while (notes.length && notes[0].p === '_') lead += notes.shift().beats;
       const syls = fit(syllables(text), notes);
-      let b = beat;
+      let b = beat + lead;
       for (const s of syls) {
         s.start = b;
         s.beats = s.notes.reduce((a, n) => a + n.beats, 0);
@@ -128,9 +155,6 @@ export function buildSong(song, verses = song.verses.length) {
 }
 
 export const normWord = (w) => w.toLowerCase().replace(/[’']/g, '').replace(/[^a-z]/g, '');
-// Little words that speech recognition often drops or mishears: shown, but not counted for clarity.
-export const SMALL_WORDS = new Set(['a', 'an', 'the', 'and', 'to', 'of', 'or', 'in', 'on', 'at', 'is', 'it', 'me', 'my', 'be', 'for', 'her', 'you', 'we', 'he', 'she', 'so', 'as', 'by', 'up']);
-
 // Chord name -> MIDI notes (root position, around the octave below middle C).
 export function chordNotes(name) {
   const m = /^([A-G])([#b]?)(m(?!aj))?(maj7|7)?$/.exec(name);
