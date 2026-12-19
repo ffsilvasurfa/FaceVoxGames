@@ -669,7 +669,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 /* Pet (reworked 13 Dec: she wanders, asks at the bowl or with a play bow, sleeps by herself) */
 /* ---- Pet: prompt at the top, a little room in the middle, bars at the bottom ---- */
 .petgame { gap: .55rem; }
-.pet-top { display: flex; gap: .55rem; align-items: stretch; }
+.pet-top { display: flex; gap: .55rem; align-items: stretch; position: relative; z-index: 9; } /* stays clear above the PLAY veil, so the how-to can be read */
 .pet-cam { flex: none; width: 6.4rem; height: 6.4rem; border-radius: 18px; overflow: hidden; background: #000;
   border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
 .pet-prompt { position: relative; flex: 1; min-height: 6.4rem; display: flex; align-items: center; justify-content: center; gap: .45rem;
