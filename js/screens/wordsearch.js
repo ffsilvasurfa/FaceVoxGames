@@ -7,10 +7,9 @@
 // If speech can't work on this phone, tapping a letter reveals the word it belongs to.
 // With { demo: true } a short teddy demo comes first.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { music } from '../ui/music.js';
 import { makeWordSearch } from '../games/wordsearch-grid.js';
@@ -48,7 +47,6 @@ function wordsearchDemo(app, cal) {
       <div class="ws-demo-row"><div id="buddy"></div><div class="say-bubble" id="say">Find a word…</div></div>
       <div class="ws-demo-grid">${gridSvg(grid, 'demogrid')}</div>
       <div class="ws-slots"><div class="ws-slot" id="dslot"><span></span><span></span><span></span></div></div>
-      <button class="go-btn small" id="go" aria-label="Your turn">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
   const buddy = createCharacter('player');
@@ -56,9 +54,9 @@ function wordsearchDemo(app, cal) {
   $(el, '#buddy').replaceWith(buddy.el);
   const svg = $(el, '#demogrid'), say = $(el, '#say');
   let alive = true;
-  $(el, '#go').onclick = () => app.go('words', { cal });
+  const endDemo = demoMode(el);
   (async () => {
-    while (alive) {
+    for (let pass = 0; pass < 1 && alive; pass++) {
       svg.querySelector('.ws-found').innerHTML = '';
       svg.querySelectorAll('text').forEach((t) => t.classList.remove('lit', 'scan'));
       $(el, '#dslot').querySelectorAll('span').forEach((s) => (s.textContent = ''));
@@ -77,6 +75,9 @@ function wordsearchDemo(app, cal) {
       say.textContent = 'Found it!';
       await sleep(2600);
     }
+    // Shown once in grey, then the game opens with its PLAY button.
+    endDemo();
+    if (alive) app.go('words', { cal });
   })();
   return () => { alive = false; };
 }

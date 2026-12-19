@@ -4,12 +4,11 @@
 // it just doesn't count. 10 hoops per flight.
 // With { demo: true } the teddy flies one hoop on its own first (onboarding), then "Your turn".
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 import { createLevelBar } from '../ui/levelbar.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 
 const HOOPS = 10;
@@ -31,7 +30,6 @@ export function plane(app, { cal, demo = false }) {
         <canvas id="sky" aria-label="Plane game"></canvas>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say">Aah to fly up!</div></div>
         <div id="lbwrap" class="plane-lb"></div>
-        <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
       </div>
       <p class="feedback big" id="msg"></p>
     </section>`);
@@ -259,6 +257,7 @@ export function plane(app, { cal, demo = false }) {
       // Onboarding: the teddy flies through one hoop by itself, saying aah to climb.
       const demoBox = $(el, '#demo');
       demoBox.hidden = false;
+      const endDemo = demoMode(el);
       count.textContent = '';
       // Autopilot: hold aah while below the hoop, stop when level with it.
       // Sarah-Jane's real 'aah' plays while the teddy climbs.
@@ -270,13 +269,8 @@ export function plane(app, { cal, demo = false }) {
       hoops = [];
       await flight(1, 0.75);
       autopilot = null; stopDemoSound();
+      endDemo();
       if (!alive) return;
-      $(el, '#demo .cue-say').textContent = 'Your turn!';
-      buddy.update({ smileL: 1, smileR: 1 });
-      const go = $(el, '#go');
-      go.hidden = false;
-      await new Promise((r) => (go.onclick = r));
-      go.hidden = true;
       demoBox.hidden = true;
     }
     count.textContent = `0/${HOOPS}`;

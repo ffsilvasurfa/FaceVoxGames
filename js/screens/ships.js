@@ -8,9 +8,8 @@
 // Level 1 is a 6x6 sea with 3 ships; 8x8 at level 2; the full 10x10 from level 3.
 // If speech can't work here, tap a square to aim instead.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
 import { music } from '../ui/music.js';
 import { createListener, speechSupported } from '../engine/speech.js';
@@ -117,15 +116,14 @@ function shipsDemo(app, cal) {
       <h2 class="game-title">Battleships</h2>
       <div class="say-bubble" id="say">Say a square</div>
       <div class="sh-wrap enemy">${boardSvg(n, 'demo')}</div>
-      <button class="go-btn small" id="go" aria-label="Your turn">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
   const svg = $(el, '#demo'), say = $(el, '#say');
   let alive = true;
-  $(el, '#go').onclick = () => app.go('ships', { cal });
+  const endDemo = demoMode(el);
   const marks = svg.querySelector('.sh-marks');
   (async () => {
-    while (alive) {
+    for (let pass = 0; pass < 1 && alive; pass++) {
       marks.innerHTML = ''; clearAim(svg);
       say.textContent = 'Say a word and a number';
       await sleep(2200); if (!alive) return;
@@ -141,6 +139,9 @@ function shipsDemo(app, cal) {
       say.textContent = 'Say "no" to change your mind';
       await sleep(2600);
     }
+    // Shown once in grey, then the game opens with its PLAY button.
+    endDemo();
+    if (alive) app.go('ships', { cal });
   })();
   return () => { alive = false; };
 }

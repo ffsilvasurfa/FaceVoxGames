@@ -15,11 +15,10 @@
 // the session ends at 8 in a row or after two misses on the same round.
 // Faces appear only to teach (the left cat shows each move; your cat mirrors you).
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createInkFace, ACCENT, BLUSH_YOU } from '../ui/inkfaces.js';
 import { celebration } from '../ui/art.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
 import { MOVES, MOVE_INFO, faceRaw, quantile, buildCalibration, createReader, extend, startLength, MAX_LENGTH, TRIES } from '../games/simon-logic.js';
 
@@ -53,7 +52,6 @@ export function simon(app) {
       <div class="beetle-demo simon-demo" id="demo" hidden>
         <div class="bd-say" id="dsay"></div>
         <div class="cc-stage small"><figure class="cc-side copy"><div id="dcopy"></div><figcaption>Copy me</figcaption></figure><figure class="cc-side you"><div id="dyou"></div><figcaption>You</figcaption></figure></div>
-        <button class="go-btn small" id="dgo" aria-label="Start">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
@@ -236,45 +234,35 @@ export function simon(app) {
     party.hidden = true; party.innerHTML = '';
   }
 
-  // ---------- Demo (first time, and the ? button) ----------
-  function showDemo() {
+  // ---------- Demo (first time, and the ? button): shown once, in grey (the demo look) ----------
+  async function showDemo() {
     demoOn = true;
     const box = $(el, '#demo'), dsay = $(el, '#dsay');
     box.hidden = false;
-    // Two cats: the left one shows a move, then turns to watch the right one (you) copy it.
+    const endDemo = demoMode(el);
+    // Two cats: the left one shows the faces, then turns to watch the right one (you) copy them.
     const face = cat(ACCENT, 'The cat to copy'), me = cat(BLUSH_YOU, 'Your cat');
     $(el, '#dcopy').replaceChildren(face.el); $(el, '#dyou').replaceChildren(me.el);
-    const run = { done: false };
-    const over = () => run.done || !alive;
-    (async () => {
-      const seq = ['smile', 'brows', 'lion'];
-      while (!over()) {
-        face.update({}); me.update({});
-        dsay.innerHTML = 'This cat shows some faces…';
-        for (const m of seq) {
-          if (over()) return;
-          face.update(MOVE_INFO[m].face); await sleep(1300); face.update({}); await sleep(600);
-        }
-        if (over()) return;
-        dsay.innerHTML = 'This cat is <b>you</b>.<br>Copy the faces back.';
-        face.update({ turn: TURN, look: { x: 0.5, y: 0 } });
-        await sleep(900);
-        for (const m of seq) {
-          if (over()) return;
-          me.update(MOVE_INFO[m].face); await sleep(1100); me.update({}); await sleep(700);
-        }
-        if (over()) return;
-        dsay.innerHTML = 'Relax after each one.';
-        face.update({}); await sleep(2200);
-      }
-    })();
-    return new Promise((resolve) => {
-      $(el, '#dgo').onclick = () => {
-        run.done = true; box.hidden = true; demoOn = false;
-        app.store.saveProfile({ simonSeen: true });
-        resolve();
-      };
-    });
+    const seq = ['smile', 'brows', 'lion'];
+    dsay.innerHTML = 'This cat shows some faces…';
+    for (const m of seq) {
+      if (!alive) return;
+      face.update(MOVE_INFO[m].face); await sleep(1300); face.update({}); await sleep(600);
+    }
+    if (!alive) return;
+    dsay.innerHTML = 'This cat is <b>you</b>.<br>Copy the faces back.';
+    face.update({ turn: TURN, look: { x: 0.5, y: 0 } });
+    await sleep(900);
+    for (const m of seq) {
+      if (!alive) return;
+      me.update(MOVE_INFO[m].face); await sleep(1100); me.update({}); await sleep(700);
+    }
+    if (!alive) return;
+    dsay.innerHTML = 'Relax after each one.';
+    face.update({}); await sleep(2000);
+    endDemo();
+    box.hidden = true; demoOn = false;
+    app.store.saveProfile({ simonSeen: true });
   }
   $(el, '#help').onclick = () => { if (!demoOn) showDemo(); };
 
@@ -282,7 +270,8 @@ export function simon(app) {
   (async () => {
     roundEl.textContent = '';
     if (!profile.simonSeen) await showDemo();
-    else await waitTap(el, { float: true });
+    if (!alive) return;
+    await waitTap(el);
     if (!alive) return;
     mirror = true; // your cat follows your face only once you've pressed start
     await learn();

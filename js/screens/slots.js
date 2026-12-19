@@ -12,11 +12,10 @@
 // Faces appear only to teach the moves (the Pebble demo and the move cards); wins get the starburst.
 // The game's own sounds never count as the player's "go": the mic is ignored while they play.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
 import { celebration } from '../ui/art.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { createGestures, browRaw } from '../engine/gestures.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
@@ -110,7 +109,6 @@ export function slots(app, { cal }) {
       <div class="beetle-demo slots-demo" id="demo" hidden>
         <div class="bd-say" id="dsay"></div>
         <div class="sd-row"><div id="dface"></div><div id="dstall" class="sd-stall"></div></div>
-        <button class="go-btn small" id="dgo" aria-label="Start">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
@@ -182,11 +180,14 @@ export function slots(app, { cal }) {
   }
 
   // ---------- Demo: the Pebble shows the moves on a little stall of its own ----------
-  // Returns as soon as the button is tapped (the little show stops wherever it is).
+  // Shown once, in grey (the demo look); the PLAY button comes after it.
   function showDemo() {
     demoOn = true;
     const box = $(el, '#demo'), say = $(el, '#dsay');
     box.hidden = false;
+    const endDemo = demoMode(el);
+    let finish;
+    const finished = new Promise((r) => (finish = r));
     const face = createCharacter('mascot'); face.el.classList.add('bd-teddy');
     $(el, '#dface').replaceChildren(face.el);
     const run = { done: false, ds: null };
@@ -194,7 +195,7 @@ export function slots(app, { cal }) {
     const pose = async (st, ms) => { face.update(st); await sleep(ms); };
     (async () => {
       const dreels = newReels(4);
-      while (!over()) {
+      for (let pass = 0; pass < 1 && !over(); pass++) {
         spin(dreels);
         // set the crates up so the show ends with four of a kind
         const want = dreels[0].strip[dreels[0].pos];
@@ -224,15 +225,14 @@ export function slots(app, { cal }) {
         await pose({ smileL: 0.6, smileR: 0.6 }, 2600);
       }
       if (run.ds) run.ds.stop();
+      finish();
     })();
-    return new Promise((resolve) => {
-      $(el, '#dgo').onclick = () => {
-        run.done = true; box.hidden = true; demoOn = false;
-        deafUntil = performance.now() + 1200; // the show's last sounds may still be playing
-        app.store.saveProfile({ slotsSeen: true });
-        gestures.reset(); queue = null;
-        resolve();
-      };
+    return finished.then(() => {
+      run.done = true; box.hidden = true; demoOn = false;
+      endDemo();
+      deafUntil = performance.now() + 1200; // the show's last sounds may still be playing
+      app.store.saveProfile({ slotsSeen: true });
+      gestures.reset(); queue = null;
     });
   }
   $(el, '#help').onclick = () => { if (!demoOn) showDemo(); };
@@ -318,9 +318,10 @@ export function slots(app, { cal }) {
 
   (async () => {
     showRolls(ROLLS); showCoins(); spinsEl.textContent = `0/${SPINS}`;
-    // First time: the demo, whose button starts the game (one tap). After that: one tap on ▶.
+    // First time: the demo (in grey). Then one tap on PLAY.
     if (!profile.slotsSeen) await showDemo();
-    else await waitTap(el, { float: true });
+    if (!alive) return;
+    await waitTap(el);
     if (!alive) return;
     await calibrateFrown();
     for (let n = 1; n <= SPINS && alive; n++) await playSpin(n);
