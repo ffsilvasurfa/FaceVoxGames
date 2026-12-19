@@ -6,10 +6,9 @@
 // Puzzles get bigger and trickier level by level (see games/beetle-levels.js). The beetle's level
 // is saved; each session plays 3 puzzles. Nothing ever ends badly: a hungry beetle just tries again.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { makeLevel, movesForLevel, MOVE_INTRO, DIRS } from '../games/beetle-levels.js';
 import { createGestures, browRaw } from '../engine/gestures.js';
@@ -144,7 +143,6 @@ export function beetle(app, { cal }) {
       <div class="lost" id="lost" hidden>📱🙂</div>
       <div class="beetle-demo" id="demo" hidden>
         <div class="bd-card"><div id="dteddy"></div><div class="bd-side"><div class="bd-say" id="dsay"></div><div id="dboard" class="bd-board"></div></div></div>
-        <button class="go-btn small" id="dgo" aria-label="Got it">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
@@ -181,9 +179,10 @@ export function beetle(app, { cal }) {
     $(el, '#dteddy').replaceChildren(teddy.el);
     const mini = createBoard(demoLevel(move));
     $(el, '#dboard').replaceChildren(mini.el);
+    // Shown once, in grey (the demo look), then it carries on by itself.
+    const endDemo = demoMode(el);
     let done = false;
-    $(el, '#dgo').onclick = () => { done = true; };
-    while (alive && !done) {
+    for (let pass = 0; pass < 1 && alive && !done; pass++) {
       mini.reset(); teddy.update({}); await sleep(700);
       // the face builds up and holds...
       for (let k = 0; k <= 1 && !done; k += 0.1) { const f = {}; for (const [a, v] of Object.entries(MOVE_INFO[move].face)) f[a] = v * k; teddy.update(f); await sleep(60); }
@@ -192,6 +191,7 @@ export function beetle(app, { cal }) {
       teddy.update({}); await mini.act(move);
       await sleep(1500);
     }
+    endDemo();
     box.hidden = true;
     demoOn = false;
     seen.add(move);

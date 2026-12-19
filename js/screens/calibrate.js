@@ -30,7 +30,7 @@ export function calibrate(app, { next = 'games' }) {
   // Each step is shown first and starts only when the player taps.
   // One tap to start (step 1); the later steps follow on by themselves after a calm pause.
   let started = false;
-  const ready = async () => { if (!started) { started = true; await waitTap(dialwrap); } else await sleep(1800); return alive; };
+  const ready = async () => { if (!started) { started = true; await waitTap(dialwrap, { word: 'START', label: 'Start' }); } else await sleep(1800); return alive; };
 
   async function countdown() {
     const save = cue.innerHTML;

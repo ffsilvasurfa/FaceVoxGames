@@ -2,7 +2,6 @@
 // "Say aah to select [flashing number]" -> "You selected N!" -> after 3 correct, "Try Sudoku".
 import { waitTap } from '../ui/ready.js';
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { sfx } from '../ui/sound.js';
 import { createZonePicker } from '../games/zone-picker.js';
 
@@ -13,14 +12,13 @@ export function sudokuTrain(app, { cal }) {
       <p class="headline" id="say"></p>
       <div class="train-dial"><div id="dialwrap"></div><div id="lbwrap"></div></div>
       <div class="train-score" id="score"></div>
-      <button class="go-btn small" id="go" aria-label="Try Sudoku" hidden>${ICONS.next}</button>
       <button class="btn skip-train" id="skiptrain" aria-label="Skip practice, go to Sudoku">⏩ <span class="mini-grid">1 2<br>3 4</span></button>
     </section>`);
   app.root.append(el);
   const picker = createZonePicker(app, cal);
   $(el, '#dialwrap').append(picker.dial.el);
   $(el, '#lbwrap').append(picker.levelBar.el);
-  const say = $(el, '#say'), score = $(el, '#score'), go = $(el, '#go');
+  const say = $(el, '#say'), score = $(el, '#score');
   const flashZone = (n) => picker.dial.el.querySelectorAll('[data-z]').forEach((z) => z.classList.toggle('flash', +z.dataset.z === n - 1));
   const big = (n) => `<span class="flash-num">${n}</span>`;
   const NEED = 3;
@@ -29,7 +27,6 @@ export function sudokuTrain(app, { cal }) {
   showScore();
 
   $(el, '#skiptrain').onclick = () => { app.store.saveProfile({ sudokuTrained: true }); app.go('sudoku', { cal }); };
-  go.onclick = () => { app.store.saveProfile({ sudokuTrained: true }); app.go('sudoku', { cal }); };
 
   (async () => {
     say.innerHTML = 'Pick a number with aah';
@@ -57,7 +54,11 @@ export function sudokuTrain(app, { cal }) {
     $(el, '#skiptrain').hidden = true;
     sfx.fanfare();
     say.textContent = 'Try Sudoku!';
-    go.hidden = false;
+    // This PLAY starts Sudoku itself (the Sudoku screen then begins straight away, without a second PLAY).
+    await waitTap(el, { label: 'Play Sudoku' });
+    if (!alive) return;
+    app.store.saveProfile({ sudokuTrained: true });
+    app.go('sudoku', { cal, started: true });
   })();
 
   return () => { alive = false; picker.destroy(); };
