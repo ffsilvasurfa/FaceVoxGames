@@ -36,7 +36,7 @@ import { simon } from './screens/simon.js';
 import { crossword } from './screens/crossword.js';
 import { faceMirror } from './screens/mirror.js';
 
-const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, ships, slots, simon, crossword, mirror: faceMirror, moves: (a, p) => faceMirror(a, { ...p, game: true }) };
+const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, results, settings, newgame, doseDone, sudoku, golf, sudokuTrain, golfDemo, plane, stack: tower, words: wordsearch, ladder, beetle, cow, pet, drive, voyage, bowling, sing, ships, slots, simon, crossword, moves: faceMirror };
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;

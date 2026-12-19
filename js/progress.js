@@ -35,10 +35,10 @@ export const GAMES = [
   { id: 'slots', title: 'Fruit', icon: '🍒', color: 'yellow', type: 'face', kind: 'play', unlock: 3, cal: 'face' },
   // Smile Simon: copy the Pebble's run of face moves (smile, eyebrows up, kiss, lion face); it grows by one each time.
   { id: 'simon', title: 'Simon', icon: '🧠', color: 'teal', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
-  // Face Mirror (18 Dec, Sarah): your face with the live tracking mesh. A tool, not a game: always open, no stars.
-  { id: 'mirror', title: 'Mirror', icon: '🪞', color: 'purple', type: 'face', kind: 'tool', unlock: 1, cal: 'face' },
-  // Face Moves: move the part of the face that glows on the mesh; goals adapt to your own range.
-  { id: 'moves', title: 'Face Moves', icon: '🕸️', color: 'blue', type: 'face', kind: 'play', unlock: 1, cal: 'face' },
+  // Mirror (18 Dec, Sarah; id 'moves' from its first name, Face Moves): your face with the live tracking
+  // mesh; move the part that glows. Goals adapt to your own range. (A separate free Mirror tool was
+  // dropped 19 Dec: Fiona found the two the same.)
+  { id: 'moves', title: 'Mirror', icon: '🪞', color: 'purple', type: 'face', kind: 'play', unlock: 1, cal: 'face' },
   { id: 'beetle', title: 'Beetle', icon: '🪲', color: 'green', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
 ];
 export const game = (id) => GAMES.find((g) => g.id === id);
@@ -83,7 +83,7 @@ export function highScore(id) {
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
     case 'slots': return '🪙' + max((s) => s.coins || 0);
     case 'simon': return '🧠' + max((s) => s.longest || 0);
-    case 'moves': return '🕸️' + ss.length;
+    case 'moves': return '🪞' + ss.length;
     case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'cow': return max((s) => s.clean) + '/' + ss[0].total;
     case 'drive': { const t = ss.filter((s) => s.time).map((s) => s.time); return t.length ? Math.min(...t) + 's' : null; }
@@ -116,7 +116,6 @@ export function warmupsDoneToday() {
 // Why a game can't be played right now: 'level', 'warmup', or null if it can.
 export function lockReason(g) {
   if (!isUnlocked(g)) return 'level';
-  if (g.kind === 'tool') return null; // the Mirror is always open
   if (g.kind !== 'warmup' && !store.settings().unlockAll && !warmupsDoneToday()) return 'warmup';
   return null;
 }
