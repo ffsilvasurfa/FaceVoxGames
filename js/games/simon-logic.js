@@ -1,4 +1,4 @@
-// Smile Simon: the rules and the face-move reader (no screen code here).
+// Copycat (was Smile Simon): the rules and the face-move reader (no screen code here).
 //
 // Four face moves the face tracker (MediaPipe blendshapes) sees well with the phone 70-90 cm away:
 //   smile  - mouth corners up (mouthSmileLeft/Right): the strongest, most reliable signal
