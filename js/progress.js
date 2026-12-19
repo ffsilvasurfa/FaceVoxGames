@@ -63,7 +63,8 @@ export function starsFor(id, s) {
       : s.clarity >= 60 ? 3 : s.clarity >= 30 ? 2 : 1; // generous: recognisers find singing hard
     case 'ships': return s.won ? 3 : s.sunk >= s.total / 2 ? 2 : 1;
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
-    case 'stack': return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
+    case 'stack': { const h = s.height ?? s.blocks; if (s.height == null) return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
+      return h >= 20 || (s.record && h >= 5) ? 3 : h >= 10 ? 2 : 1; } // endless wall: height, or beating your best
     case 'plane': return s.hoops >= s.total * 0.8 ? 3 : s.hoops >= s.total * 0.5 ? 2 : 1;
     case 'bowling': return s.score >= s.maxScore * 0.7 ? 3 : s.score >= s.maxScore * 0.45 ? 2 : 1;
     case 'golf': return s.score >= s.maxScore * 0.8 ? 3 : s.score >= s.maxScore * 0.5 ? 2 : 1;
@@ -94,7 +95,7 @@ export function highScore(id) {
     case 'sing': { const c = ss.filter((s) => s.clarity != null).map((s) => s.clarity); return c.length ? '🗣️' + Math.max(...c) + '%' : '🎤' + max((s) => s.linesSung || 0); }
     case 'ships': { const w = ss.filter((s) => s.won).length; return w ? '🏆' + w : '🚢' + max((s) => s.sunk || 0); }
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
-    case 'stack': return Math.round(max((s) => s.width || 0) * 100) + '%';
+    case 'stack': return '🧱' + max((s) => s.height ?? s.blocks ?? 0);
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;
     case 'bowling': return '🎳' + max((s) => s.score);
     default: return null;
