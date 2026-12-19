@@ -8,10 +8,9 @@
 // quickly: a speedometer and a journey clock show how you're doing.
 // With { demo: true } the teddy drives up to one light first.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 
@@ -31,7 +30,6 @@ export function drive(app, { cal, demo = false }) {
       <div class="tower-stage">
         <canvas id="cv" aria-label="Drive"></canvas>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Aah to drive</div></div>
-        <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
       </div>
       <p class="feedback big" id="msg"></p>
     </section>`);
@@ -269,6 +267,7 @@ export function drive(app, { cal, demo = false }) {
       tripLen = SPACING + 8;
       const demoBox = $(el, '#demo'), say = $(el, '#demosay');
       demoBox.hidden = false;
+      const endDemo = demoMode(el);
       autopilot = () => {
         const l = lights[0];
         const stopNow = (l.state === 'amber' || l.state === 'red') && l.at - pos < 12;
@@ -281,13 +280,9 @@ export function drive(app, { cal, demo = false }) {
       await trip();
       autopilot = null;
       buddy.el.classList.remove('aahing');
+      endDemo();
       if (!alive) return;
-      say.textContent = 'Your turn!';
-      buddy.update({ smileL: 1, smileR: 1 });
-      const go = $(el, '#go');
-      go.hidden = false;
-      await new Promise((r) => (go.onclick = r));
-      go.hidden = true; demoBox.hidden = true;
+      demoBox.hidden = true;
     }
     setup(LIGHTS);
     msg.textContent = 'Aah to drive';

@@ -12,7 +12,7 @@
 import { h, $, sleep, clamp, median, percentile } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode, continueTap } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 import { COUNTRIES } from '../games/world-map.js';
@@ -636,6 +636,7 @@ export function voyage(app, { cal, demo = false }) {
   async function runDemo() {
     const demoBox = $(el, '#demo'), say = $(el, '#demosay');
     demoBox.hidden = false;
+    const endDemo = demoMode(el);
     const parts = [
       { say: 'Aah to sail ⛵', v: true, turn: 0, rate: 1 },
       { say: 'Rest… drift', v: false, turn: 0 },
@@ -653,9 +654,7 @@ export function voyage(app, { cal, demo = false }) {
     }
     autopilot = null;
     buddy.el.classList.remove('aahing');
-    say.textContent = 'Your turn!';
-    buddy.update({ smileL: 1, smileR: 1 });
-    await sleep(1600);
+    endDemo();
     demoBox.hidden = true;
   }
 
@@ -706,10 +705,11 @@ export function voyage(app, { cal, demo = false }) {
   }
 
   (async () => {
-    // The clue card: your passport so far and where today's stop is. One tap to set sail.
+    // The clue card: your passport so far and where today's stop is. ">>" moves on; PLAY comes just
+    // before you sail (after the pitch check and the demo), as in every game.
     showCard(passportHtml(state, { next: replay ? null : stop, tomorrow: replay }));
     if (replay) msg.textContent = `${stop.flag} Sail again?`;
-    await waitTap(card);
+    await continueTap(card);
     if (!alive) return;
     msg.textContent = '';
     hideCard();
@@ -718,6 +718,8 @@ export function voyage(app, { cal, demo = false }) {
     if (!alive) return;
     hideCard();
     if (demo) { await runDemo(); resetBoat(); }
+    if (!alive) return;
+    await waitTap(el);
     if (!alive) return;
     pitchEl.hidden = false;
     await waitForQuiet(app, gate, () => alive);

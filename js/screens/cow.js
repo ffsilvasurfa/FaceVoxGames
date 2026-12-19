@@ -1,37 +1,45 @@
-// Cow Jump. A friendly cow strolls across the fields. When a fence comes near, the ground before
-// it glows: SMILE any time while it glows and the cow gets ready and jumps the fence BY ITSELF at
-// the right moment. No timing skill needed (the original version was too hard to time).
-// The world also slows down while the glow is on. If no smile comes, the cow simply waits at the
-// fence until you smile: it never fails. 10 fences per round.
-// With { demo: true } the teddy shows one jump first.
+// Show Jumping (replaces Cow Jump, 19 Dec; the game id stays 'cow' so saved progress carries over).
+// A line-art horse walks up to each fence and STOPS in front of it. Smile, and it jumps by itself.
+// No timing to judge, and nothing is rushed: the horse waits as long as you need.
+// The bigger your smile (against your own calibration), the higher it soars and the better the rosette.
+// If a smile is slow to come, the smile needed eases down a little after a few seconds (Sarah: people
+// with smaller smiles must still finish), but it never gets harder.
+// The horse never touches a fence: the jump is worked out in the horse's own size (js/games/horse-rig.js,
+// checked by tools/check-horse.mjs). Your camera and your face sit side by side at the top.
+// With { demo: true } one fence is shown first, in grey, with the guide face doing the smiling.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
-import { sfx, tone } from '../ui/sound.js';
+import { waitTap, demoMode } from '../ui/ready.js';
+import { sfx, tone, noise } from '../ui/sound.js';
+import { LEGS, legPoints, poseAt, fenceShape, jumpPlan, minPeak, lift } from '../games/horse-rig.js';
 
 const FENCES = 10;
-const ON = 0.45, OFF = 0.3;
-const COW_X = 0.3;          // cow's place across the screen (fraction of width)
-const TAKEOFF = 0.13;       // fence distance ahead of the cow where it takes off
-const moo = () => { tone({ freq: 190, to: 150, dur: 0.55, type: 'sawtooth', vol: 0.05 }); tone({ freq: 95, to: 75, dur: 0.6, type: 'triangle', vol: 0.25 }); };
+const ON = 0.45, OFF = 0.3;      // smile needed (share of your calibrated range) to start / keep a gather
+const GATHER = 0.6;              // seconds of smiling before the horse goes
+const CROUCH = 0.35, FLY = 1.2, LAND = 0.4;
+const WALK = 130;                // u per second
+const BRAKE = 160;               // u per second²
+const BONUS = 30;                // extra height (u) for your biggest smile
+const HORSE_X = 120;             // the horse's barrel middle, in u from the left edge
+const INK = '#1f2a33', SOFT = '#9aa3aa', PAPER = '#fffdf8', ACC = '#2f6fd0', ACC2 = '#e2574c';
+
+const clip = () => tone({ freq: 620 + Math.random() * 80, to: 420, dur: 0.05, type: 'triangle', vol: 0.12 });
+const nicker = () => { [0, 0.16, 0.3].forEach((d, i) => tone({ freq: 210 - i * 14, to: 170 - i * 14, dur: 0.14, type: 'sawtooth', vol: 0.035, delay: d })); };
+const thud = () => { tone({ freq: 130, to: 60, dur: 0.22, type: 'triangle', vol: 0.4 }); noise({ dur: 0.18, from: 900, to: 200, vol: 0.06 }); };
 
 export function cow(app, { cal, demo = false }) {
   const level = gameLevel('cow');
-  const speed = Math.min(0.3, 0.17 + 0.02 * (level - 1));   // screen widths per second
-  const zone = Math.max(0.3, 0.5 - 0.03 * (level - 1));      // how far ahead of take-off the glow starts
-  const slow = Math.min(0.7, 0.45 + 0.04 * (level - 1));     // speed factor while the glow is on
   const span = Math.max(0.05, cal.max - cal.rest);
   const el = h(`
-    <section class="screen tower cowgame">
-      <div class="plane-top"><div class="counter" id="count"></div></div>
-      <div class="tower-stage">
-        <canvas id="cv" aria-label="Cow jump"></canvas>
-        <div class="tower-cam" id="camslot"></div>
-        <div class="tower-you"><div id="you"></div></div>
-        <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Smile when it glows</div></div>
-        <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
+    <section class="screen sj">
+      <div class="sj-top">
+        <div class="sj-cam" id="camslot"></div>
+        <div class="sj-face" id="face"></div>
+      </div>
+      <div class="sj-stage">
+        <canvas id="cv" aria-label="Show jumping"></canvas>
+        <div class="counter sj-count" id="count"></div>
       </div>
       <p class="feedback big" id="msg"></p>
       <div class="lost" id="lost" hidden>📱🙂</div>
@@ -40,243 +48,326 @@ export function cow(app, { cal, demo = false }) {
   const canvas = $(el, '#cv'), g = canvas.getContext('2d'), msg = $(el, '#msg'), count = $(el, '#count'), lost = $(el, '#lost');
   app.showCamera($(el, '#camslot'));
   const you = createCharacter('player', { label: 'You' });
-  $(el, '#you').replaceWith(you.el);
-  you.el.classList.add('tower-you-char');
-  const buddy = createCharacter('mascot');
-  buddy.el.classList.add('plane-buddy');
-  $(el, '#buddy').replaceWith(buddy.el);
+  const guide = createCharacter('mascot');
+  const faceSlot = $(el, '#face');
+  faceSlot.append(demo ? guide.el : you.el);
 
-  let W = 300, H = 400, dpr = 1;
+  let W = 300, H = 400, dpr = 1, s = 1, groundY = 300;
   function resize() {
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    groundY = H * 0.8;
+    // ONE scale for everything: the horse, its jump and the fences grow and shrink together.
+    s = Math.min(W / 330, (groundY - 12) / 250);
   }
   resize();
   window.addEventListener('resize', resize);
 
-  let alive = true, autopilot = null, smiling = false, running = false;
-  let dist = 0;               // how far the world has scrolled (screen widths)
-  let fences = [];            // { at (world x), state: 'ahead'|'ready'|'waiting'|'jumped', clean }
-  let jump = null;            // { t } seconds since take-off
-  let cleared = 0, clean = 0, walkT = 0;
-  const hearts = [];
-  const JUMP_T = 1.0;
+  // ---------- the course ----------
+  function fenceFor(i, n) {
+    const step = n > 1 ? i / (n - 1) : 0;
+    const kind = level >= 2 && i % 3 === 2 ? 'oxer' : 'upright';
+    const height = Math.round(Math.min(56, 34 + 2 * (level - 1) + 10 * step));
+    const f = fenceShape(kind, height);
+    f.plan = jumpPlan(f);
+    f.need = minPeak(f, f.plan);
+    f.color = i % 2 ? ACC2 : ACC;
+    return f;
+  }
+  let fences = [], fi = 0, dist = 0, v = 0;
+  function setup(n) {
+    fences = [];
+    let x = HORSE_X + 360;
+    for (let i = 0; i < n; i++) { const f = fenceFor(i, n); f.x = x; fences.push(f); x += 520; }
+    fi = 0; dist = 0; v = 0; state = 'go'; cleared = 0; clean = 0; rosettes = [];
+  }
+
+  // ---------- state ----------
+  let alive = true, running = false, autopilot = null, smile = 0;
+  let state = 'go', stT = 0, walkPh = 0, hold = 0, peak = 0, waitT = 0, jumpFrom = 0, jumpPeak = 0;
+  let cleared = 0, clean = 0, rosettes = [], burst = null, lastStep = 0;
+  const fence = () => fences[fi];
+  const ahead = () => fence().x - dist - HORSE_X;   // fence centre ahead of the horse's middle
 
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || !!autopilot;
-    const p = f.facePresent ? (f.smileRaw - cal.rest) / span : 0;
-    if (autopilot) smiling = autopilot();
-    else smiling = smiling ? p > OFF : p > ON;
-    if (!autopilot) you.update({ smileL: Math.min(1, Math.max(0, (f.smileLeft - cal.rest) / span)), smileR: Math.min(1, Math.max(0, (f.smileRight - cal.rest) / span)) });
+    if (autopilot) smile = autopilot();
+    else {
+      smile = f.facePresent ? Math.max(0, (f.smileRaw - cal.rest) / span) : 0;
+      you.update({ smileL: Math.min(1, Math.max(0, (f.smileLeft - cal.rest) / span)), smileR: Math.min(1, Math.max(0, (f.smileRight - cal.rest) / span)) });
+    }
     step(Math.min(0.05, f.dt / 1000));
   });
 
-  const next = () => fences.find((fc) => fc.state !== 'jumped');
-  const ahead = (fc) => fc.at - dist - COW_X; // distance in front of the cow
+  function say(t) { if (!autopilot) msg.textContent = t; }
+  function go(next) { state = next; stT = 0; }
   function step(dt) {
-    for (const ht of hearts) { ht.y -= dt * 0.12; ht.life -= dt; }
-    while (hearts.length && hearts[0].life <= 0) hearts.shift();
-    if (!running) return;
-    const fc = next();
-    let v = speed;
-    if (jump) {
-      jump.t += dt; v = 0.3;
-      if (jump.t >= JUMP_T) { jump = null; sfx.pop(); }
-    } else if (fc) {
-      const d = ahead(fc);
-      const inZone = d < TAKEOFF + zone && d > TAKEOFF - 0.02;
-      if (inZone && fc.state === 'ahead') {
-        v = speed * slow;
-        if (smiling) { fc.state = 'ready'; fc.clean = true; sfx.ding(); say('Here we go!'); }
+    stT += dt;
+    if (burst) { burst.t += dt; if (burst.t > 1.6) burst = null; }
+    if (!running || !fence()) { v = 0; return; }
+    if (state === 'go') {
+      const rem = ahead() - fence().plan.stopAhead;
+      v = Math.min(WALK, v + 220 * dt, Math.sqrt(2 * BRAKE * Math.max(0, rem)));
+      const dx = Math.min(v * dt, Math.max(0, rem));
+      dist += dx; walkPh += dx * 0.055;
+      if (Math.floor(walkPh / Math.PI) !== lastStep) { lastStep = Math.floor(walkPh / Math.PI); clip(); }
+      if (rem <= 0.5) { v = 0; go('wait'); hold = 0; peak = 0; waitT = 0; nicker(); say(''); }
+    } else if (state === 'wait') {
+      waitT += dt;
+      const need = ON - Math.min(0.2, Math.max(0, waitT - 6) * 0.025); // eases down after 6 s, never below 0.25
+      if (smile > (hold > 0 ? Math.min(OFF, need) : need)) { hold += dt; peak = Math.max(peak, smile); }
+      else hold = Math.max(0, hold - dt * 0.6);
+      if (hold >= GATHER) {
+        const f = fence();
+        const big = Math.min(1, Math.max(0, (peak - 0.4) / 0.55));
+        jumpPeak = f.need + BONUS * big;
+        f.rosette = peak >= 0.85 ? 3 : peak >= 0.6 ? 2 : 1;
+        go('crouch'); say(['Here we go!', 'Up!', 'Lovely!'][fi % 3]);
       }
-      if (fc.state === 'ready') v = speed;
-      if (d <= TAKEOFF) {
-        if (fc.state === 'ready') takeOff(fc);
-        else {
-          v = 0;  // waits patiently at the fence
-          if (fc.state !== 'waiting') { fc.state = 'waiting'; moo(); say('Smile!'); }
-          if (smiling) { fc.state = 'ready'; takeOff(fc); }
-        }
+    } else if (state === 'crouch') {
+      if (stT >= CROUCH) { jumpFrom = dist; go('fly'); sfx.whoosh(); }
+    } else if (state === 'fly') {
+      const t = Math.min(1, stT / FLY);
+      dist = jumpFrom + fence().plan.dist * t;
+      if (t >= 1) { go('land'); thud(); }
+    } else if (state === 'land') {
+      if (stT >= LAND) {
+        const f = fence();
+        cleared++; rosettes.push(f.rosette);
+        if (f.rosette >= 2) clean++;
+        burst = { t: 0, r: f.rosette };
+        if (f.rosette === 3) sfx.cheer(); else sfx.pop();
+        if (!autopilot) { count.textContent = `${cleared}/${fences.length}`; say(f.rosette === 3 ? 'Brilliant smile!' : f.rosette === 2 ? 'Clear round!' : 'Over!'); }
+        fi++; v = 0; go('go');
       }
     }
-    if (v > 0) walkT += dt * v * 30;
-    dist += v * dt;
   }
-  function takeOff(fc) {
-    jump = { t: 0 };
-    fc.state = 'jumped';
-    cleared++;
-    if (fc.clean) clean++;
-    sfx.whoosh();
-    for (let k = 0; k < 3; k++) hearts.push({ x: COW_X + 0.02 * k, y: 0.45, life: 1.4 + k * 0.2 });
-    if (!autopilot) { count.textContent = `${cleared}/${FENCES}`; say(fc.clean ? ['Wheee!', 'Over she goes!', 'Lovely!'][cleared % 3] : 'Up and over!'); }
-  }
-  function say(t) { if (!autopilot) msg.textContent = t; }
 
   // ---------- drawing ----------
-  function hill(y, amp, freq, offset, color) {
-    g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) g.lineTo(x, y + Math.sin((x / W) * freq + offset) * amp);
-    g.lineTo(W, H); g.fill();
+  function legShape(top, knee, hoof, near) {
+    const seg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+    const n1 = seg(top, knee), n2 = seg(knee, hoof), nk = [(n1[0] + n2[0]) / 2, (n1[1] + n2[1]) / 2];
+    const w = [6, 4, 3.2];
+    g.beginPath();
+    g.moveTo(top[0] + n1[0] * w[0], top[1] + n1[1] * w[0]);
+    g.lineTo(knee[0] + nk[0] * w[1], knee[1] + nk[1] * w[1]);
+    g.lineTo(hoof[0] + n2[0] * w[2], hoof[1] + n2[1] * w[2]);
+    g.lineTo(hoof[0] - n2[0] * w[2], hoof[1] - n2[1] * w[2]);
+    g.lineTo(knee[0] - nk[0] * w[1], knee[1] - nk[1] * w[1]);
+    g.lineTo(top[0] - n1[0] * w[0], top[1] - n1[1] * w[0]);
+    g.closePath();
+    g.fillStyle = PAPER; g.fill();
+    g.strokeStyle = near ? INK : SOFT; g.stroke();
+    // hoof
+    const d = [hoof[0] - knee[0], hoof[1] - knee[1]], l = Math.hypot(d[0], d[1]) || 1, u = [d[0] / l, d[1] / l];
+    g.beginPath();
+    g.moveTo(hoof[0] + n2[0] * 3.6, hoof[1] + n2[1] * 3.6);
+    g.lineTo(hoof[0] + n2[0] * 4.2 + u[0] * 5, hoof[1] + n2[1] * 4.2 + u[1] * 5);
+    g.lineTo(hoof[0] - n2[0] * 4.2 + u[0] * 5, hoof[1] - n2[1] * 4.2 + u[1] * 5);
+    g.lineTo(hoof[0] - n2[0] * 3.6, hoof[1] - n2[1] * 3.6);
+    g.closePath(); g.fillStyle = near ? INK : SOFT; g.fill();
   }
-  function drawFence(x, glow) {
-    const gy = H * 0.8, k = H / 400;
-    if (glow) {
-      const gr = g.createLinearGradient(x - zone * W, 0, x, 0);
-      gr.addColorStop(0, 'rgba(255,213,74,.25)'); gr.addColorStop(1, 'rgba(255,200,40,.95)');
-      g.fillStyle = gr; g.fillRect(x - (zone + TAKEOFF) * W * 0.85, gy - 6 * k, (zone + TAKEOFF) * W * 0.85, 22 * k);
-      g.save(); g.shadowColor = '#ffd54a'; g.shadowBlur = 22 * k;
+  function drawHorse(x, y, pose, { ears = 0, stream = 0, swish = 0, blink = false } = {}) {
+    g.save();
+    g.translate(x, y); g.scale(s, s); g.translate(0, pose.dy); g.rotate(pose.pitch);
+    g.lineWidth = 2.4; g.lineJoin = 'round'; g.lineCap = 'round';
+    const legs = LEGS.map((leg, i) => ({ leg, p: legPoints(leg, pose.legs[i]) }));
+    for (const { leg, p } of legs) if (!leg.near) legShape([leg.x, leg.y - 6], p.knee, p.hoof, false);
+    // tail: hangs and swishes when still, streams out behind in the air
+    g.strokeStyle = INK;
+    for (let k = 0; k < 4; k++) {
+      const o = k * 3 - 4, sw = swish * (k + 1) * 1.5;
+      const ex = -66 - 34 * stream + o * 0.6 + sw, ey = 32 - 30 * stream + k * 2;
+      g.beginPath(); g.moveTo(-54, -12 + k);
+      g.bezierCurveTo(-66, -14 + k * 2, -70 - 10 * stream + sw * 0.4, 4 - 16 * stream + o, ex, ey);
+      g.stroke();
     }
-    for (const dx of [-14, 14]) {
-      const px = x + dx * k;
-      const pg = g.createLinearGradient(px - 5 * k, 0, px + 5 * k, 0); pg.addColorStop(0, '#d39b5c'); pg.addColorStop(1, '#8c5a2b');
-      g.fillStyle = pg; g.fillRect(px - 5 * k, gy - 62 * k, 10 * k, 62 * k);
-      g.beginPath(); g.moveTo(px - 5 * k, gy - 62 * k); g.lineTo(px, gy - 70 * k); g.lineTo(px + 5 * k, gy - 62 * k); g.fill();
-    }
-    for (const yy of [-50, -28]) {
-      const rg = g.createLinearGradient(0, gy + yy * k, 0, gy + (yy + 9) * k); rg.addColorStop(0, '#e9b679'); rg.addColorStop(1, '#a66d34');
-      g.fillStyle = rg; g.fillRect(x - 24 * k, gy + yy * k, 48 * k, 9 * k);
-    }
-    if (glow) g.restore();
-  }
-  function drawCow(x, y, legPhase, happy) {
-    const k = H / 400;
-    g.save(); g.translate(x, y); g.scale(k, k);
-    // legs
-    const legs = [[-34, 0], [-20, Math.PI], [18, Math.PI], [32, 0]];
-    for (const [lx, ph] of legs) {
-      const swing = jump ? (lx < 0 ? 0.5 : -0.5) : Math.sin(legPhase + ph) * 0.35;
-      g.save(); g.translate(lx, 10); g.rotate(swing);
-      g.fillStyle = '#f4f4f4'; g.fillRect(-5, 0, 10, 30);
-      g.fillStyle = '#3a3a3a'; g.fillRect(-5, 26, 10, 7);
-      g.restore();
-    }
+    // neck and head (drawn before the body so the body covers the neck's base)
+    g.beginPath();
+    g.moveTo(30, -18);
+    g.bezierCurveTo(38, -40, 50, -58, 62, -66);
+    g.bezierCurveTo(66, -70, 72, -68, 76, -62);
+    g.bezierCurveTo(82, -54, 90, -44, 96, -36);
+    g.bezierCurveTo(100, -30, 96, -25, 90, -26);
+    g.bezierCurveTo(84, -27, 78, -32, 72, -36);
+    g.bezierCurveTo(66, -38, 62, -34, 58, -28);
+    g.bezierCurveTo(54, -18, 50, -8, 46, 0);
+    g.lineTo(32, 4); g.closePath();
+    g.fillStyle = PAPER; g.fill(); g.stroke();
     // body
-    const bg = g.createRadialGradient(-10, -18, 10, 0, 0, 60); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#d9dee4');
-    g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, 50, 30, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2b2f36';
-    g.beginPath(); g.ellipse(-18, -8, 14, 10, 0.4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(14, 10, 11, 8, -0.3, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(26, -16, 8, 6, 0.2, 0, Math.PI * 2); g.fill();
-    // tail
-    g.strokeStyle = '#d9dee4'; g.lineWidth = 4; g.beginPath(); g.moveTo(-48, -6); g.quadraticCurveTo(-62, 0 + Math.sin(legPhase) * 6, -58, 18); g.stroke();
-    g.fillStyle = '#2b2f36'; g.beginPath(); g.arc(-58, 20, 5, 0, Math.PI * 2); g.fill();
-    // udder
-    g.fillStyle = '#ffb3c4'; g.beginPath(); g.ellipse(-6, 26, 10, 6, 0, 0, Math.PI); g.fill();
-    // head
-    g.save(); g.translate(52, -22);
-    g.fillStyle = '#f2d16b'; // horns
-    g.beginPath(); g.ellipse(-8, -22, 4, 9, -0.4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(10, -22, 4, 9, 0.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2b2f36'; // ears
-    g.beginPath(); g.ellipse(-20, -12, 10, 5, -0.3, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(22, -12, 10, 5, 0.3, 0, Math.PI * 2); g.fill();
-    const hg = g.createRadialGradient(-4, -10, 4, 0, 0, 30); hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, '#d9dee4');
-    g.fillStyle = hg; g.beginPath(); g.ellipse(0, 0, 22, 24, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffb3c4'; g.beginPath(); g.ellipse(2, 14, 18, 12, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#c56b80'; g.beginPath(); g.arc(-4, 14, 2.5, 0, Math.PI * 2); g.arc(8, 14, 2.5, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#17242c';
-    if (happy) { g.strokeStyle = '#17242c'; g.lineWidth = 3; g.beginPath(); g.arc(-8, -4, 5, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(10, -4, 5, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-    else { g.beginPath(); g.arc(-8, -4, 4, 0, Math.PI * 2); g.arc(10, -4, 4, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#ff8fa8'; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(-14, 4, 5, 3, 0, 0, Math.PI * 2); g.ellipse(17, 4, 5, 3, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.beginPath();
+    g.moveTo(40, -18);
+    g.bezierCurveTo(20, -26, -14, -16, -36, -22);
+    g.bezierCurveTo(-50, -26, -60, -12, -56, 2);
+    g.bezierCurveTo(-54, 12, -48, 18, -42, 20);
+    g.bezierCurveTo(-20, 24, 10, 24, 28, 20);
+    g.bezierCurveTo(40, 18, 48, 8, 48, -2);
+    g.bezierCurveTo(48, -10, 46, -16, 40, -18);
+    g.closePath(); g.fillStyle = PAPER; g.fill(); g.stroke();
+    // a few shading hatches (Tintin-style), on the belly and the hindquarter
+    g.lineWidth = 1.2; g.strokeStyle = SOFT;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-14 + k * 8, 20); g.lineTo(-10 + k * 8, 15); g.stroke(); }
+    g.beginPath(); g.moveTo(-44, -4); g.bezierCurveTo(-38, 4, -36, 10, -38, 16); g.stroke();
+    g.lineWidth = 2.4; g.strokeStyle = INK;
+    // mane
+    for (const [mx, my] of [[60, -64], [55, -59], [50, -53], [45, -46], [41, -39], [37, -31], [34, -24]]) {
+      g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - 5, my - 1, mx - 9, my + 5); g.stroke();
+    }
+    // ear: pricks forward when you smile
+    g.save(); g.translate(66, -66); g.rotate(-0.15 + 0.45 * ears);
+    g.beginPath(); g.moveTo(-4, 1); g.quadraticCurveTo(-3, -10, 1, -15); g.quadraticCurveTo(4, -8, 4, 1); g.closePath();
+    g.fillStyle = PAPER; g.fill(); g.stroke(); g.restore();
+    // eye, nostril, mouth
+    if (blink) { g.beginPath(); g.moveTo(73, -53); g.lineTo(80, -52); g.stroke(); }
+    else { g.beginPath(); g.ellipse(76.5, -53, 2.2, 2.8, 0.3, 0, Math.PI * 2); g.fillStyle = INK; g.fill(); }
+    g.beginPath(); g.arc(92, -33, 2.4, Math.PI * 0.9, Math.PI * 1.9); g.stroke();
+    g.beginPath(); g.moveTo(91, -27); g.quadraticCurveTo(88, -26, 85, -28); g.stroke();
+    // bridle, in the accent colour
+    g.strokeStyle = ACC; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(68, -64); g.lineTo(83, -38); g.stroke();
+    g.beginPath(); g.moveTo(81, -46); g.lineTo(88, -40); g.lineTo(84, -30); g.stroke();
+    g.lineWidth = 2.4; g.strokeStyle = INK;
+    for (const { leg, p } of legs) if (leg.near) legShape([leg.x, leg.y - 6], p.knee, p.hoof, true);
     g.restore();
-    // bell
-    g.fillStyle = '#f2b400'; g.beginPath(); g.arc(44, 4, 7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#c58f00'; g.beginPath(); g.arc(44, 7, 2.5, 0, Math.PI * 2); g.fill();
+  }
+  function drawFence(cx, f) {
+    // cx = fence centre on screen (px). Rails span exactly f.front..f.back, the width the jump is planned for.
+    g.save(); g.translate(cx, groundY); g.scale(s, s);
+    g.lineWidth = 2.2; g.lineJoin = 'round'; g.strokeStyle = INK;
+    const posts = f.kind === 'oxer' ? [f.front + 3, 0, f.back - 3] : [f.front + 3, f.back - 3];
+    const top = f.height + 12;
+    for (const px of posts) {
+      g.fillStyle = PAPER; g.fillRect(px - 3, -top, 6, top); g.strokeRect(px - 3, -top, 6, top);
+      g.beginPath(); g.moveTo(px - 4, -top); g.lineTo(px, -top - 5); g.lineTo(px + 4, -top); g.closePath(); g.fillStyle = INK; g.fill();
+    }
+    const rails = f.kind === 'oxer'
+      ? [[f.front, 0, f.height - 8], [0, f.back, f.height], [f.front, f.back, f.height * 0.45]]
+      : [[f.front, f.back, f.height], [f.front, f.back, f.height * 0.62], [f.front, f.back, f.height * 0.26]];
+    for (const [a, b, y] of rails) {
+      const w = b - a, hgt = 5;
+      g.fillStyle = PAPER; g.fillRect(a, -y, w, hgt);
+      g.fillStyle = f.color;
+      for (let k = 0; k < w; k += 12) g.fillRect(a + k, -y, Math.min(6, w - k), hgt);
+      g.strokeRect(a, -y, w, hgt);
+    }
+    g.restore();
+  }
+  function drawRosette(x, y, r, k, scale = 1) {
+    const col = ['#2f6fd0', '#e2574c', '#f2b400'][r - 1];
+    g.save(); g.translate(x, y); g.scale(scale, scale);
+    g.globalAlpha = k;
+    g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-6, 6); g.lineTo(-11, 26); g.lineTo(-4, 22); g.lineTo(0, 8); g.lineTo(4, 22); g.lineTo(11, 26); g.lineTo(6, 6); g.closePath(); g.fill(); g.stroke();
+    g.beginPath();
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, rr = i % 2 ? 11 : 14; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = PAPER; g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill(); g.stroke();
     g.restore();
   }
   function draw() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#9fd6ff'); sky.addColorStop(0.7, '#e3f3ff'); sky.addColorStop(1, '#ffffff');
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#ffd54a'; g.beginPath(); g.arc(W * 0.82, H * 0.14, H * 0.06, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.9)';
-    for (let i = 0; i < 3; i++) {
-      const cx = ((i * 0.45 - dist * 0.1) % 1.3 + 1.3) % 1.3 * W - 0.15 * W, cy = H * (0.12 + i * 0.07);
-      g.beginPath(); g.ellipse(cx, cy, 34, 14, 0, 0, Math.PI * 2); g.ellipse(cx + 22, cy - 8, 22, 14, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+    // background line art: far hills, an arena rail, a few trees; all slower than the ground (depth)
+    g.strokeStyle = '#c8ced2'; g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath();
+    for (let x = 0; x <= W; x += 6) { const wx = (x + dist * s * 0.15) / (W * 0.5); g.lineTo(x, groundY - H * 0.28 + Math.sin(wx * 2.1) * H * 0.04 + Math.sin(wx * 5.3) * H * 0.012); }
+    g.stroke();
+    const treeGap = 190 * s;
+    for (let i = -1; i < W / treeGap + 2; i++) {
+      const tx = i * treeGap - ((dist * s * 0.3) % treeGap), ty = groundY - H * 0.16;
+      g.beginPath(); g.moveTo(tx, ty + H * 0.08); g.lineTo(tx, ty); g.stroke();
+      g.beginPath(); g.arc(tx, ty - 10 * s, 14 * s, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(tx - 9 * s, ty - 2 * s, 9 * s, Math.PI * 0.6, Math.PI * 1.6); g.stroke();
     }
-    hill(H * 0.58, H * 0.04, 5, -dist * 1.2, '#a8e0a0');
-    hill(H * 0.68, H * 0.03, 8, -dist * 2.5, '#7bd67a');
-    const gy = H * 0.8;
-    const gg = g.createLinearGradient(0, gy, 0, H); gg.addColorStop(0, '#5cc65d'); gg.addColorStop(1, '#3fae46');
-    g.fillStyle = gg; g.fillRect(0, gy, W, H - gy);
-    // flowers on the ground
-    for (let i = 0; i < 12; i++) {
-      const fx = (((i * 0.37 + 0.1) - dist) % 1.2 + 1.2) % 1.2 * W - 0.1 * W, fy = gy + 12 + (i % 3) * 14;
-      g.fillStyle = ['#fff', '#ffd54a', '#ff9fc4'][i % 3]; g.beginPath(); g.arc(fx, fy, 3.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#b5bcc1';
+    const railGap = 60 * s, railY = groundY - 30 * s;
+    g.beginPath(); g.moveTo(0, railY); g.lineTo(W, railY); g.moveTo(0, railY + 10 * s); g.lineTo(W, railY + 10 * s); g.stroke();
+    for (let i = -1; i < W / railGap + 2; i++) { const px = i * railGap - ((dist * s * 0.6) % railGap); g.beginPath(); g.moveTo(px, railY - 4 * s); g.lineTo(px, groundY - 4 * s); g.stroke(); }
+    // ground
+    g.fillStyle = '#f4ecd9'; g.fillRect(0, groundY, W, H - groundY);
+    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(0, groundY); g.lineTo(W, groundY); g.stroke();
+    g.strokeStyle = '#d7c9a6'; g.lineWidth = 1.4;
+    const tick = 26 * s;
+    for (let i = -1; i < W / tick + 2; i++) {
+      const tx = i * tick - ((dist * s) % tick), ty = groundY + 8 + (i % 3) * 7;
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + 8 * s, ty); g.stroke();
     }
-    const fc = next();
-    for (const f of fences) {
-      const x = (f.at - dist) * W;
-      if (x < -60 || x > W + 60) continue;
-      const d = ahead(f);
-      const glow = f === fc && f.state !== 'jumped' && d < TAKEOFF + zone && (f.state === 'ahead' || f.state === 'waiting');
-      drawFence(x, glow);
+    // fences behind the horse (the horse always passes in front, high above the rails)
+    for (let i = 0; i < fences.length; i++) {
+      const f = fences[i], cx = (f.x - dist) * s;
+      if (cx < -80 * s || cx > W + 80 * s) continue;
+      drawFence(cx, f);
+      if (i < fi && f.rosette) drawRosette(cx, groundY - (f.height + 30) * s, f.rosette, 1, s * 0.9);
     }
-    const t = jump ? jump.t / JUMP_T : 0;
-    const lift = jump ? Math.sin(Math.PI * t) * H * 0.3 : 0;
-    const crouch = fc && fc.state === 'ready' && !jump ? 3 : 0;
-    drawCow(COW_X * W, gy - 46 * (H / 400) - lift + crouch, walkT, !!jump || (fc && fc.state === 'ready'));
-    // big smile cue above the cow while the glow is on
-    if (fc && !jump && (fc.state === 'waiting' || (fc.state === 'ahead' && ahead(fc) < TAKEOFF + zone))) {
-      const pulse = 1 + Math.sin(performance.now() / 250) * 0.08;
-      g.font = `${Math.round(H * 0.09 * pulse)}px sans-serif`; g.textAlign = 'center';
-      g.fillText('😁', COW_X * W + 10, gy - H * 0.32);
+    // the horse
+    let pose, liftU = 0, ears = 0, stream = 0;
+    const now = performance.now() / 1000;
+    if (state === 'go' && running && v > 1) pose = poseAt('walk', walkPh);
+    else if (state === 'crouch') pose = poseAt('crouch', Math.min(1, stT / CROUCH));
+    else if (state === 'fly') { const t = Math.min(1, stT / FLY); pose = poseAt('fly', t); liftU = lift(t, jumpPeak); stream = Math.sin(Math.PI * t); }
+    else if (state === 'land') pose = poseAt('land', Math.min(1, stT / LAND));
+    else pose = poseAt('stand');
+    if (state === 'wait') ears = Math.min(1, smile / ON);
+    if (state === 'crouch' || state === 'fly') ears = 1;
+    const swish = state === 'wait' || !running ? Math.sin(now * 2.2) * 2 : 0;
+    const blink = (now % 4.2) < 0.12;
+    const hx = HORSE_X * s, hy = groundY - (68 + liftU) * s;
+    drawHorse(hx, hy, pose, { ears, stream, swish, blink });
+    // waiting for a smile: a gentle prompt and a pale-green dial that fills as you smile
+    if (state === 'wait' && running) {
+      const cx = hx - 30 * s, cy = groundY - 175 * s, r = 20 * s;
+      const pulse = 1 + Math.sin(now * 4) * 0.04;
+      g.fillStyle = '#e4f6e4'; g.strokeStyle = '#2e8b57'; g.lineWidth = 3;
+      g.beginPath(); g.arc(cx, cy, r * pulse, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, hold / GATHER)); g.closePath();
+      g.fillStyle = '#2e8b57'; g.fill();
+      g.beginPath(); g.arc(cx, cy, r * pulse, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = INK; g.font = `700 ${Math.round(22 * s)}px system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('Smile!', cx + r + 8 * s, cy);
     }
-    for (const ht of hearts) { g.globalAlpha = Math.max(0, Math.min(1, ht.life)); g.font = `${Math.round(H * 0.05)}px sans-serif`; g.fillText('💛', ht.x * W, ht.y * H); }
-    g.globalAlpha = 1;
+    if (burst) {
+      const k = Math.min(1, burst.t * 4) * Math.min(1, (1.6 - burst.t) * 2.5);
+      drawRosette(hx + 10 * s, groundY - 140 * s - burst.t * 20 * s, burst.r, Math.max(0, k), s * (1.3 + 0.2 * Math.sin(burst.t * 8)));
+    }
   }
   (function loop() { if (!alive) return; draw(); requestAnimationFrame(loop); })();
 
-  function setup(n) {
-    dist = 0; cleared = 0; clean = 0; jump = null;
-    fences = Array.from({ length: n }, (_, i) => ({ at: COW_X + 0.95 + i * 1.15, state: 'ahead', clean: false }));
-  }
   async function play() {
     running = true;
-    while (alive && cleared < fences.length) await sleep(50);
-    while (alive && jump) await sleep(50);
+    while (alive && fi < fences.length) await sleep(50);
     running = false;
   }
 
   (async () => {
     setup(1);
     if (demo) {
-      const demoBox = $(el, '#demo'), sayEl = $(el, '#demosay');
-      demoBox.hidden = false;
+      const endDemo = demoMode(el);
+      msg.textContent = 'The horse stops. You smile. It jumps.';
       autopilot = () => {
-        const fc = next();
-        const glowing = fc && fc.state === 'ahead' && ahead(fc) < TAKEOFF + zone * 0.5;
-        const on = glowing || (fc && fc.state === 'ready');
-        buddy.update({ smileL: on ? 1 : 0.1, smileR: on ? 1 : 0.1 });
-        sayEl.textContent = jump ? 'Wheee!' : on ? 'Smile!' : 'Smile when it glows';
-        you.update({ smileL: on ? 1 : 0, smileR: on ? 1 : 0 });
-        return !!glowing;
+        const on = (state === 'wait' && stT > 1.2) || state === 'crouch' || state === 'fly';
+        guide.update({ smileL: on ? 1 : 0.1, smileR: on ? 1 : 0.1 });
+        return on ? 0.95 : 0;
       };
       await play();
+      await sleep(900);
       autopilot = null;
+      endDemo();
       if (!alive) return;
-      sayEl.textContent = 'Your turn!';
-      buddy.update({ smileL: 1, smileR: 1 });
-      const go = $(el, '#go');
-      go.hidden = false;
-      await new Promise((r) => (go.onclick = r));
-      go.hidden = true; demoBox.hidden = true;
+      faceSlot.replaceChildren(you.el);
     }
     setup(FENCES);
     count.textContent = `0/${FENCES}`;
-    msg.textContent = 'Smile when it glows';
-    await waitTap(el, { float: true });
+    msg.textContent = 'Smile when the horse stops';
+    await waitTap(el);
     if (!alive) return;
-    moo();
+    nicker();
     await play();
     if (!alive) return;
     sfx.yay();
     await sleep(1500);
-    const summary = { fences: cleared, clean, total: FENCES, level };
+    const summary = { fences: cleared, clean, total: FENCES, rosettes: rosettes.filter((r) => r === 3).length, level };
     const progress = recordGame('cow', summary);
     app.go('results', { game: 'cow', summary, progress });
   })();

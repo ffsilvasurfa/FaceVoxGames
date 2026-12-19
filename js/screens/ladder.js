@@ -6,10 +6,9 @@
 // Hints after a while: the letter to change glows, later the next word shows faintly.
 // If speech can't work on this phone, three word buttons appear to tap instead.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { music } from '../ui/music.js';
 import { makeLadder, allNeighbours, isWord, isCommon, oneLetterApart, nextStep } from '../games/ladder-words.js';
@@ -34,7 +33,6 @@ function ladderDemo(app, cal) {
       <h2 class="game-title">Word Ladder</h2>
       <div class="ws-demo-row"><div id="buddy"></div><div class="say-bubble" id="say">One letter at a time…</div></div>
       <div class="lad-board" id="board"></div>
-      <button class="go-btn small" id="go" aria-label="Your turn">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
   const buddy = createCharacter('player');
@@ -42,9 +40,9 @@ function ladderDemo(app, cal) {
   $(el, '#buddy').replaceWith(buddy.el);
   const board = $(el, '#board'), say = $(el, '#say');
   let alive = true;
-  $(el, '#go').onclick = () => app.go('ladder', { cal });
+  const endDemo = demoMode(el);
   (async () => {
-    while (alive) {
+    for (let pass = 0; pass < 1 && alive; pass++) {
       board.innerHTML = row('CAT', 'start') + row('   ', 'rung now') + row('   ', 'rung') + row('DOG', 'target');
       say.textContent = 'CAT to DOG, one letter at a time'; buddy.update({ look: { x: 0, y: 0.6 }, open: 0, smileL: 0.3, smileR: 0.3 });
       await sleep(2600); if (!alive) return;
@@ -64,6 +62,9 @@ function ladderDemo(app, cal) {
       say.textContent = 'Done!'; sfx.yay();
       await sleep(2600);
     }
+    // Shown once in grey, then the game opens with its PLAY button.
+    endDemo();
+    if (alive) app.go('ladder', { cal });
   })();
   return () => { alive = false; };
 }

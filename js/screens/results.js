@@ -19,7 +19,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
       <section class="screen center results warm">
         ${celebration()}
         ${cta ? `<p class="headline cta">${cta}</p>` : ''}
-        <button class="go-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.next}</button>
+        <button class="go-btn continue-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.cont}</button>
         ${app.dose ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
       </section>`);
     app.root.append(el);
@@ -36,7 +36,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   else if (game === 'simon') tiles = [['🧠', String(s.longest), 'Longest run copied']];
   else if (game === 'beetle') tiles = [['🪲', String(s.solved), 'Puzzles solved'], ['⬆️', String(s.level), 'Beetle level']];
   else if (game === 'slots') tiles = [['🪙', `+${s.coins}`, 'Coins this time'], [s.bestFruit || '🍒', `×${s.best}`, 'Best row'], ['🫙', String(s.jar), 'Coins in your jar']];
-  else if (game === 'cow') tiles = [['🐄', `${s.clean}/${s.total}`, 'Smooth jumps']];
+  else if (game === 'cow') tiles = [['🐎', `${s.clean}/${s.total}`, 'Big-smile jumps']];
   else if (game === 'drive') tiles = [['⏱', `${s.time ?? '–'}s`, 'Journey time'], ['🪪', String(s.points ?? 0), 'Points on licence']];
   else if (game === 'voyage') tiles = s.treasure ? [['💰', `🪙 ${s.coins}`, 'Treasure found']] : [['🛂', `${s.stamps}/9`, 'Stamps'], ['🏴‍☠️', s.beatPirates ? '🏆' : '😅', 'Pirates'], ['🪙', String(s.coins), 'Gold']];
   else if (game === 'pet') tiles = [['🐾', s.happy ? '💛' : '🙂', 'Pet happy'], ['🌱', String(s.stage), 'Growth']];
@@ -65,7 +65,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
       </div>
       <div class="row">
         ${noAgain ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
-        <button class="go-btn small" id="done" aria-label="Next">${ICONS.next}</button>
+        <button class="go-btn small continue-btn" id="done" aria-label="Next">${ICONS.cont}</button>
       </div>
     </section>`);
   app.root.append(el);
