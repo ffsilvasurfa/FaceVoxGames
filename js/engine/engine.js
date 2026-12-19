@@ -4,6 +4,11 @@ import { AudioInput } from './audio.js';
 import { FaceInput } from './face.js';
 import { initSound } from '../ui/sound.js';
 
+// While a demo plays or the PLAY button is waiting (see ui/ready.js), games get a still face and silence,
+// so nothing on screen responds to the player until they have pressed PLAY. Face presence and the face
+// points (the live mesh, like the camera picture) still come through so people can get into view.
+export const inputGate = { held: 0 };
+
 export class Engine {
   constructor(videoEl) {
     this.video = videoEl;
@@ -83,6 +88,11 @@ export class Engine {
       blend: this.face.blend,
       landmarks: this.face.landmarks,
     };
+    if (inputGate.held > 0) {
+      const still = {};
+      for (const k in frame.blend) still[k] = 0;
+      Object.assign(frame, { db: -100, rawDb: -100, pitchHz: 0, pitchConf: 0, smileRaw: 0, smileLeft: 0, smileRight: 0, blend: still, held: true });
+    }
     this.lastFrame = frame;
     for (const fn of this.listeners) {
       try { fn(frame); } catch (e) { console.error(e); }

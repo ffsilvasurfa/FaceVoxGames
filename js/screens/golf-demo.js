@@ -1,7 +1,8 @@
 // Golf demo, shown before each round: the purple teddy says 'aah' (Sarah-Jane's voice) and the ball's aim line grows
-// while it holds; when it stops, the ball rolls into the hole. Loops until you press the arrow.
+// while it holds; when it stops, the ball rolls into the hole. Shown once, in grey (demo look), then the
+// golf screen opens with its PLAY button.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
+import { demoMode } from '../ui/ready.js';
 import { createCharacter } from '../ui/character.js';
 import { FLAG_PATTERN } from './golf.js';
 import { sfx } from '../ui/sound.js';
@@ -23,7 +24,6 @@ export function golfDemo(app, { cal }) {
         </svg>
       </div>
       <p class="headline" id="say"></p>
-      <button class="go-btn small" id="go" aria-label="Play golf">${ICONS.next}</button>
     </section>`);
   app.root.append(el);
   // The demo uses YOUR purple teddy, with Sarah-Jane's real 'aah' sound.
@@ -34,10 +34,10 @@ export function golfDemo(app, { cal }) {
   $(el, '#buddy').replaceWith(buddy.el);
   const aim = $(el, '#aim'), ball = $(el, '#ball'), flag = $(el, '#flag'), say = $(el, '#say');
   let alive = true;
-  $(el, '#go').onclick = () => app.go('golf', { cal });
+  const endDemo = demoMode(el);
 
   (async () => {
-    while (alive) {
+    for (let pass = 0; pass < 1 && alive; pass++) {
       ball.setAttribute('cy', TEE); ball.setAttribute('r', 10); ball.style.opacity = 1; flag.style.opacity = 1;
       aim.setAttribute('y2', TEE);
       buddy.update({});
@@ -74,8 +74,10 @@ export function golfDemo(app, { cal }) {
       ball.style.opacity = 0;
       say.textContent = 'In!';
       buddy.update({ smileL: 1, smileR: 1 });
-      await sleep(1800);
+      await sleep(1500);
     }
+    endDemo();
+    if (alive) app.go('golf', { cal });
   })();
   return () => { alive = false; aahSound.pause(); };
 }
