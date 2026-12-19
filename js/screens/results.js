@@ -32,7 +32,8 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   // Fruit Stall has no 'play again' button: a session is a fixed number of spins (gambling-safe design).
   const noAgain = game === 'slots';
   let tiles;
-  if (game === 'simon') tiles = [['🧠', String(s.longest), 'Longest run copied']];
+  if (game === 'moves') tiles = [['🕸️', `${s.parts}`, 'Face parts moved'], ['🎯', s.eased ? String(s.eased) : '✔', s.eased ? 'Goals eased' : 'All goals reached']];
+  else if (game === 'simon') tiles = [['🧠', String(s.longest), 'Longest run copied']];
   else if (game === 'beetle') tiles = [['🪲', String(s.solved), 'Puzzles solved'], ['⬆️', String(s.level), 'Beetle level']];
   else if (game === 'slots') tiles = [['🪙', `+${s.coins}`, 'Coins this time'], [s.bestFruit || '🍒', `×${s.best}`, 'Best row'], ['🫙', String(s.jar), 'Coins in your jar']];
   else if (game === 'cow') tiles = [['🐄', `${s.clean}/${s.total}`, 'Smooth jumps']];

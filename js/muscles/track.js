@@ -10,7 +10,7 @@ import { CANON_POINTS } from '../engine/face-canon.js';
 
 // Points that barely move with expressions (upper nose, forehead centre, temples, face sides),
 // used to line up the head.
-const STABLE = [168, 6, 197, 195, 5, 4, 1, 9, 8, 151, 10, 109, 338, 67, 297, 133, 362, 127, 356, 234, 454, 93, 323, 98, 327, 2];
+export const STABLE = [168, 6, 197, 195, 5, 4, 1, 9, 8, 151, 10, 109, 338, 67, 297, 133, 362, 127, 356, 234, 454, 93, 323, 98, 327, 2];
 
 export const N = 468;
 

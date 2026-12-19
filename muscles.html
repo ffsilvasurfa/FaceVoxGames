@@ -104,8 +104,10 @@
 
   <details>
     <summary>How it works</summary>
+    <p>We use the camera on your device to find 478 points on your face, many times a second, and use them
+      to track all the movements of your face, even the smallest ones.</p>
     <p><b>Points.</b> The camera picture goes to a face-tracking model (Google's MediaPipe) running on your device.
-      It finds 478 points on your face, many times a second, and joins them into a mesh of small triangles.</p>
+      It joins those 478 points into a mesh of small triangles.</p>
     <p><b>Arrows.</b> When you first start, we note where every point sits while your face is relaxed. After that,
       each arrow shows which way a point has moved and how far (drawn 2.5 times longer so you can see it).
       Head movements are taken out first, so only expressions count.</p>

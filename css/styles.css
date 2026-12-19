@@ -994,6 +994,35 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .simon-pad .mc-bar div { background: color-mix(in srgb, var(--pad) 75%, #1d1d1f); }
 .simon-dface .character { width: min(40vw, 10rem); }
 .simon-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
+/* Face Mirror and Face Moves: your face with the live tracking mesh */
+.fm { gap: .7rem; }
+.fm-stage { position: relative; flex: 1 1 auto; min-height: 52vh; border-radius: var(--radius); overflow: hidden; background: #10243a;
+  box-shadow: 0 6px 18px rgba(20,60,100,.18); }
+.fm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fm-status { position: absolute; left: 50%; top: .8rem; transform: translateX(-50%); background: var(--ink); color: #fff;
+  border-radius: 999px; padding: .45rem 1.1rem; font-size: 1.15rem; white-space: nowrap; }
+.fm-status:empty { display: none; }
+.fm-caption { position: absolute; left: 50%; bottom: .8rem; transform: translateX(-50%); background: rgba(255,255,255,.92);
+  border-radius: 16px; padding: .4rem 1rem; font-size: 1.3rem; text-align: center; max-width: 90%; }
+.fm-caption:empty { display: none; }
+.fm-meter { position: absolute; right: .7rem; top: 20%; bottom: 20%; width: .8rem; border-radius: 999px; background: rgba(255,255,255,.25); overflow: hidden; }
+.fm-meter div { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ff6a2c, #ffd27a); border-radius: 999px; transition: height .1s linear; }
+.fm-controls { display: flex; justify-content: center; gap: .5rem; }
+.fm-btn { min-width: 3.9rem; height: 3.6rem; border-radius: 999px; border: 3px solid var(--line); background: var(--panel);
+  font: inherit; font-size: 1.4rem; color: var(--ink); cursor: pointer; padding: 0 .7rem; }
+.fm-btn[aria-pressed="true"] { background: var(--blue); border-color: var(--blue-dark); color: #fff; }
+.fm-task { display: flex; align-items: center; gap: .8rem; background: var(--panel); border-radius: var(--radius); padding: .7rem 1rem;
+  box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.fm-task-icon { font-size: 2.6rem; }
+.fm-task-main { flex: 1; }
+.fm-task-say { font-size: 1.5rem; margin-bottom: .35rem; }
+.fm-bar { position: relative; height: 1.2rem; border-radius: 999px; background: #e3eef8; overflow: hidden; }
+.fm-bar div { height: 100%; width: 0; background: #50dcff; border-radius: 999px; transition: width .08s linear; }
+.fm-bar.on div { background: var(--good); }
+.fm-bar i { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); opacity: .55; }
+.fm-reps { display: flex; gap: .35rem; }
+.fm-reps span { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 3px solid var(--line); }
+.fm-reps span.on { background: var(--good); border-color: var(--good); }
 
 /* Sarah-Jane's videos are cropped shorter (406x530, no empty wall above her head), so the frame
    takes their shape and the play button sits low, over her shoulders rather than her face. */
