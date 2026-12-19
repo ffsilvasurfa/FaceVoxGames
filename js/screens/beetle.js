@@ -1,7 +1,10 @@
 // Beetle (Fiona's design). Guide the beetle to the exit using just three face moves:
-//   SMILE then relax  -> one step forward
-//   FROWN then relax  -> turn left (90° anticlockwise)      (from level 2)
+//   OOH mouth shape then relax  -> one step forward
+//   EEH mouth shape then relax  -> turn left (90° anticlockwise)      (from level 2)
 //   LION FACE (tongue out) then relax -> eat the fly in front (from level 16)
+// Fiona (19 Dec): frowns were too hard to detect, so ooh and eeh replaced smile and frown. Only the mouth
+// shape counts; no sound is needed. A live low note (ooh) and high note (eeh) lets you hear what the
+// camera is picking up, and the beetle has its own walking, turning, chomping and bumping noises.
 // Each new move is introduced on its own with a teddy demo the first time it appears.
 // Puzzles get bigger and trickier level by level (see games/beetle-levels.js). The beetle's level
 // is saved; each session plays 3 puzzles. Nothing ever ends badly: a hungry beetle just tries again.
@@ -10,15 +13,15 @@ import { ICONS } from '../ui/icons.js';
 import { recordGame } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
 import { waitTap } from '../ui/ready.js';
-import { sfx } from '../ui/sound.js';
+import { sfx, bug as bugSfx, createHum } from '../ui/sound.js';
 import { makeLevel, movesForLevel, MOVE_INTRO, DIRS } from '../games/beetle-levels.js';
-import { createGestures, browRaw } from '../engine/gestures.js';
+import { createGestures, mouthRaw, vowelScores } from '../engine/gestures.js';
 
 const CELL = 80, M = 46, PUZZLES = 3;
 const MOVE_INFO = {
-  go: { face: { smileL: 1, smileR: 1 }, say: 'Smile, then relax:<br>beetle walks', icon: '⬆️' },
-  turn: { face: { frown: 1 }, say: 'Frown, then relax:<br>beetle turns', icon: '↺' },
-  eat: { face: { tongue: 1 }, say: 'Lion face, then relax:<br>beetle eats the fly', icon: '🪰' },
+  go: { face: { pucker: 1 }, word: 'ooh', say: '“Ooh” shape,<br>then relax:<br>beetle walks', icon: '⬆️' },
+  turn: { face: { smileL: 0.5, smileR: 0.5, open: 0.12 }, word: 'eeh', say: '“Eeh” shape,<br>then relax:<br>beetle turns', icon: '↺' },
+  eat: { face: { tongue: 1 }, word: 'lion', say: 'Lion face, then relax:<br>beetle eats the fly', icon: '🪰' },
 };
 
 // ---------- The board: draws a level and animates the beetle ----------
@@ -77,7 +80,7 @@ function createBoard(lvl) {
     drawExit(); drawThings(); place(false);
   }
   async function bump() {
-    sfx.miss();
+    bugSfx.bump();
     bug.classList.remove('bump'); void bug.getBBox(); bug.classList.add('bump');
     await sleep(400);
   }
@@ -87,14 +90,14 @@ function createBoard(lvl) {
     const flyAt = lvl.flies.findIndex((f, i) => f.r === nr && f.c === nc && !st.eaten.has(i));
     if (move === 'turn') {
       st.dir = (st.dir + 1) % 4; st.angle -= 90; place();
-      sfx.whoosh(); await sleep(420); return 'turned';
+      bugSfx.turn(); await sleep(420); return 'turned';
     }
     if (move === 'eat') {
       tongue.setAttribute('height', flyAt >= 0 ? 52 : 18); tongue.setAttribute('y', flyAt >= 0 ? -92 : -56);
       await sleep(260);
       tongue.setAttribute('height', 0); tongue.setAttribute('y', -44);
       if (flyAt < 0) { sfx.miss(); return 'nothing'; }
-      st.eaten.add(flyAt); sfx.pop();
+      st.eaten.add(flyAt); bugSfx.chomp();
       if (lvl.hunger) st.energy = lvl.hunger;
       drawThings();
       if (st.eaten.size === lvl.flies.length) { drawExit(); sfx.yay(); }
@@ -116,7 +119,7 @@ function createBoard(lvl) {
     const rock = lvl.rocks.some((q) => q.r === nr && q.c === nc);
     if (!inside || rock || flyAt >= 0) { await bump(); return 'blocked'; }
     st.r = nr; st.c = nc; place();
-    sfx.putt();
+    bugSfx.walk();
     await sleep(420);
     if (lvl.hunger) { st.energy--; if (st.energy <= 0) return 'tired'; }
     return 'moved';
@@ -144,6 +147,7 @@ export function beetle(app, { cal }) {
       <div class="lost" id="lost" hidden>📱🙂</div>
       <div class="beetle-demo" id="demo" hidden>
         <div class="bd-card"><div id="dteddy"></div><div class="bd-side"><div class="bd-say" id="dsay"></div><div id="dboard" class="bd-board"></div></div></div>
+        <p class="bd-note">Just the mouth shape. No sound needed.</p>
         <button class="go-btn small" id="dgo" aria-label="Got it">${ICONS.next}</button>
       </div>
     </section>`);
@@ -152,23 +156,30 @@ export function beetle(app, { cal }) {
   const energy = $(el, '#energy'), efill = $(el, '#efill');
   let alive = true, board = null, lvl = null, busy = false, fireQueue = null, demoOn = false, calibrating = false;
 
-  // Move cards: the player's purple teddy showing each face, with a live bar of how strongly it's seen.
+  // Move cards: the player's face showing each shape and its word, with a live bar of how strongly it's seen.
   function buildCards(moves) {
     cards.innerHTML = '';
     for (const m of moves) {
-      const c = h(`<div class="move-card" data-m="${m}"><div class="mc-face"></div><div class="mc-icon">${MOVE_INFO[m].icon}</div><div class="mc-bar"><div></div></div></div>`);
+      const c = h(`<div class="move-card" data-m="${m}"><div class="mc-face"></div><div class="mc-icon">${MOVE_INFO[m].icon}</div><div class="mc-word">${MOVE_INFO[m].word}</div><div class="mc-bar"><div></div></div></div>`);
       const t = createCharacter('player'); t.update(MOVE_INFO[m].face); c.querySelector('.mc-face').append(t.el);
       cards.append(c);
     }
   }
   const gestures = createGestures(cal, {
+    vowels: true,
     moves: movesForLevel(level),
-    onChange: (m) => cards.querySelectorAll('.move-card').forEach((c) => c.classList.toggle('on', c.dataset.m === m)),
+    onChange: (m) => {
+      cards.querySelectorAll('.move-card').forEach((c) => c.classList.toggle('on', c.dataset.m === m));
+      if (!demoOn && (m === 'go' || m === 'turn')) bugSfx.heard(m === 'turn');
+    },
     onFire: (m) => { if (!busy && !demoOn && !calibrating) fireQueue = m; },
   });
+  // The live hum: low note = ooh seen, high note = eeh seen. Silent during demos (they aren't you).
+  const hum = createHum();
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || demoOn;
     const s = gestures.update(f);
+    if (demoOn || !f.facePresent) hum.set(0, 0); else hum.set(s.go, s.turn);
     cards.querySelectorAll('.move-card').forEach((c) => { c.querySelector('.mc-bar div').style.width = Math.min(100, s[c.dataset.m] * 100 / 0.6) + '%'; });
   });
 
@@ -199,32 +210,50 @@ export function beetle(app, { cal }) {
   }
   $(el, '#help').onclick = async () => { if (demoOn) return; for (const m of movesForLevel(level)) await showDemo(m); };
 
-  // Quick personal frown check (once a day): relaxed face, then the biggest frown.
-  // Frowns differ a lot between people, so this makes the turn as easy to trigger as the smile.
+  // Quick personal ooh/eeh check (once a day): relaxed face, then your own biggest ooh (and eeh once
+  // turning is in play). Mouths differ a lot between people, so 1.0 becomes your own best shape.
   const sample = (ms) => new Promise((res) => {
     const vals = [], t0 = performance.now();
-    const off = app.engine.onFrame((f) => { if (f.facePresent) vals.push(browRaw(f.blend)); if (performance.now() - t0 > ms) { off(); res(vals.sort((a, b) => a - b)); } });
+    const off = app.engine.onFrame((f) => { if (f.facePresent) vals.push(mouthRaw(f)); if (performance.now() - t0 > ms) { off(); res(vals); } });
   });
-  const pct = (v, q) => (v.length ? v[Math.min(v.length - 1, Math.floor(v.length * q))] : 0);
-  async function calibrateFrown() {
+  const pct = (v, q) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; };
+  const median = (vals) => ({ pk: pct(vals.map((v) => v.pk), 0.5), st: pct(vals.map((v) => v.st), 0.5), wr: pct(vals.map((v) => v.wr), 0.5) });
+  async function calibrateVowels() {
     calibrating = true;
-    try { await doCalibrateFrown(); } finally { calibrating = false; gestures.reset(); fireQueue = null; }
+    try { await doCalibrateVowels(); } finally { calibrating = false; gestures.reset(); fireQueue = null; }
   }
-  async function doCalibrateFrown() {
-    msg.textContent = 'Relax your face…';
-    const rest = pct(await sample(1500), 0.5);
-    if (!alive || !movesForLevel(level).includes('turn')) return;
-    const today = new Date().toLocaleDateString('en-CA');
-    const saved = app.store.lastCalibration('frown');
-    if (saved && new Date(saved.date).toLocaleDateString('en-CA') === today) { gestures.setFrown({ rest, max: Math.max(rest + 0.06, saved.max) }); msg.textContent = ''; return; }
-    const card = cards.querySelector('.move-card[data-m="turn"]');
+  async function shapeCheck(move, text) {
+    const card = cards.querySelector(`.move-card[data-m="${move}"]`);
     card && card.classList.add('teach');
-    msg.textContent = 'Now frown, hard!';
-    const max = pct(await sample(2500), 0.85);
+    msg.innerHTML = text;
+    const vals = await sample(2500);
     card && card.classList.remove('teach');
-    const fc = { rest, max: Math.max(rest + 0.06, max) };
-    app.store.addCalibration('frown', fc);
-    gestures.setFrown(fc);
+    return vals;
+  }
+  async function doCalibrateVowels() {
+    msg.textContent = 'Relax your face…';
+    const rest = median(await sample(1500));
+    if (!alive) return;
+    const withTurn = movesForLevel(level).includes('turn');
+    const today = new Date().toLocaleDateString('en-CA');
+    const saved = app.store.lastCalibration('vowels');
+    if (saved && new Date(saved.date).toLocaleDateString('en-CA') === today && (!withTurn || saved.eeh)) {
+      gestures.setVowels({ rest, ooh: saved.ooh, eeh: saved.eeh || 0.3 }); msg.textContent = ''; return;
+    }
+    const oohVals = await shapeCheck('go', 'Now a big <b>“ooh”</b> shape<br><small>no sound needed</small>');
+    if (!alive) return;
+    const ooh = Math.max(0.08, pct(oohVals.map((v) => vowelScores(v, rest).ooh), 0.85));
+    let eeh = 0;
+    if (withTurn) {
+      msg.textContent = 'Relax…'; await sleep(900);
+      if (!alive) return;
+      const eehVals = await shapeCheck('turn', 'Now a big <b>“eeh”</b> shape<br><small>no sound needed</small>');
+      if (!alive) return;
+      eeh = Math.max(0.08, pct(eehVals.map((v) => vowelScores(v, rest).eeh), 0.85));
+    }
+    const vc = { rest, ooh, eeh: eeh || 0.3 };
+    app.store.addCalibration('vowels', { ooh, ...(eeh ? { eeh } : {}) });
+    gestures.setVowels(vc);
     msg.textContent = 'Thanks! Relax…';
     await sleep(1200);
     msg.textContent = '';
@@ -243,7 +272,7 @@ export function beetle(app, { cal }) {
 
   // Play one puzzle; resolves when the beetle is out.
   async function play() {
-    msg.textContent = level === 1 ? 'Smile, then relax' : '';
+    msg.textContent = level === 1 ? 'Ooh, then relax' : '';
     for (;;) {
       while (alive && !fireQueue) await sleep(40);
       if (!alive) return false;
@@ -268,7 +297,7 @@ export function beetle(app, { cal }) {
     if (!alive) return;
     await waitTap(el, { float: true });
     if (!alive) return;
-    await calibrateFrown();
+    await calibrateVowels();
     if (!alive) return;
     let solved = 0;
     const startLevel = level;
@@ -287,7 +316,7 @@ export function beetle(app, { cal }) {
       if (newMoves.length) {
         // a brand-new move: show its demo first
         for (const m of newMoves) await showDemo(m);
-        if (newMoves.includes('turn')) await calibrateFrown();
+        if (newMoves.includes('turn')) await calibrateVowels();
       }
     }
     if (!alive) return;
@@ -296,5 +325,5 @@ export function beetle(app, { cal }) {
     app.go('results', { game: 'beetle', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); };
+  return () => { alive = false; unsub(); hum.stop(); };
 }

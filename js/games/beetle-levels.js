@@ -1,5 +1,5 @@
-// Beetle puzzle levels (Fiona's plan). Moves: 'go' (smile + relax: one tile forward),
-// 'turn' (frown + relax: 90° anticlockwise), 'eat' (lion face, tongue out: eat the fly in front).
+// Beetle puzzle levels (Fiona's plan). Moves: 'go' (ooh shape + relax: one tile forward),
+// 'turn' (eeh shape + relax: 90° anticlockwise), 'eat' (lion face, tongue out: eat the fly in front).
 //  L1      4x4, exit straight ahead.                 moves: go
 //  L2      exit on the left: one turn needed.        moves: go, turn
 //  L3-5    exit on the far side, not straight ahead: two turns.
