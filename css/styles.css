@@ -1023,3 +1023,8 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .fm-reps { display: flex; gap: .35rem; }
 .fm-reps span { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 3px solid var(--line); }
 .fm-reps span.on { background: var(--good); border-color: var(--good); }
+
+/* Sarah-Jane's videos are cropped shorter (406x530, no empty wall above her head), so the frame
+   takes their shape and the play button sits low, over her shoulders rather than her face. */
+.intro .video-wrap { aspect-ratio: 406 / 530; height: auto; width: min(100%, 30rem); max-height: calc(100dvh - 15.5rem); }
+.intro .play-overlay { inset: auto 0 8% 0; }

@@ -119,7 +119,7 @@ off so the readings reflect real effort.
 | `js/ui/feedback.js` | Encouraging phrases, varied and rate-limited |
 | `js/ui/dwell.js` | Hands-free "hold a smile or aah to choose" |
 | `js/store.js` | Local-only storage of calibrations and sessions (`localStorage`) |
-| `media/` | Sarah-Jane's intro videos, converted to MP4 (H.264, 720p) |
+| `media/` | Sarah-Jane's intro videos, cropped shorter with softer colour (originals in `media/originals/`, remake with `tools/videos/make-videos.sh`, which can also add a voice-over) |
 
 MediaPipe and its face model are downloaded from jsDelivr and Google at start-up. No camera or
 microphone data leaves the device.
