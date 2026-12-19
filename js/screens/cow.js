@@ -5,10 +5,9 @@
 // fence until you smile: it never fails. 10 fences per round.
 // With { demo: true } the teddy shows one jump first.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
 
 const FENCES = 10;
@@ -31,7 +30,6 @@ export function cow(app, { cal, demo = false }) {
         <div class="tower-cam" id="camslot"></div>
         <div class="tower-you"><div id="you"></div></div>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Smile when it glows</div></div>
-        <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
       </div>
       <p class="feedback big" id="msg"></p>
       <div class="lost" id="lost" hidden>📱🙂</div>
@@ -247,6 +245,7 @@ export function cow(app, { cal, demo = false }) {
     if (demo) {
       const demoBox = $(el, '#demo'), sayEl = $(el, '#demosay');
       demoBox.hidden = false;
+      const endDemo = demoMode(el);
       autopilot = () => {
         const fc = next();
         const glowing = fc && fc.state === 'ahead' && ahead(fc) < TAKEOFF + zone * 0.5;
@@ -258,13 +257,9 @@ export function cow(app, { cal, demo = false }) {
       };
       await play();
       autopilot = null;
+      endDemo();
       if (!alive) return;
-      sayEl.textContent = 'Your turn!';
-      buddy.update({ smileL: 1, smileR: 1 });
-      const go = $(el, '#go');
-      go.hidden = false;
-      await new Promise((r) => (go.onclick = r));
-      go.hidden = true; demoBox.hidden = true;
+      demoBox.hidden = true;
     }
     setup(FENCES);
     count.textContent = `0/${FENCES}`;

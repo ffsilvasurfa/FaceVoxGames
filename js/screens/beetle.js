@@ -9,10 +9,9 @@
 // Puzzles get bigger and trickier level by level (see games/beetle-levels.js). The beetle's level
 // is saved; each session plays 3 puzzles. Nothing ever ends badly: a hungry beetle just tries again.
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame } from '../progress.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, bug as bugSfx, createHum } from '../ui/sound.js';
 import { makeLevel, movesForLevel, MOVE_INTRO, DIRS } from '../games/beetle-levels.js';
 import { createGestures, mouthRaw, vowelScores } from '../engine/gestures.js';
@@ -148,13 +147,12 @@ export function beetle(app, { cal }) {
       <div class="beetle-demo" id="demo" hidden>
         <div class="bd-card"><div id="dteddy"></div><div class="bd-side"><div class="bd-say" id="dsay"></div><div id="dboard" class="bd-board"></div></div></div>
         <p class="bd-note">Just the mouth shape. No sound needed.</p>
-        <button class="go-btn small" id="dgo" aria-label="Got it">${ICONS.next}</button>
       </div>
     </section>`);
   app.root.append(el);
   const wrap = $(el, '#wrap'), cards = $(el, '#cards'), msg = $(el, '#msg'), lost = $(el, '#lost'), lvText = $(el, '#lv');
   const energy = $(el, '#energy'), efill = $(el, '#efill');
-  let alive = true, board = null, lvl = null, busy = false, fireQueue = null, demoOn = false, calibrating = false;
+  let alive = true, board = null, lvl = null, busy = false, fireQueue = null, demoOn = false, calibrating = false, started = false; // started: PLAY pressed (nothing reacts to your face before it)
 
   // Move cards: the player's face showing each shape and its word, with a live bar of how strongly it's seen.
   function buildCards(moves) {
@@ -169,8 +167,8 @@ export function beetle(app, { cal }) {
     vowels: true,
     moves: movesForLevel(level),
     onChange: (m) => {
-      cards.querySelectorAll('.move-card').forEach((c) => c.classList.toggle('on', c.dataset.m === m));
-      if (!demoOn && (m === 'go' || m === 'turn')) bugSfx.heard(m === 'turn');
+      cards.querySelectorAll('.move-card').forEach((c) => c.classList.toggle('on', started && c.dataset.m === m));
+      if (started && !demoOn && (m === 'go' || m === 'turn')) bugSfx.heard(m === 'turn');
     },
     onFire: (m) => { if (!busy && !demoOn && !calibrating) fireQueue = m; },
   });
@@ -179,8 +177,9 @@ export function beetle(app, { cal }) {
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || demoOn;
     const s = gestures.update(f);
-    if (demoOn || !f.facePresent) hum.set(0, 0); else hum.set(s.go, s.turn);
-    cards.querySelectorAll('.move-card').forEach((c) => { c.querySelector('.mc-bar div').style.width = Math.min(100, s[c.dataset.m] * 100 / 0.6) + '%'; });
+    const live = started && !demoOn && f.facePresent;
+    if (live) hum.set(s.go, s.turn); else hum.set(0, 0);
+    cards.querySelectorAll('.move-card').forEach((c) => { c.querySelector('.mc-bar div').style.width = (live ? Math.min(100, s[c.dataset.m] * 100 / 0.6) : 0) + '%'; });
   });
 
   async function showDemo(move) {
@@ -192,9 +191,10 @@ export function beetle(app, { cal }) {
     $(el, '#dteddy').replaceChildren(teddy.el);
     const mini = createBoard(demoLevel(move));
     $(el, '#dboard').replaceChildren(mini.el);
+    // Shown once, in grey (the demo look), then it carries on by itself.
+    const endDemo = demoMode(el);
     let done = false;
-    $(el, '#dgo').onclick = () => { done = true; };
-    while (alive && !done) {
+    for (let pass = 0; pass < 1 && alive && !done; pass++) {
       mini.reset(); teddy.update({}); await sleep(700);
       // the face builds up and holds...
       for (let k = 0; k <= 1 && !done; k += 0.1) { const f = {}; for (const [a, v] of Object.entries(MOVE_INFO[move].face)) f[a] = v * k; teddy.update(f); await sleep(60); }
@@ -203,6 +203,7 @@ export function beetle(app, { cal }) {
       teddy.update({}); await mini.act(move);
       await sleep(1500);
     }
+    endDemo();
     box.hidden = true;
     demoOn = false;
     seen.add(move);
@@ -297,6 +298,7 @@ export function beetle(app, { cal }) {
     if (!alive) return;
     await waitTap(el, { float: true });
     if (!alive) return;
+    started = true;
     await calibrateVowels();
     if (!alive) return;
     let solved = 0;

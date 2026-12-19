@@ -3,6 +3,7 @@ import { Engine } from './engine/engine.js';
 import { store } from './store.js';
 import { ICONS } from './ui/icons.js';
 import { music } from './ui/music.js';
+import { resetGates } from './ui/ready.js';
 import { game, pickDailyGame } from './progress.js';
 import { home } from './screens/home.js';
 import { name } from './screens/name.js';
@@ -154,6 +155,7 @@ const app = {
     const quiet = MUSIC_SCREENS.includes(name);
     if (quiet) music.setWanted(true); else music.stopNow();
     if (typeof cleanup === 'function') cleanup();
+    resetGates();
     app.hideCamera();
     cleanup = null;
     app.root.replaceChildren();
