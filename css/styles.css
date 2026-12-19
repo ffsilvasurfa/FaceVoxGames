@@ -1028,3 +1028,25 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
    takes their shape and the play button sits low, over her shoulders rather than her face. */
 .intro .video-wrap { aspect-ratio: 406 / 530; height: auto; width: min(100%, 30rem); max-height: calc(100dvh - 15.5rem); }
 .intro .play-overlay { inset: auto 0 8% 0; }
+/* Smile Tower: your camera and your character side by side above the wall, big enough to see */
+.tower-faces { display: flex; justify-content: center; align-items: center; gap: .8rem; }
+.tower-faces .tower-cam { position: static; width: 7.5rem; height: 7.5rem; border-radius: 20px; }
+.tower-faces .tower-you { position: static; width: 7.5rem; height: 7.5rem; display: flex; align-items: center; justify-content: center; }
+.tower-faces .character.tower-you-char { width: 7.5rem; }
+.tower-stage canvas { height: calc(100dvh - 24rem); }
+body.has-skip .tower-stage canvas { height: calc(100dvh - 27rem); }
+.tower-count { position: absolute; left: .6rem; top: .5rem; font-size: 2rem; font-weight: 700; color: var(--blue-dark); display: flex; gap: .8rem;
+  align-items: baseline; text-shadow: 0 2px 0 rgba(255,255,255,.8); pointer-events: none; }
+.tower-count small { font-size: .7em; color: #a87b00; }
+.tower-finish { position: absolute; right: .5rem; top: .5rem; width: 4rem; height: 4rem; border-radius: 18px; border: 3px solid #fff;
+  background: rgba(255,255,255,.85); font-size: 2rem; box-shadow: 0 4px 10px rgba(0,0,0,.18); z-index: 2; }
+/* Tower results: this wall next to your best */
+.tower-compare { width: 100%; display: flex; justify-content: center; }
+.tower-compare svg { width: min(16rem, 70vw); height: auto; overflow: visible; }
+.tower-compare .b-now { fill: #ef6aa0; stroke: #c24a7e; stroke-width: 1.5; }
+.tower-compare .b-best { fill: #e7e1ef; stroke: #b8aecb; stroke-width: 1.5; }
+.tower-compare text { font-weight: 700; font-size: 22px; text-anchor: middle; fill: var(--ink); }
+.tower-compare .t-best { fill: #8a7fa0; }
+.tower-compare .t-k { font-size: 20px; fill: var(--muted); }
+.tower-compare .l-best { stroke: #f2b400; stroke-width: 3; stroke-dasharray: 8 6; }
+.tower-compare .l-ground { stroke: #3fae46; stroke-width: 5; stroke-linecap: round; }
