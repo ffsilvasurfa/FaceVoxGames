@@ -1093,3 +1093,16 @@ body.has-skip .screen.tower .tower-stage canvas { height: calc(100dvh - 27rem); 
 .tower-compare .t-k { font-size: 20px; fill: var(--muted); }
 .tower-compare .l-best { stroke: #f2b400; stroke-width: 3; stroke-dasharray: 8 6; }
 .tower-compare .l-ground { stroke: #3fae46; stroke-width: 5; stroke-linecap: round; }
+
+/* Show Jumping (replaced Cow Jump, 19 Dec): camera and your face side by side, big, above the course */
+.sj { gap: .5rem; }
+.sj-top { display: flex; justify-content: center; align-items: center; gap: .6rem; }
+.sj-cam { width: 8rem; height: 8rem; border-radius: 18px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); background: #000; flex: none; }
+.sj-face { width: 8rem; height: 8rem; flex: none; display: flex; align-items: center; justify-content: center; }
+.sj-face > * { width: 100%; height: 100%; }
+.sj-stage { position: relative; }
+.sj-stage canvas { width: 100%; height: min(calc(100dvh - 24rem), 95vw); min-height: 15rem; max-height: 30rem; border-radius: var(--radius); display: block;
+  box-shadow: 0 6px 0 rgba(120,110,90,.18), 0 14px 24px rgba(20,60,100,.14); }
+body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
+.sj-count { position: absolute; right: .7rem; top: .4rem; font-size: 1.8rem; }
+@media (max-height: 700px) { .sj-cam, .sj-face { width: 6.4rem; height: 6.4rem; } .sj-stage canvas { height: calc(100dvh - 21rem); } }
