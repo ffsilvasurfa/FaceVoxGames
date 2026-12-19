@@ -994,3 +994,8 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .simon-pad .mc-bar div { background: color-mix(in srgb, var(--pad) 75%, #1d1d1f); }
 .simon-dface .character { width: min(40vw, 10rem); }
 .simon-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
+
+/* Sarah-Jane's videos are cropped shorter (406x530, no empty wall above her head), so the frame
+   takes their shape and the play button sits low, over her shoulders rather than her face. */
+.intro .video-wrap { aspect-ratio: 406 / 530; height: auto; width: min(100%, 30rem); max-height: calc(100dvh - 15.5rem); }
+.intro .play-overlay { inset: auto 0 8% 0; }
