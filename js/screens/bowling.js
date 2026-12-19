@@ -13,7 +13,7 @@ import { recordGame, gameLevel } from '../progress.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 import { createInkFace } from '../ui/inkfaces.js';
 import { createDial } from '../ui/dial.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
 import { LANE, rack, createRoll } from '../games/bowling-physics.js';
 
@@ -213,7 +213,7 @@ export function bowling(app, { cal, demo = false }) {
     }
   }
 
-  // The guide shows one ball first (aah to aim, smile to bowl). Tapping Start skips it.
+  // The guide shows one ball first (aah to aim, smile to bowl), in grey, then the PLAY button appears.
   async function runDemo() {
     const gbox = $(el, '#guide'), gsay = $(el, '#gsay');
     gbox.hidden = false;
@@ -251,7 +251,6 @@ export function bowling(app, { cal, demo = false }) {
       gsay.hidden = false;
       gsay.textContent = k === 10 ? 'Strike!' : k + '!';
       await sleep(1800);
-      gsay.textContent = 'Your turn!';
     }
     stopAnim = true; clip.pause();
     auto = null;
@@ -265,16 +264,15 @@ export function bowling(app, { cal, demo = false }) {
     pins = rack(); view.setPins(pins);
     showFrames();
     (function loop() { if (!alive) return; view.render(pins, roll, phase); requestAnimationFrame(loop); })();
-    const start = waitTap($(el, '.bowl-stage'), { label: 'Start' });
     if (demo) {
-      const d = runDemo();
-      await Promise.race([start, d]);
-      abort = true;
-      await d;
-      abort = false;
+      const endDemo = demoMode(el);
+      await runDemo();
+      endDemo();
+      if (!alive) return;
       $(el, '#guide').hidden = true;
-      await start;
-    } else await start;
+      pins = rack(); view.setPins(pins);
+    }
+    await waitTap($(el, '.bowl-stage'));
     if (!alive) return;
     auto = null;
     await playFrames();

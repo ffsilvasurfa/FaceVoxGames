@@ -7,11 +7,10 @@
 // Smile on/off uses the raw (unsmoothed) smile with two thresholds, so stopping is noticed fast.
 // With { demo: true } the teddy shows one block first (onboarding), then "Your turn".
 import { h, $, sleep } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { store } from '../store.js';
 import { createCharacter } from '../ui/character.js';
-import { waitTap } from '../ui/ready.js';
+import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 
 const IDLE_HINT = 12, IDLE_END = 25; // seconds with no new block before "smile to carry on", then the game finishes
@@ -37,7 +36,6 @@ export function tower(app, { cal, demo = false }) {
         <div class="tower-count" id="count" aria-label="Wall height"></div>
         <button class="tower-finish" id="finish" aria-label="Finish" hidden>🏁</button>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Smile to slide</div></div>
-        <button class="go-btn small" id="go" aria-label="Your turn" hidden>${ICONS.next}</button>
       </div>
       <p class="feedback big" id="msg"></p>
       <div class="lost" id="lost" hidden>📱🙂</div>
@@ -231,6 +229,7 @@ export function tower(app, { cal, demo = false }) {
     if (demo) {
       const demoBox = $(el, '#demo'), say = $(el, '#demosay');
       demoBox.hidden = false;
+      const endDemo = demoMode(el);
       // Teddy smiles for a moment (block slides), relaxes (block drops).
       let t0 = 0;
       autopilot = () => {
@@ -244,13 +243,9 @@ export function tower(app, { cal, demo = false }) {
       t0 = performance.now();
       await playBlocks(1);
       autopilot = null;
+      endDemo();
       if (!alive) return;
-      say.textContent = 'Your turn!';
-      buddy.update({ smileL: 1, smileR: 1 });
-      const go = $(el, '#go');
-      go.hidden = false;
-      await new Promise((r) => (go.onclick = r));
-      go.hidden = true; demoBox.hidden = true;
+      demoBox.hidden = true;
       stack = [{ x: 0.2, w: WIDE, c: 0 }]; placed = 0; misses = 0; camY = 0;
     }
     showCount();

@@ -8,7 +8,7 @@ export function name(app) {
       <h2 class="headline">What's your name?</h2>
       <input class="text-input" id="name" type="text" autocomplete="given-name" maxlength="30" aria-label="Your first name"
         value="${(app.store.profile().name || '').replace(/"/g, '&quot;')}">
-      <button class="go-btn" id="go" aria-label="Continue">${ICONS.next}</button>
+      <button class="go-btn continue-btn" id="go" aria-label="Continue">${ICONS.cont}</button>
     </section>`);
   app.root.append(el);
   const input = $(el, '#name');

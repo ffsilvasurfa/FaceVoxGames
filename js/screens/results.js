@@ -19,7 +19,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
       <section class="screen center results warm">
         ${celebration()}
         ${cta ? `<p class="headline cta">${cta}</p>` : ''}
-        <button class="go-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.next}</button>
+        <button class="go-btn continue-btn" id="done" aria-label="${cta || 'Next'}">${ICONS.cont}</button>
         ${app.dose ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
       </section>`);
     app.root.append(el);
@@ -65,7 +65,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
       </div>`}
       <div class="row">
         ${noAgain ? '' : '<button class="round-btn" id="again" aria-label="Play again">↻</button>'}
-        <button class="go-btn small" id="done" aria-label="Next">${ICONS.next}</button>
+        <button class="go-btn small continue-btn" id="done" aria-label="Next">${ICONS.cont}</button>
       </div>
     </section>`);
   app.root.append(el);
