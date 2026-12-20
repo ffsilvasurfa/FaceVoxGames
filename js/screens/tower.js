@@ -1,16 +1,22 @@
 // Smile Tower. A new block waits at the side. SMILE and it slides across; RELAX and it stops
 // and drops onto the tower. Only the part that lands on the block below stays; the overhang
-// falls off, so the tower gets narrower. 10 blocks per round. A block that misses completely
-// just falls away and you try again with the same size: the game never ends early.
+// falls off, so the tower gets narrower; a perfect drop grows it back a little. The wall is
+// endless: you build until you choose to stop (finish flag, or simply stop smiling for a while),
+// and its height is the score to beat. A dashed line marks your best ever height.
+// A block that misses completely just falls away and you try again with the same size.
 // Smile on/off uses the raw (unsmoothed) smile with two thresholds, so stopping is noticed fast.
 // With { demo: true } the teddy shows one block first (onboarding), then "Your turn".
 import { h, $, sleep } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
+import { store } from '../store.js';
 import { createCharacter } from '../ui/character.js';
 import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 
-const BLOCKS = 10;
+const IDLE_HINT = 12, IDLE_END = 25; // seconds with no new block before "smile to carry on", then the game finishes
+const WIDE = 0.6, MIN = 0.12, REGROW = 0.04; // base width, narrowest block, width won back by a perfect drop
+// Your best wall height so far (older sessions counted placed blocks out of 10, which still counts).
+export const bestHeight = () => Math.max(0, ...store.sessions().filter((s) => s.type === 'stack').map((s) => s.height ?? s.blocks ?? 0));
 const ON = 0.45, OFF = 0.3;      // fraction of your calibrated big smile: start sliding above ON, stop below OFF
 const BLOCK_H = 0.075;           // block height, fraction of the canvas height
 const COLORS = [['#5cc0ff', '#2e94e6', '#1f6fb5'], ['#ffd54a', '#f2b400', '#c58f00'], ['#b99cff', '#8a6bef', '#5f45c4'], ['#7bd67a', '#3fae46', '#2c7f33'], ['#ff9fc4', '#ef6aa0', '#c24a7e']];
@@ -24,10 +30,11 @@ export function tower(app, { cal, demo = false }) {
       <div class="tower-faces">
         <div class="tower-cam" id="camslot"></div>
         <div class="tower-you"><div id="you"></div></div>
-        <div class="counter" id="count"></div>
       </div>
       <div class="tower-stage">
         <canvas id="cv" aria-label="Smile tower"></canvas>
+        <div class="tower-count" id="count" aria-label="Wall height"></div>
+        <button class="tower-finish" id="finish" aria-label="Finish" hidden>🏁</button>
         <div class="plane-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay">Smile to slide</div></div>
       </div>
       <p class="feedback big" id="msg"></p>
@@ -55,10 +62,15 @@ export function tower(app, { cal, demo = false }) {
 
   // Tower in "tower widths": x from 0 to 1 across the canvas.
   let alive = true, autopilot = null, smiling = false, present = true;
-  let stack = [{ x: 0.2, w: 0.6, c: 0 }];         // the base block
+  let stack = [{ x: 0.2, w: WIDE, c: 0 }];        // the base block
   let cur = null;                                // the moving block { x, w, dir, state }
   const falling = [];                            // cut-off pieces tumbling down
-  let camY = 0, placed = 0, misses = 0;
+  let camY = 0, placed = 0, misses = 0, finished = false, record = false;
+  const best = bestHeight();
+  const height = () => stack.length - 1;
+  function showCount() {
+    count.innerHTML = `<span>🧱 ${height()}</span>${best ? `<small>🏆 ${Math.max(best, height())}</small>` : ''}`;
+  }
 
   const unsub = app.engine.onFrame((f) => {
     present = f.facePresent;
@@ -77,7 +89,7 @@ export function tower(app, { cal, demo = false }) {
   function step(dt) {
     // cut-off pieces tumble down past the tower
     for (const pc of falling) { pc.vy += dt * 14; pc.lvl -= pc.vy * dt; pc.rot += pc.spin * dt; }
-    while (falling.length && falling[0].lvl < -12) falling.shift();
+    while (falling.length && falling[0].lvl < stack.length - 14) falling.shift();
     const goalCam = Math.max(0, (stack.length - 5) * BLOCK_H);
     camY += (goalCam - camY) * Math.min(1, dt * 3);
     if (!cur) return;
@@ -106,9 +118,9 @@ export function tower(app, { cal, demo = false }) {
     if (cur.x + cur.w > r) falling.push({ x: r, w: cur.x + cur.w - r, lvl, vy: 0, rot: 0, spin: 1.5, c: cur.c });
     const perfect = Math.abs(cur.x - top.x) < 0.03;
     // a near-perfect drop snaps into place and keeps the full width
-    // Never narrower than a playable minimum, so the round stays fun to the end.
-    const MIN = 0.12;
+    // Never narrower than a playable minimum, and a perfect drop wins back a little width, so it can go on for ever.
     const nb = perfect ? { x: top.x, w: top.w, c: cur.c } : { x: l, w: r - l, c: cur.c };
+    if (perfect && nb.w < WIDE) { const cx = nb.x + nb.w / 2; nb.w = Math.min(WIDE, nb.w + REGROW); nb.x = Math.max(0, Math.min(1 - nb.w, cx - nb.w / 2)); }
     if (nb.w < MIN) { const cx = nb.x + nb.w / 2; nb.w = MIN; nb.x = Math.max(0, Math.min(1 - MIN, cx - MIN / 2)); }
     stack.push(nb);
     if (perfect) sfx.yay(); else sfx.pop();
@@ -140,7 +152,26 @@ export function tower(app, { cal, demo = false }) {
     const gg = g.createLinearGradient(0, gy, 0, gy + H * 0.1);
     gg.addColorStop(0, '#7bd67a'); gg.addColorStop(1, '#3fae46');
     g.fillStyle = gg; g.fillRect(0, gy, W, H);
+    const bh = BLOCK_H * H;
+    // a height mark every 5 blocks up the left edge
+    g.font = `700 ${Math.round(bh * 0.5)}px system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (let n = 5; n < stack.length + 12; n += 5) {
+      const y = gy - n * bh;
+      if (y < -bh || y > H) continue;
+      g.fillStyle = 'rgba(40,60,90,.35)'; g.fillRect(0, y - 1, W * 0.045, 2);
+      g.fillText(String(n), 2, y - bh * 0.35);
+    }
     stack.forEach((b, i) => block(b.x, b.w, i, b.c));
+    // your best height so far: a dashed line with a trophy, until you beat it
+    if (best > 0 && !autopilot) {
+      const y = gy - best * bh;
+      if (y > -bh && y < H) {
+        g.save(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = record ? 'rgba(242,180,0,.5)' : '#f2b400';
+        g.beginPath(); g.moveTo(W * 0.05, y); g.lineTo(W, y); g.stroke(); g.restore();
+        g.font = `${Math.round(bh * 0.7)}px system-ui, sans-serif`; g.textAlign = 'right'; g.textBaseline = 'bottom';
+        g.fillText('🏆', W - 4, y - 2);
+      }
+    }
     // drop guide: faint shadow showing where the moving block would land
     if (cur && cur.state !== 'drop') {
       const lvl = stack.length + 2.2;
@@ -166,14 +197,26 @@ export function tower(app, { cal, demo = false }) {
 
   async function playBlocks(n) {
     let got = 0;
-    while (alive && got < n) {
+    while (alive && !finished && got < n) {
       newBlock();
-      while (alive && cur.state !== 'drop') await sleep(30);
-      if (!alive) return got;
+      // Waiting for a smile. In the real game, a long rest gently ends it (you've stopped building).
+      const t0 = performance.now();
+      while (alive && !finished && cur.state !== 'drop') {
+        await sleep(30);
+        if (autopilot || cur.state !== 'wait') continue;
+        const idle = (performance.now() - t0) / 1000;
+        if (idle > IDLE_END) finished = true;
+        else if (idle > IDLE_HINT) msg.textContent = 'Smile to carry on, or 🏁 to finish';
+      }
+      if (!alive || finished) { cur = null; return got; }
       const res = await dropCur();
       if (res) {
         got++; placed++;
-        if (!autopilot) { count.textContent = `${placed}/${BLOCKS}`; msg.textContent = res === 'perfect' ? 'Perfect!' : ['Nice!', 'Good!', 'Up it goes!'][placed % 3]; }
+        if (!autopilot) {
+          showCount();
+          if (best > 0 && height() > best && !record) { record = true; sfx.levelUp(); msg.textContent = 'New record! 🏆'; }
+          else msg.textContent = res === 'perfect' ? 'Perfect!' : ['Nice!', 'Good!', 'Up it goes!'][placed % 3];
+        }
       } else if (!autopilot) msg.textContent = 'Missed! Try again';
       // Next block only once you've relaxed.
       await sleep(1000);
@@ -203,16 +246,22 @@ export function tower(app, { cal, demo = false }) {
       endDemo();
       if (!alive) return;
       demoBox.hidden = true;
-      stack = [{ x: 0.2, w: 0.6, c: 0 }]; placed = 0; misses = 0; camY = 0;
+      stack = [{ x: 0.2, w: WIDE, c: 0 }]; placed = 0; misses = 0; camY = 0;
     }
-    count.textContent = `0/${BLOCKS}`;
-    msg.textContent = 'Smile to slide, relax to drop';
+    showCount();
+    msg.textContent = best ? 'Build as high as you can. Can you pass 🏆?' : 'Smile to slide, relax to drop';
     await waitTap(el, { float: true });
     if (!alive) return;
-    await playBlocks(BLOCKS);
+    msg.textContent = 'Smile to slide, relax to drop';
+    const fin = $(el, '#finish');
+    fin.hidden = false;
+    fin.onclick = () => { finished = true; fin.hidden = true; };
+    await playBlocks(Infinity);
+    fin.hidden = true;
     if (!alive) return;
+    msg.textContent = '';
     await sleep(800);
-    const summary = { blocks: placed, total: BLOCKS, misses, width: stack[stack.length - 1].w / 0.6, level };
+    const summary = { height: height(), best, record, misses, width: stack[stack.length - 1].w / WIDE, level };
     const progress = recordGame('stack', summary);
     app.go('results', { game: 'stack', summary, progress });
   })();
