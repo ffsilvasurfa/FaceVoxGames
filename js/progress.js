@@ -26,7 +26,7 @@ export const GAMES = [
   // Spoken Battleships: say a square like "cooker 7" (word columns, since letters blur in speech-to-text).
   { id: 'ships', title: 'Ships', icon: '🚢', color: 'blue', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
   { id: 'cow', title: 'Show Jumping', icon: '🐎', color: 'green', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
-  { id: 'pet', title: 'Pet', icon: '🧸', color: 'pink', type: 'face', kind: 'play', unlock: 4, cal: 'face' },
+  { id: 'pet', title: 'Pet', icon: '🐾', color: 'pink', type: 'face', kind: 'play', unlock: 4, cal: 'face' },
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 6, soon: true },
   { id: 'stack', title: 'Tower', icon: '🧱', color: 'pink', type: 'face', kind: 'play', unlock: 5, cal: 'face' },
   // Bowling uses both: aah aims, a smile bowls (it needs both calibrations).
