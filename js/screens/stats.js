@@ -10,7 +10,7 @@ const SERIES = [
 ];
 
 // What each game's best number means.
-const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops', stack: 'Widest tower top', words: 'Word Search level', ladder: 'Word Ladder level', crossword: 'Crosswords done', cow: 'Best cow jumps', drive: 'Fastest drive', pet: 'Pet growth', beetle: 'Beetle level', ships: 'Battleships wins' };
+const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops', stack: 'Widest tower top', words: 'Word Search level', ladder: 'Word Ladder level', crossword: 'Crosswords done', cow: 'Best show jumping', drive: 'Fastest drive', pet: 'Pet growth', beetle: 'Beetle level', ships: 'Battleships wins' };
 
 export function stats(app) {
   const s = app.store;
@@ -47,7 +47,7 @@ export function stats(app) {
       <text x="${x + bw / 2}" y="${base + 22}" class="bar-day">${d.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</text></g>`;
   }).join('');
 
-  const played = GAMES.filter((g) => isUnlocked(g) && g.kind !== 'tool');
+  const played = GAMES.filter((g) => isUnlocked(g));
   const el = h(`
     <section class="screen">
       <header class="bar"><button class="icon-btn" id="settings" aria-label="Settings">⚙︎</button><span></span></header>
