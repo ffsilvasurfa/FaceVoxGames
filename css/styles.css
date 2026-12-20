@@ -1100,3 +1100,25 @@ body.has-skip .demo-banner { left: calc(50% - 2rem); }
 body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
 .sj-count { position: absolute; right: .7rem; top: .4rem; font-size: 1.8rem; }
 @media (max-height: 700px) { .sj-cam, .sj-face { width: 6.4rem; height: 6.4rem; } .sj-stage canvas { height: calc(100dvh - 21rem); } }
+
+/* ======== Two watching faces (warm-ups, 20 Dec): guide "Copy me" (blue) and your mirror "You" (red) ======== */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: 100%; max-width: 34rem; margin: .2rem auto .4rem; }
+.duo-side { position: relative; margin: 0; padding: .4rem .3rem .3rem; border-radius: 24px; text-align: center;
+  border: 3px solid transparent; transition: border-color .3s, background .3s, opacity .3s; }
+.duo-side.guide { background: rgba(47,127,224,.07); }
+.duo-side.you { background: rgba(224,80,90,.07); }
+.duo-side.guide.on { border-color: var(--blue); background: rgba(47,127,224,.13); }
+.duo-side.you.on { border-color: #e0505a; background: rgba(224,80,90,.13); }
+.duo-face .character { width: calc(100% + 1.8rem); max-width: 17rem; margin: -.4rem auto -.2rem; position: relative; left: 50%; transform: translateX(-50%); display: block; }
+.duo-side figcaption { display: inline-block; margin-top: .1rem; padding: .1rem .8rem; border-radius: 999px; font-size: 1.35rem; font-weight: 700; color: #fff; }
+.duo-side.guide figcaption { background: var(--blue); }
+.duo-side.you figcaption { background: #e0505a; }
+.duo-side.watching figcaption { opacity: .55; }
+.duo-cam { position: absolute; right: .3rem; top: .3rem; width: 24%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #000;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.duo-cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.matched .duo-side.you .character svg { filter: drop-shadow(0 0 10px rgba(30,158,90,.9)); }
+.duo .character.aahing { animation: none; }
+/* Aah: the level bar and the timer sit under the two faces */
+.aah-stage.duo-below { min-height: 30vh; grid-template-columns: 30% 1fr; }
+.aah-stage.duo-below .aah-side.both .dial { width: min(34vw, 150px); }

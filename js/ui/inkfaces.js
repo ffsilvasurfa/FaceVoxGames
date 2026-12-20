@@ -8,7 +8,7 @@
 //   smile 0..1 per side (player's own side; the face mirrors it), open 0..1 (aah),
 //   frown 0..1, blink 0..1, look = { x, y } in -1..1,
 //   raise 0..1 (eyebrows up), pucker 0..1 (kiss lips), tongue 0..1 ('lion face': mouth wide, tongue out),
-//   turn -1..1 (cat only: head turns towards screen-right when positive).
+//   turn -1..1 (head turns towards screen-right when positive, so one face can watch another).
 // Kinds: 'pebble' (the guide everywhere) and 'cat' (Copycat only).
 const INK = '#1d1d1f';
 const PAPER = '#fbfaf6';
@@ -58,6 +58,7 @@ function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
     <ellipse cx="100" cy="194" rx="46" ry="4" fill="${INK}" opacity=".07"/>
     <g class="body">
       <path d="M100 18 C148 18 176 54 176 100 C176 150 140 189 100 189 C60 189 24 150 24 100 C24 54 52 18 100 18Z" fill="${fill}" ${stroke(2.5)}/>
+      <g class="feat">
       <path class="forehead" d="M80 38 Q87 34 94 38 Q100 41 106 38 Q113 34 120 38 M85 47 Q92 43 100 46 Q108 43 115 47" ${stroke(2.5)} opacity="0"/>
       <path class="browL" d="M60 82 Q74 73 88 80" ${stroke(5)}/>
       <path class="browR" d="M112 80 Q126 73 140 82" ${stroke(5)}/>
@@ -76,14 +77,18 @@ function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
       <path class="mouth" ${stroke(5)}/>
       <path class="dimpleL" ${stroke(3.5)}/>
       <path class="dimpleR" ${stroke(3.5)}/>
+      </g>
     </g>`,
     draw(q, v) {
-      const { sl, sr, fr, bl, lx, ly, rs, pk, tg } = v, s = (sl + sr) / 2;
+      const { sl, sr, fr, bl, lx, ly, rs, pk, tg, tn } = v, s = (sl + sr) / 2;
       const op = Math.max(v.op, tg * 0.85); // the lion face opens the mouth wide
       // Squash and stretch: a smile widens the egg, an aah stretches it tall.
-      const sx = 1 + s * 0.02 - op * 0.03, sy = 1 - s * 0.02 + op * 0.07;
-      q('.body').setAttribute('transform', `translate(100 189) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-100 -189)`);
-      eyes(q, v, 76, 124, 102, 9 * (1 + rs * 0.3));
+      const sx = 1 + s * 0.02 - op * 0.03 - Math.abs(tn) * 0.03, sy = 1 - s * 0.02 + op * 0.07;
+      // A turn: the egg tilts a touch and the features slide towards that side (a cartoon three-quarter view),
+      // with the eyes looking the same way, so it reads as 'watching the other face'.
+      q('.body').setAttribute('transform', `rotate(${f(tn * 8)} 100 189) translate(100 189) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-100 -189)`);
+      q('.feat').setAttribute('transform', `translate(${f(tn * 22)} ${f(Math.abs(tn) * 2)})`);
+      eyes(q, { ...v, lx: Math.max(-1, Math.min(1, lx + tn * 0.9)) }, 76, 124, 102, 9 * (1 + rs * 0.3));
       q('.forehead').setAttribute('opacity', clamp((rs - 0.35) * 2).toFixed(2));
       q('.lidL').setAttribute('d', `M64 ${f(118 - sl * 3)} Q76 ${f(114 - sl * 9)} 88 ${f(118 - sl * 3)}`);
       q('.lidR').setAttribute('d', `M112 ${f(118 - sr * 3)} Q124 ${f(114 - sr * 9)} 136 ${f(118 - sr * 3)}`);
