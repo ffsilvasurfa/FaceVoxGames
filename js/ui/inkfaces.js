@@ -9,6 +9,7 @@
 //   frown 0..1, blink 0..1, look = { x, y } in -1..1,
 //   raise 0..1 (eyebrows up), pucker 0..1 (kiss lips), tongue 0..1 ('lion face': mouth wide, tongue out),
 //   turn -1..1 (head turns towards screen-right when positive, so one face can watch another).
+// Kinds: 'pebble' (the guide everywhere) and 'cat' (Copycat only).
 const INK = '#1d1d1f';
 const PAPER = '#fbfaf6';
 export const ACCENT = '#2f7fe0';
@@ -105,6 +106,70 @@ function pebble(id, { blush = ACCENT, fill = PAPER } = {}) {
   };
 }
 
+// ---------- Cat: a simple line-drawn cat head for Copycat (Fiona, 19 Dec). Same moves as the Pebble,
+// plus whiskers that lift with a smile and a slight head turn (turn -1..1, + = towards screen-right),
+// so the cat you copy can turn to watch the cat you control.
+function cat(id, { blush = ACCENT, fill = PAPER } = {}) {
+  return {
+    svg: `
+    <ellipse cx="100" cy="194" rx="50" ry="4" fill="${INK}" opacity=".07"/>
+    <g class="body">
+      <g class="head">
+        <path d="M24 118 C22 90 30 72 41 61 L38 18 L80 45 C93 42 107 42 120 45 L162 18 L159 61 C170 72 178 90 176 118 C176 160 142 188 100 188 C58 188 24 160 24 118Z" fill="${fill}" ${stroke(2.5)}/>
+        <path class="earInL" d="M48 55 L46 32 L68 47" ${stroke(2.5)}/>
+        <path class="earInR" d="M152 55 L154 32 L132 47" ${stroke(2.5)}/>
+      </g>
+      <g class="feat">
+        <path d="M91 55 L93 66 M100 52 L100 65 M109 55 L107 66" ${stroke(2.5)} opacity=".55"/>
+        <path class="browL" d="M64 84 Q75 78 86 83" ${stroke(4.5)}/>
+        <path class="browR" d="M114 83 Q125 78 136 84" ${stroke(4.5)}/>
+        <g class="eyeL"><ellipse class="eye" cx="76" cy="104" rx="7" ry="10" fill="${INK}"/></g>
+        <g class="eyeR"><ellipse class="eye" cx="124" cy="104" rx="7" ry="10" fill="${INK}"/></g>
+        <path class="lidL" ${stroke(3.5)}/>
+        <path class="lidR" ${stroke(3.5)}/>
+        <g class="cheekL" stroke="${blush}" stroke-width="3" stroke-linecap="round"><path d="M48 117 l4 -7 M56 118 l4 -7"/></g>
+        <g class="cheekR" stroke="${blush}" stroke-width="3" stroke-linecap="round"><path d="M140 118 l4 -7 M148 117 l4 -7"/></g>
+        <g class="whiskL" ${stroke(2)}><path d="M64 127 L18 118 M64 133 L14 134 M64 139 L20 149"/></g>
+        <g class="whiskR" ${stroke(2)}><path d="M136 127 L182 118 M136 133 L186 134 M136 139 L180 149"/></g>
+        <path d="M93 121 Q100 118 107 121 L100 129Z" fill="${INK}" ${stroke(2.5).replace('fill="none" ', '')}/>
+        <path class="philtrum" d="M100 129 L100 137" ${stroke(2.5)}/>
+        <clipPath id="${id}mc"><path class="mclip"/></clipPath>
+        <path class="mouthOpen" fill="${INK}" ${stroke(4).replace('fill="none" ', '')}/>
+        <path class="teeth" fill="${PAPER}" clip-path="url(#${id}mc)"/>
+        <path class="tongue" fill="none" stroke="${PAPER}" stroke-width="3" stroke-linecap="round" clip-path="url(#${id}mc)"/>
+        <path class="tongueOut" fill="${PAPER}" ${stroke(3.5).replace('fill="none" ', '')}/>
+        <path class="mouth" ${stroke(4.5)}/>
+        <path class="dimpleL" ${stroke(3)}/>
+        <path class="dimpleR" ${stroke(3)}/>
+      </g>
+    </g>`,
+    draw(q, v) {
+      const { sl, sr, fr, rs, pk, tg, tn } = v, s = (sl + sr) / 2;
+      const op = Math.max(v.op, tg * 0.85);
+      const sx = 1 + s * 0.02 - op * 0.03 - Math.abs(tn) * 0.03, sy = 1 - s * 0.02 + op * 0.06;
+      // A turn: the head tilts a touch and the features slide towards that side (a cartoon three-quarter view).
+      q('.body').setAttribute('transform', `rotate(${f(tn * 7)} 100 188) translate(100 188) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-100 -188)`);
+      q('.feat').setAttribute('transform', `translate(${f(tn * 13)} ${f(Math.abs(tn) * 2)})`);
+      q('.earInL').setAttribute('transform', `translate(${f(tn * 4)} 0)`);
+      q('.earInR').setAttribute('transform', `translate(${f(tn * 4)} 0)`);
+      eyes(q, { ...v, lx: Math.max(-1, Math.min(1, v.lx + tn * 0.8)) }, 76, 124, 104, 10 * (1 + rs * 0.3));
+      q('.lidL').setAttribute('d', `M64 ${f(120 - sl * 3)} Q76 ${f(116 - sl * 9)} 88 ${f(120 - sl * 3)}`);
+      q('.lidR').setAttribute('d', `M112 ${f(120 - sr * 3)} Q124 ${f(116 - sr * 9)} 136 ${f(120 - sr * 3)}`);
+      q('.lidL').style.opacity = clamp((sl - 0.2) * 2);
+      q('.lidR').style.opacity = clamp((sr - 0.2) * 2);
+      brows(q, op, fr, 75, 82, 125, 82, rs);
+      q('.cheekL').style.opacity = clamp(sl * 1.3);
+      q('.cheekR').style.opacity = clamp(sr * 1.3);
+      // Whiskers lift with a smile, droop with a frown, and push forward with a kiss.
+      q('.whiskL').setAttribute('transform', `rotate(${f(sl * 12 - fr * 8 - pk * 6)} 64 133)`);
+      q('.whiskR').setAttribute('transform', `rotate(${f(-sr * 12 + fr * 8 + pk * 6)} 136 133)`);
+      if (pk > 0.05 && op < 0.06 && s < 0.3) mouthTo(q, kiss(100, 147, 15, pk));
+      else mouthTo(q, mouth(100, 147, 15, sl, sr, op, fr));
+      tongueOut(q, tg, 100, 147, 15, op);
+    },
+  };
+}
+
 // Kiss: the lips purse into a small rounded bud (narrow and pushed forward).
 function kiss(cx, y, hw, pk) {
   const w = hw * (1 - pk * 0.45), hgt = hw * (0.15 + pk * 0.55);
@@ -158,7 +223,7 @@ function mouthTo(q, m, { curl = 3.5 } = {}) {
   q('.dimpleL').style.opacity = k; q('.dimpleR').style.opacity = k;
 }
 
-const KINDS = { pebble };
+const KINDS = { pebble, cat };
 export const INK_FACES = Object.keys(KINDS);
 
 export function createInkFace(kind = 'pebble', { label = '', blush = ACCENT, fill = PAPER, cls = '' } = {}) {

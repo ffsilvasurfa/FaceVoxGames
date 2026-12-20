@@ -969,12 +969,21 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .xw-clue.hidden-clue { visibility: hidden; }
 .xw-num { flex: none; font-weight: 800; font-size: 1.5rem; color: #fff; background: #2e94e6; border-radius: 12px; padding: .2rem .55rem; white-space: nowrap; }
 .xw-text { font-weight: 800; font-size: 1.55rem; line-height: 1.2; color: var(--ink); }
-/* Smile Simon: the Pebble shows a run of face moves; four soft coloured pads like Simon's buttons */
+/* Copycat (was Smile Simon): two cats side by side, the one you copy (left) and yours (right) */
 .screen.simon { gap: .6rem; }
-.simon-stage { display: grid; place-items: center; }
-.simon-face { width: min(52vw, 13rem); }
-.simon-face .character { width: 100%; }
-.simon-face .character[hidden] { display: none; }
+.cc-stage { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; width: 100%; max-width: 30rem; margin: 0 auto; }
+.cc-side { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .4rem .3rem .5rem; border-radius: 22px;
+  border: 3px solid transparent; transition: border-color .25s, background .25s; }
+.cc-side > div { width: min(40vw, 12rem); }
+.cc-side .character { width: 100%; }
+.cc-side figcaption { font-size: 1.35rem; font-weight: 800; padding: .1rem .8rem; border-radius: 999px; background: #fff; border: 3px solid currentColor; }
+.cc-side.copy figcaption { color: #2f7fe0; }
+.cc-side.you figcaption { color: #d0404a; }
+.cc-side.copy.focus { border-color: #2f7fe0; background: rgba(47,127,224,.08); }
+.cc-side.you.focus { border-color: #d0404a; background: rgba(224,80,90,.08); }
+.cc-stage.small .cc-side > div { width: min(32vw, 8.5rem); }
+.cc-cat.nod svg { animation: ccnod .5s ease-in-out; transform-origin: 50% 90%; }
+@keyframes ccnod { 40% { transform: translateY(6px) rotate(2deg); } }
 .simon-say { min-height: 2.6em; text-align: center; margin: 0; }
 .simon-seq { display: flex; justify-content: center; gap: .55rem; min-height: 1.6rem; flex-wrap: wrap; }
 .simon-seq .sq { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 3px solid #1d1d1f; background: #fff; transition: background .2s, transform .2s; }
@@ -990,7 +999,6 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .simon-pad.lit { background: var(--pad); transform: scale(1.07); box-shadow: 0 0 0 5px color-mix(in srgb, var(--pad) 45%, transparent); }
 .simon-pad.teach { animation: readypulse 1.2s ease-in-out infinite; }
 .simon-pad .mc-bar div { background: color-mix(in srgb, var(--pad) 75%, #1d1d1f); }
-.simon-dface .character { width: min(40vw, 10rem); }
 .simon-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
 /* Face Mirror and Face Moves: your face with the live tracking mesh */
 .fm { gap: .7rem; }

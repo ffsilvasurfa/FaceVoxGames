@@ -33,8 +33,9 @@ export const GAMES = [
   { id: 'bowling', title: 'Bowling', icon: '🎳', color: 'purple', type: 'face', kind: 'play', unlock: 7, cal: 'voice' },
   // Fruit Stall: a calm fruit-crate game (smile picks a crate, frown rolls it). No stakes, coins only come in.
   { id: 'slots', title: 'Fruit', icon: '🍒', color: 'yellow', type: 'face', kind: 'play', unlock: 3, cal: 'face' },
-  // Smile Simon: copy the Pebble's run of face moves (smile, eyebrows up, kiss, lion face); it grows by one each time.
-  { id: 'simon', title: 'Simon', icon: '🧠', color: 'teal', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
+  // Copycat (was Smile Simon; id kept as 'simon' so saved progress carries over): copy the cat's run of face
+  // moves (smile, eyebrows up, kiss, lion face) with your own cat; it grows by one each time.
+  { id: 'simon', title: 'Copycat', icon: '🐱', color: 'teal', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
   // Mirror (18 Dec, Sarah; id 'moves' from its first name, Face Moves): your face with the live tracking
   // mesh; move the part that glows. Goals adapt to your own range. (A separate free Mirror tool was
   // dropped 19 Dec: Fiona found the two the same.)
@@ -82,7 +83,7 @@ export function highScore(id) {
     case 'sudoku': return max((s) => s.stars || 0) + '★';
     case 'golf': return max((s) => s.score) + '/' + ss[0].maxScore;
     case 'slots': return '🪙' + max((s) => s.coins || 0);
-    case 'simon': return '🧠' + max((s) => s.longest || 0);
+    case 'simon': return '🐱' + max((s) => s.longest || 0);
     case 'moves': return '🪞' + ss.length;
     case 'beetle': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'cow': return max((s) => s.clean) + '/' + ss[0].total;
