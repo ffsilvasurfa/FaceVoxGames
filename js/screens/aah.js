@@ -8,7 +8,7 @@ import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
 import { createDial } from '../ui/dial.js';
-import { createInkFace } from '../ui/inkfaces.js';
+import { createDuo } from '../ui/duo.js';
 import { sfx } from '../ui/sound.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
 
@@ -30,7 +30,8 @@ export function aah(app, { cal }) {
     <section class="screen">
       <h2 class="game-title">Aah Warm-up</h2>
       <div class="counter" id="attempt"></div>
-      <div class="aah-stage">
+      <div id="duo"></div>
+      <div class="aah-stage duo-below">
         <div class="vmeter" aria-hidden="true">
           <div class="vzone shout" style="bottom:${pos(shoutDb) * 100}%;top:0"></div>
           <div class="vzone target" style="bottom:${pos(zoneLo) * 100}%;height:${(pos(zoneHi) - pos(zoneLo)) * 100}%"><span>🎯</span></div>
@@ -44,31 +45,33 @@ export function aah(app, { cal }) {
   const level = $(el, '#level'), side = $(el, '#side'), attemptLabel = $(el, '#attempt');
   const dial = createDial({ period: 30 }); // one full turn = 30 s
   const fb = new Feedback($(el, '#msg'));
-  // The guide face stays in one place the whole time and only animates. Underneath it, one
-  // fixed-size slot holds the start button, a short cue ("Let's go!", "Say AAH!") or the timer.
-  const buddy = createInkFace('pebble', { label: 'FaceVox guide', cls: 'cue-face' });
+  // Two faces at the top (Fiona, 20 Dec): the guide says 'aah' and closes its mouth while your face
+  // turns to watch it; then the guide turns to watch your face, which copies you. Beside the level bar,
+  // one fixed-size slot holds a short cue ("Your turn!") or the timer.
+  const duo = createDuo();
+  $(el, '#duo').replaceWith(duo.el);
   const slot = h('<div class="aah-slot"></div>');
   side.classList.add('both');
-  side.replaceChildren(buddy.el, slot);
+  side.replaceChildren(slot);
   const say = (text) => { slot.innerHTML = text ? `<div class="cue-say">${text}</div>` : ''; };
   const showDial = () => slot.replaceChildren(dial.el);
   let openNow = 0, openAnim = 0, wobble = false;
   function animateOpen(goal) {
     cancelAnimationFrame(openAnim);
-    buddy.el.classList.toggle('aahing', goal > 0);
+    duo.guide.el.classList.toggle('aahing', goal > 0);
     const from = openNow, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / 450);
       openNow = from + (goal - from) * (1 - Math.pow(1 - k, 3));
       // While Sarah's 'aah' plays, the mouth moves a little with the sound.
       const o = wobble ? openNow * (0.92 + 0.06 * Math.sin(now / 80)) : openNow;
-      buddy.update({ open: o, smileL: 0.15, smileR: 0.15 });
+      duo.guide.set({ open: o, smileL: 0.15, smileR: 0.15 });
       if ((k < 1 || wobble) && alive) openAnim = requestAnimationFrame(step);
     };
     openAnim = requestAnimationFrame(step);
   }
   // The face says 'aah' out loud (Sarah-Jane's voice) for about a second, then goes quiet so
-  // the microphone only hears the player. The mouth stays open as the cue until they start.
+  // the microphone only hears the player, and closes its mouth (Fiona, 20 Dec: say aah, then close).
   const aahSound = new Audio('media/sarah-aah.mp3');
   aahSound.preload = 'auto';
   // The mic must never hear this clip: the try only starts after the clip has fully stopped
@@ -84,11 +87,13 @@ export function aah(app, { cal }) {
     aahSound.pause();
     aahSound.currentTime = 0;
     wobble = false;
-    animateOpen(1);
+    animateOpen(0);
+    await sleep(450);
   }
 
   let alive = true;
   let cur = null; // live attempt state
+  let mirrorLive = false; // your face copies you only on your turn; while the guide shows the move it watches
   const results = [];
 
   // The level bar only comes alive at "Your turn!", so it never reacts before the player is told what to do.
@@ -97,6 +102,12 @@ export function aah(app, { cal }) {
   const setListening = (on) => { listening = on; vmeter.classList.toggle('idle', !on); if (!on) { level.style.height = '0%'; level.className = 'vlevel off'; } };
   setListening(false);
   const unsub = app.engine.onFrame((f) => {
+    if (mirrorLive) {
+      // Your face copies your mouth (a small 'aah' is shown a bit bigger). Out of view, it follows your voice.
+      const jaw = f.blend?.jawOpen ?? 0;
+      const open = f.facePresent ? clamp((jaw - 0.04) * 2.4) : gate.voiced(f) ? 0.6 : 0;
+      duo.you.set({ open, smileL: clamp((f.smileLeft || 0) * 1.4), smileR: clamp((f.smileRight || 0) * 1.4) });
+    }
     if (!listening) return;
     level.style.height = (pos(f.db) * 100).toFixed(1) + '%';
     level.className = 'vlevel ' + (f.db > shoutDb ? 'loud' : f.db >= zoneLo && f.db <= zoneHi ? 'good' : gate.voiced(f) ? 'low' : 'off');
@@ -144,9 +155,14 @@ export function aah(app, { cal }) {
     // One tap to start; after that the tries follow on by themselves, at a calm pace.
     if (i === 0) await waitTap(slot);
     if (!alive) return null;
-    // The face shows what to do straight away: a quick smile, then it says 'aah' (Sarah-Jane's voice).
-    say('Let\'s go!');
-    buddy.update({ smileL: 0.7, smileR: 0.7 });
+    // The guide's turn: your face turns to watch it. A quick smile, then it says 'aah' (Sarah-Jane's voice).
+    mirrorLive = false;
+    duo.you.set({});
+    duo.turn('guide');
+    say('Watch…');
+    await sleep(700);
+    if (!alive) return null;
+    duo.guide.set({ smileL: 0.7, smileR: 0.7 });
     await sleep(500);
     if (!alive) return null;
     await sayAah();
@@ -154,6 +170,9 @@ export function aah(app, { cal }) {
     // Now it's the player's turn, straight away: the bar comes alive and the face keeps its mouth
     // open as the cue. The try itself starts listening 150 ms later, once the speaker has fully
     // stopped and its echo has died away, so the clip can never count as the player's aah.
+    // The guide turns to watch your face, and your face turns back to you and copies you.
+    duo.turn('you');
+    mirrorLive = true;
     say('Your turn!');
     setListening(true);
     await sleep(150);
@@ -166,7 +185,6 @@ export function aah(app, { cal }) {
       await sleep(50);
     }
     const s = cur; cur = null;
-    animateOpen(0);
     say('');
     setListening(false);
     if (!alive) return null;
@@ -194,5 +212,5 @@ export function aah(app, { cal }) {
     app.go('results', { game: 'aah', summary, prevBest, progress });
   })();
 
-  return () => { alive = false; unsub(); cancelAnimationFrame(openAnim); aahSound.pause(); };
+  return () => { alive = false; unsub(); duo.stop(); cancelAnimationFrame(openAnim); aahSound.pause(); };
 }

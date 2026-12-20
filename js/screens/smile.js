@@ -7,7 +7,7 @@ import { h, $, sleep, clamp } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { Feedback } from '../ui/feedback.js';
-import { createInkFace, BLUSH_YOU } from '../ui/inkfaces.js';
+import { createDuo } from '../ui/duo.js';
 import { sfx } from '../ui/sound.js';
 import { createDial } from '../ui/dial.js';
 
@@ -25,12 +25,7 @@ export function smile(app, { cal }) {
   const el = h(`
     <section class="screen smile-wu">
       <div class="smile-top"><h2 class="game-title">Smile Warm-up</h2><div class="counter" id="rep"></div></div>
-      <div class="say-bubble smile-say">SMILE WHEN I SMILE!</div>
-      <div class="smile-me"><div id="me"></div></div>
-      <div class="match-stage">
-        <figure class="match cam" id="camslot"></figure>
-        <figure class="match you"><div id="you"></div></figure>
-      </div>
+      <div id="duo"></div>
       <div class="match-mid"><div id="hold"></div><p class="feedback big" id="msg"></p></div>
       <div class="real" aria-label="Your real smile against the target">
         <div class="hmeter tall">
@@ -41,32 +36,32 @@ export function smile(app, { cal }) {
       <div class="lost" id="lost" hidden>📱🙂</div>
     </section>`);
   app.root.append(el);
-  // Your own camera picture, side by side with your own face drawing (mirrored, like a mirror).
-  app.showCamera($(el, '#camslot'));
-  // ME = the guide face with blue blush (shows the target smile), YOU = the same face with red blush (mirrors you).
-  const me = createInkFace('pebble', { label: 'Me' });
-  const you = createInkFace('pebble', { label: 'You', blush: BLUSH_YOU });
-  $(el, '#me').append(me.el);
-  $(el, '#you').append(you.el);
+  // Two faces at the top (Fiona, 20 Dec): the guide ("Copy me", blue) smiles while your face turns to watch;
+  // then the guide turns to watch your face, which copies your smile. Your camera picture sits small in the
+  // corner of your face's panel, so you can check you're in view.
+  const duo = createDuo();
+  $(el, '#duo').replaceWith(duo.el);
+  const cam = h('<div class="duo-cam" id="camslot"></div>');
+  duo.el.querySelector('.duo-side.you').append(cam);
+  app.showCamera(cam);
   const holdDial = createDial({ period: S.holdSeconds, size: 'small' });
   $(el, '#hold').append(holdDial.el);
   const fill = $(el, '#fill'), lost = $(el, '#lost'), tline = $(el, '#tline');
   const fb = new Feedback($(el, '#msg'), 2200);
 
-  let alive = true, p = 0, present = false, rep = null, peakRaw = 0, meNow = 0;
+  let alive = true, p = 0, present = false, rep = null, peakRaw = 0, meNow = 0, meGoal = 0, youLive = false;
   const results = [];
 
   const unsub = app.engine.onFrame((f) => {
     present = f.facePresent;
     lost.hidden = present;
-    // ME eases towards its target smile.
-    const meGoal = rep ? rep.target : 0;
+    // The guide eases towards its target smile.
     meNow += (meGoal - meNow) * Math.min(1, f.dt / 250);
-    me.update({ smileL: meNow, smileR: meNow, look: { x: 0, y: 0.15 } });
+    duo.guide.set({ smileL: meNow, smileR: meNow, look: { x: 0, y: 0.15 } });
     if (!present) return;
     p = norm(f.smileRaw);
     if (f.smileRaw > peakRaw) peakRaw = f.smileRaw;
-    you.update({ smileL: clamp(norm(f.smileLeft)), smileR: clamp(norm(f.smileRight)), look: { x: 0, y: 0.15 } });
+    if (youLive) duo.you.set({ smileL: clamp(norm(f.smileLeft)), smileR: clamp(norm(f.smileRight)), look: { x: 0, y: 0.15 } });
     fill.style.width = (clamp(p / METER_MAX) * 100).toFixed(1) + '%';
     fill.classList.toggle('good', rep && p >= rep.target * S.holdThreshold);
     if (rep) trackRep(rep, f);
@@ -94,10 +89,22 @@ export function smile(app, { cal }) {
     await waitTap($(el, '.match-mid'));
     if (!alive) return;
     fb.text("Let's go!");
-    await sleep(1500);
+    await sleep(1000);
     for (let i = 0; i < reps && alive; i++) {
       $(el, '#rep').textContent = `${i + 1}/${reps}`;
       tline.style.left = (TARGETS[i] / METER_MAX) * 100 + '%';
+      // The guide's turn: your face turns to watch it smile.
+      youLive = false;
+      duo.you.set({ look: { x: 0, y: 0.15 } });
+      duo.turn('guide');
+      fb.text('Watch…');
+      await sleep(600);
+      meGoal = TARGETS[i];
+      await sleep(1800);
+      if (!alive) return;
+      // Your turn: the guide keeps its smile and turns to watch your face, which copies you again.
+      duo.turn('you');
+      youLive = true;
       rep = { phase: 'smile', target: TARGETS[i], elapsed: 0, held: 0, peak: 0, reached: false };
       fb.say('smileGo', true);
       while (alive && rep.phase === 'smile') await sleep(50);
@@ -108,7 +115,9 @@ export function smile(app, { cal }) {
       holdDial.update(0);
       if (r.reached) sfx.yay();
       fb.say(r.reached ? 'repDone' : 'repTimeout', true);
-      rep = null; // ME relaxes
+      rep = null;
+      meGoal = 0; // the guide relaxes and faces you again
+      duo.turn('both');
       await sleep(1000);
       if (i === reps - 1) break;
       fb.say('relax', true);
@@ -132,5 +141,5 @@ export function smile(app, { cal }) {
     app.go('results', { game: 'smile', summary, prevBest, progress });
   })();
 
-  return () => { alive = false; unsub(); app.hideCamera(); };
+  return () => { alive = false; unsub(); duo.stop(); app.hideCamera(); };
 }

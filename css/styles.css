@@ -853,9 +853,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .karaoke .ln.prev .syl, .karaoke .ln.next .syl { --p: 0; }
 .karaoke .ln.prev .syl { background-image: none; color: var(--muted); }
 .karaoke .ln.next .syl { background-image: none; color: var(--ink); }
-/* A word that came through clearly turns green, with a soft underline */
-.karaoke .w.heard { --sung: var(--good); box-shadow: inset 0 -.14em 0 rgba(30, 158, 90, .35); }
-.karaoke .ln.prev .w.heard .syl { color: var(--good); }
+
 .sing-dots { display: flex; justify-content: center; gap: .8rem; min-height: 1.6rem; }
 .sing-dots span { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--blue); animation: breathe 1s ease-in-out infinite; }
 .song-pick { display: grid; grid-template-columns: 1fr; gap: .8rem; }
@@ -1031,6 +1029,8 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 /* Beetle: ooh / eeh word under each move face (19 Dec) */
 .mc-word { font-size: 1rem; font-weight: 800; color: var(--blue-dark); letter-spacing: .03em; line-height: 1.1; }
 .bd-note { text-align: center; font-size: 1.05rem; color: var(--blue-dark); opacity: .8; margin: 0; }
+.sing.picking .karaoke, .sing.picking .sing-dots { display: none; }
+.sing.picking .song-pick { margin: auto 0; }
 
 /* ======== Demo vs PLAY (shared by every game: js/ui/ready.js) ======== */
 /* Demo: the whole game goes grey and a DEMO banner sits at the top, so nobody thinks it is responding to them. */
@@ -1073,12 +1073,61 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .screen .smile-me .character { width: min(50vw, 14rem, 25dvh); }
 .screen.smile-wu .match-stage { max-width: min(17rem, 31dvh); gap: .8rem; }
 
-/* Smile Tower: you (camera) and your drawing side by side above the tower, big enough to see. */
-.tower-faces { display: flex; align-items: center; justify-content: center; gap: .7rem; }
-.tower-faces .tower-cam { position: static; width: 6.4rem; height: 6.4rem; }
-.tower-faces .tower-you { position: static; }
-.tower-faces .character.tower-you-char { width: 6.4rem; }
-.tower-faces .counter { min-width: 4.5rem; }
-.screen.tower .tower-stage canvas { height: calc(100dvh - 21rem); }
-body.has-skip .screen.tower .tower-stage canvas { height: calc(100dvh - 23rem); }
 body.has-skip .demo-banner { left: calc(50% - 2rem); }
+/* Smile Tower: your camera and your character side by side above the wall, big enough to see */
+.tower-faces { display: flex; justify-content: center; align-items: center; gap: .8rem; }
+.tower-faces .tower-cam { position: static; width: 7.5rem; height: 7.5rem; border-radius: 20px; }
+.tower-faces .tower-you { position: static; width: 7.5rem; height: 7.5rem; display: flex; align-items: center; justify-content: center; }
+.tower-faces .character.tower-you-char { width: 7.5rem; }
+.screen.tower .tower-stage canvas { height: calc(100dvh - 24rem); }
+body.has-skip .screen.tower .tower-stage canvas { height: calc(100dvh - 27rem); }
+.tower-count { position: absolute; left: .6rem; top: .5rem; font-size: 2rem; font-weight: 700; color: var(--blue-dark); display: flex; gap: .8rem;
+  align-items: baseline; text-shadow: 0 2px 0 rgba(255,255,255,.8); pointer-events: none; }
+.tower-count small { font-size: .7em; color: #a87b00; }
+.tower-finish { position: absolute; right: .5rem; top: .5rem; width: 4rem; height: 4rem; border-radius: 18px; border: 3px solid #fff;
+  background: rgba(255,255,255,.85); font-size: 2rem; box-shadow: 0 4px 10px rgba(0,0,0,.18); z-index: 2; }
+/* Tower results: this wall next to your best */
+.tower-compare { width: 100%; display: flex; justify-content: center; }
+.tower-compare svg { width: min(16rem, 70vw); height: auto; overflow: visible; }
+.tower-compare .b-now { fill: #ef6aa0; stroke: #c24a7e; stroke-width: 1.5; }
+.tower-compare .b-best { fill: #e7e1ef; stroke: #b8aecb; stroke-width: 1.5; }
+.tower-compare text { font-weight: 700; font-size: 22px; text-anchor: middle; fill: var(--ink); }
+.tower-compare .t-best { fill: #8a7fa0; }
+.tower-compare .t-k { font-size: 20px; fill: var(--muted); }
+.tower-compare .l-best { stroke: #f2b400; stroke-width: 3; stroke-dasharray: 8 6; }
+.tower-compare .l-ground { stroke: #3fae46; stroke-width: 5; stroke-linecap: round; }
+
+/* Show Jumping (replaced Cow Jump, 19 Dec): camera and your face side by side, big, above the course */
+.sj { gap: .5rem; }
+.sj-top { display: flex; justify-content: center; align-items: center; gap: .6rem; }
+.sj-cam { width: 8rem; height: 8rem; border-radius: 18px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); background: #000; flex: none; }
+.sj-face { width: 8rem; height: 8rem; flex: none; display: flex; align-items: center; justify-content: center; }
+.sj-face > * { width: 100%; height: 100%; }
+.sj-stage { position: relative; }
+.sj-stage canvas { width: 100%; height: min(calc(100dvh - 24rem), 95vw); min-height: 15rem; max-height: 30rem; border-radius: var(--radius); display: block;
+  box-shadow: 0 6px 0 rgba(120,110,90,.18), 0 14px 24px rgba(20,60,100,.14); }
+body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
+.sj-count { position: absolute; right: .7rem; top: .4rem; font-size: 1.8rem; }
+@media (max-height: 700px) { .sj-cam, .sj-face { width: 6.4rem; height: 6.4rem; } .sj-stage canvas { height: calc(100dvh - 21rem); } }
+
+/* ======== Two watching faces (warm-ups, 20 Dec): guide "Copy me" (blue) and your mirror "You" (red) ======== */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: 100%; max-width: 34rem; margin: .2rem auto .4rem; }
+.duo-side { position: relative; margin: 0; padding: .4rem .3rem .3rem; border-radius: 24px; text-align: center;
+  border: 3px solid transparent; transition: border-color .3s, background .3s, opacity .3s; }
+.duo-side.guide { background: rgba(47,127,224,.07); }
+.duo-side.you { background: rgba(224,80,90,.07); }
+.duo-side.guide.on { border-color: var(--blue); background: rgba(47,127,224,.13); }
+.duo-side.you.on { border-color: #e0505a; background: rgba(224,80,90,.13); }
+.duo-face .character { width: calc(100% + 1.8rem); max-width: 17rem; margin: -.4rem auto -.2rem; position: relative; left: 50%; transform: translateX(-50%); display: block; }
+.duo-side figcaption { display: inline-block; margin-top: .1rem; padding: .1rem .8rem; border-radius: 999px; font-size: 1.35rem; font-weight: 700; color: #fff; }
+.duo-side.guide figcaption { background: var(--blue); }
+.duo-side.you figcaption { background: #e0505a; }
+.duo-side.watching figcaption { opacity: .55; }
+.duo-cam { position: absolute; right: .3rem; top: .3rem; width: 24%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #000;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.duo-cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.matched .duo-side.you .character svg { filter: drop-shadow(0 0 10px rgba(30,158,90,.9)); }
+.duo .character.aahing { animation: none; }
+/* Aah: the level bar and the timer sit under the two faces */
+.aah-stage.duo-below { min-height: 30vh; grid-template-columns: 30% 1fr; }
+.aah-stage.duo-below .aah-side.both .dial { width: min(34vw, 150px); }

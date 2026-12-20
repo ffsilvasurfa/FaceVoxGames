@@ -1,20 +1,17 @@
-// Face Mirror and Face Moves (18 Dec, Sarah's feedback): the wireframe face from the website's
-// muscles page, live on your own face.
-//   Mirror (tool, always open): your camera picture with the 478-point mesh on top, zoomed in on your
-//     face. Points that move light up from white to orange, so you can see how much (or how little)
-//     each part of your face really moves. Buttons: camera picture on/off (mesh on its own), arrows,
-//     Boost x2, and "relax" to take a fresh relaxed face.
-//   Face Moves (game): one part of the face glows on the mesh ("Lift your eyebrows"); move that part
-//     until its bar fills, twice, then relax. Five parts a session. Goals adapt: they start from a
-//     first guess, then sit a little under your own best, and ease off gently if you're stuck, so
-//     smaller movers still finish and bigger movers are pushed. One tap to start, then hands-free.
+// Mirror (18 Dec, Sarah's feedback; first called Face Moves): the wireframe face from the website's
+// muscles page, live on your own face. Your camera picture, zoomed in on your face, with the 478-point
+// mesh on top; points light up from white to orange as they move. One part of the face glows on the
+// mesh ("Lift your eyebrows"): move that part until its bar fills, twice, then relax. Five parts a
+// session. Goals adapt: they start from a first guess, then sit a little under your own best, and ease
+// off gently if you're stuck, so smaller movers still finish and bigger movers are pushed. One tap to
+// start, then hands-free. Buttons: camera picture on/off (mesh on its own), arrows, Boost x2, relax.
 // Nothing is recorded except one number per face part (your best movement), kept on this device.
 import { h, $, sleep, clamp } from '../ui/dom.js';
 import { waitTap } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 import { recordGame } from '../progress.js';
 import { celebration } from '../ui/art.js';
-import { createMeshReader, EDGES, PARTS, N, goalFor, newBest, sessionParts } from '../games/face-mesh.js';
+import { createMeshReader, EDGES, N, goalFor, newBest, sessionParts } from '../games/face-mesh.js';
 
 const REPS = 2;          // holds per part
 const HOLD_MS = 500;     // the part must stay at its goal this long
@@ -22,9 +19,9 @@ const EASE_AFTER_MS = 8000, EASE_EVERY_MS = 5000, EASE_BY = 0.85; // stuck? the 
 const HOT_CM = 0.45;     // movement that shows fully orange
 const ARROW_X = 2.5;     // arrows are drawn this much longer than the movement
 
-export function faceMirror(app, { game = false } = {}) {
+export function faceMirror(app) {
   const el = h(`
-    <section class="screen fm${game ? ' fm-game' : ''}">
+    <section class="screen fm fm-game">
       <div class="fm-stage" id="stage">
         <canvas id="cv" aria-label="Your face with the tracking mesh"></canvas>
         <div class="fm-status" id="status"></div>
@@ -32,13 +29,12 @@ export function faceMirror(app, { game = false } = {}) {
         <div class="fm-meter" aria-hidden="true"><div id="meter"></div></div>
         <div class="slots-party" id="party" hidden></div>
       </div>
-      ${game ? `
       <div class="fm-task" id="task" hidden>
         <span class="fm-task-icon" id="ticon"></span>
         <div class="fm-task-main"><div class="fm-task-say" id="tsay"></div>
           <div class="fm-bar"><div id="tbar"></div><i id="tgoal"></i></div></div>
         <div class="fm-reps" id="reps"></div>
-      </div>` : ''}
+      </div>
       <div class="fm-controls">
         <button class="fm-btn" id="cam" aria-pressed="true" aria-label="Show my camera picture">📷</button>
         <button class="fm-btn" id="arrows" aria-pressed="false" aria-label="Show movement arrows">↗️</button>
@@ -85,7 +81,7 @@ export function faceMirror(app, { game = false } = {}) {
   const map = (vw, vh) => (x, y) => [W / 2 - (x * vw - view.cx) * view.s, H / 2 + (y * vh - view.cy) * view.s];
 
   // ---------- Drawing ----------
-  let focus = null, focusPulse = 0;   // game: the part to move now
+  let focus = null, focusPulse = 0;   // the part to move now
   const COLS = ['rgba(255,255,255,.42)', '#ffd27a', '#ffa23d', '#ff6a2c'];
   const COLS_DARK = ['rgba(150,200,255,.5)', '#ffd27a', '#ffa23d', '#ff6a2c'];
   const P = new Float32Array(N * 2);
@@ -122,7 +118,7 @@ export function faceMirror(app, { game = false } = {}) {
       ctx.strokeStyle = cols[lvl]; ctx.lineWidth = lvl ? lw * 1.6 : lw;
       ctx.stroke();
     }
-    // The part to move glows (game).
+    // The part to move glows.
     if (focus) {
       focusPulse = 0.6 + 0.4 * Math.sin(now / 260);
       ctx.fillStyle = `rgba(80,220,255,${0.55 + 0.35 * focusPulse})`;
@@ -160,12 +156,6 @@ export function faceMirror(app, { game = false } = {}) {
     const fm = ready ? reader.faceMove() : 0;
     faceMax = Math.max(faceMax * 0.999, fm);
     meter.style.height = clamp(fm / faceMax) * 100 + '%';
-    if (!game) {
-      // Name the part that is moving most (compared with what that part usually moves).
-      let best = null, bestR = 0.45;
-      if (ready) for (const p of PARTS) { const r = reader.partMove(p) / p.target; if (r > bestR) { bestR = r; best = p; } }
-      caption.textContent = best ? `${best.icon} ${best.name}` : ready ? 'Make a face: smile, frown, raise your eyebrows…' : '';
-    }
     partNow = ready && focus ? reader.partMove(focus) : 0;
     draw(f.now);
   });
@@ -173,8 +163,8 @@ export function faceMirror(app, { game = false } = {}) {
   let alive = true;
   async function waitReady() { while (alive && !(reader.present && !reader.needRelax)) await sleep(80); }
 
-  // ---------- Face Moves game ----------
-  if (game) (async () => {
+  // ---------- The game ----------
+  (async () => {
     const task = $(el, '#task'), tsay = $(el, '#tsay'), ticon = $(el, '#ticon'), tbar = $(el, '#tbar'), tgoal = $(el, '#tgoal'), repsEl = $(el, '#reps');
     caption.textContent = 'Move the glowing part of your face';
     await waitTap(stage, { float: true });
