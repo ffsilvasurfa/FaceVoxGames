@@ -217,12 +217,13 @@ export function simon(app) {
   }
   // One big box per face in this round. While the cat shows them, each box fills with that face's colour.
   // On your turn the boxes go blank, the one you need next is highlighted, and each one you copy gets a tick.
+  // Each box shows its number faintly until it's ticked (Fiona, 21 Dec).
   function drawSeq(seq, shown = 0, done = 0, yourTurn = false) {
     seqEl.classList.toggle('your-turn', yourTurn);
     seqEl.innerHTML = seq.map((m, i) => {
       const info = MOVE_INFO[m];
       const cls = i < done ? 'done' : yourTurn ? (i === done ? 'next' : '') : i < shown ? 'shown' : '';
-      return `<span class="sq ${cls}" style="--pad:${info.colour}">${i < done ? '✓' : yourTurn && i === done ? '?' : ''}</span>`;
+      return `<span class="sq ${cls}" style="--pad:${info.colour}">${i < done ? '✓' : `<i>${i + 1}</i>`}</span>`;
     }).join('');
   }
 

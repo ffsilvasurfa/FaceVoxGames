@@ -1054,6 +1054,8 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .simon-seq .sq { width: 3.1rem; height: 3.1rem; border-radius: 12px; border: 3px solid #1d1d1f; background: #fff; display: grid; place-items: center;
   font-size: 1.7rem; font-weight: 800; color: #1d1d1f; transition: background .2s, transform .2s; }
 .simon-seq .sq.shown, .simon-seq .sq.done { background: var(--pad); }
+.simon-seq .sq i { font-style: normal; opacity: .3; }
+.simon-seq .sq.next i { opacity: .85; }
 .simon-seq.your-turn { background: #fff; box-shadow: 0 0 0 3px #d0404a inset; }
 .simon-seq .sq.next { border-color: #d0404a; border-width: 5px; transform: scale(1.12); color: #d0404a; animation: readypulse 1.4s ease-in-out infinite; }
 .simon-pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; width: 100%; max-width: 26rem; margin: 0 auto; }
