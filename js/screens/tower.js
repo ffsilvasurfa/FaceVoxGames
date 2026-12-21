@@ -1,6 +1,6 @@
 // Smile Tower. A new block waits at the side. SMILE and it slides across; RELAX and it stops
 // and drops onto the tower. Only the part that lands on the block below stays; the overhang
-// falls off, so the tower gets narrower; a perfect drop grows it back a little. The wall is
+// falls off, so the tower gets narrower (a near-perfect drop keeps the width). The wall is
 // endless: you build until you choose to stop (finish flag, or simply stop smiling for a while),
 // and its height is the score to beat. A dashed line marks your best ever height.
 // A block that misses completely just falls away and you try again with the same size.
@@ -14,7 +14,7 @@ import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 
 const IDLE_HINT = 12, IDLE_END = 25; // seconds with no new block before "smile to carry on", then the game finishes
-const WIDE = 0.6, MIN = 0.12, REGROW = 0.04; // base width, narrowest block, width won back by a perfect drop
+const WIDE = 0.6; // base block width (fraction of the tower area)
 // Your best wall height so far (older sessions counted placed blocks out of 10, which still counts).
 export const bestHeight = () => Math.max(0, ...store.sessions().filter((s) => s.type === 'stack').map((s) => s.height ?? s.blocks ?? 0));
 const ON = 0.45, OFF = 0.3;      // fraction of your calibrated big smile: start sliding above ON, stop below OFF
@@ -113,15 +113,14 @@ export function tower(app, { cal, demo = false }) {
       misses++; sfx.miss();
       return false;
     }
-    // pieces that hang over fall off
-    if (cur.x < l) falling.push({ x: cur.x, w: l - cur.x, lvl, vy: 0, rot: 0, spin: -1.5, c: cur.c });
-    if (cur.x + cur.w > r) falling.push({ x: r, w: cur.x + cur.w - r, lvl, vy: 0, rot: 0, spin: 1.5, c: cur.c });
-    const perfect = Math.abs(cur.x - top.x) < 0.03;
-    // a near-perfect drop snaps into place and keeps the full width
-    // Never narrower than a playable minimum, and a perfect drop wins back a little width, so it can go on for ever.
+    // A near-perfect drop (within a hair) snaps into place and keeps the width below.
+    // Otherwise only the overlap stays and the overhang falls off: the wall can never get wider.
+    const perfect = Math.abs(cur.x - top.x) < Math.min(0.03, top.w * 0.15); // stricter as the wall narrows
+    if (!perfect) {
+      if (cur.x < l) falling.push({ x: cur.x, w: l - cur.x, lvl, vy: 0, rot: 0, spin: -1.5, c: cur.c });
+      if (cur.x + cur.w > r) falling.push({ x: r, w: cur.x + cur.w - r, lvl, vy: 0, rot: 0, spin: 1.5, c: cur.c });
+    }
     const nb = perfect ? { x: top.x, w: top.w, c: cur.c } : { x: l, w: r - l, c: cur.c };
-    if (perfect && nb.w < WIDE) { const cx = nb.x + nb.w / 2; nb.w = Math.min(WIDE, nb.w + REGROW); nb.x = Math.max(0, Math.min(1 - nb.w, cx - nb.w / 2)); }
-    if (nb.w < MIN) { const cx = nb.x + nb.w / 2; nb.w = MIN; nb.x = Math.max(0, Math.min(1 - MIN, cx - MIN / 2)); }
     stack.push(nb);
     if (perfect) sfx.yay(); else sfx.pop();
     return perfect ? 'perfect' : true;
