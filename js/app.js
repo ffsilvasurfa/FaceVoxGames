@@ -41,6 +41,8 @@ const SCREENS = { home, name, games, stats, intro, calibrate, aah, smile, result
 // Which menu item is highlighted on each screen.
 const SECTION = { home: 'home', name: 'home', calibrate: 'home', newgame: 'home', doseDone: 'home', stats: 'stats', settings: 'stats' };
 let cleanup = null;
+// Screens that are part of playing: each gets the exit button (and the skip button in the daily dose).
+const PLAY_SCREENS = ['intro', 'calibrate', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'ships', 'slots', 'simon', 'crossword', 'moves'];
 const MUSIC_SCREENS = ['home', 'name', 'games', 'stats', 'settings', 'results', 'doseDone', 'newgame'];
 
 // Short message banner, used when there is no status line on screen.
@@ -149,6 +151,12 @@ const app = {
     if (!v.classList.contains('in-slot')) return;
     document.body.append(v); v.classList.remove('in-slot'); v.play().catch(() => {});
   },
+  // Leave the game now: back to the Games list (or Home, from the daily dose).
+  exitGame() {
+    const fromDose = !!app.dose;
+    app.dose = null;
+    app.go(fromDose ? 'home' : 'games');
+  },
   doseTrail() { return ''; }, // (step icons removed: they confused testers)
   go(name, params = {}) {
     // Theme music on quiet screens only; never during videos, calibration or games (it would reach the mic).
@@ -161,9 +169,22 @@ const app = {
     app.root.replaceChildren();
     app.screen = name;
     cleanup = SCREENS[name](app, params);
+    // Every game (and its intro, demo and calibration) has an exit button in the top-left corner, above
+    // everything else, so nobody is ever stuck in a game or a full-screen demo. Escape does the same.
+    const inGame = PLAY_SCREENS.includes(name);
     // During the daily dose, a skip button lets people move on from any step without starting again.
-    const skip = app.dose && ['intro', 'aah', 'smile', 'sudoku', 'sudokuTrain', 'golf', 'golfDemo', 'plane', 'stack', 'words', 'ladder', 'beetle', 'cow', 'pet', 'drive', 'voyage', 'bowling', 'sing', 'ships', 'slots', 'simon', 'crossword', 'moves'].includes(name);
-    document.body.classList.toggle('has-skip', !!skip);
+    const skip = app.dose && inGame && name !== 'calibrate';
+    // (has-skip makes room at the top of the screen for the corner buttons.)
+    document.body.classList.toggle('has-skip', inGame);
+    document.body.classList.toggle('has-dose-skip', !!skip);
+    if (inGame) {
+      const x = document.createElement('button');
+      x.className = 'exit-btn';
+      x.setAttribute('aria-label', app.dose ? 'Stop and go home' : 'Leave this game');
+      x.innerHTML = '<span aria-hidden="true">✕</span>';
+      x.onclick = () => app.exitGame();
+      app.root.append(x);
+    }
     if (skip) {
       const b = document.createElement('button');
       b.className = 'skip-btn';
@@ -187,6 +208,10 @@ const app = {
     window.scrollTo(0, 0);
   },
 };
+// Escape (keyboard, or a switch/remote that sends it) leaves a game too.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && PLAY_SCREENS.includes(app.screen)) app.exitGame();
+});
 window.app = app; // handy for debugging in the console
 // Music starts off (phones block it until a tap); the player turns it on with the 🎵 button.
 music.init(!store.settings().musicOn);

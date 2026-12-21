@@ -45,7 +45,7 @@ html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--in
 .row { display: flex; gap: 1.5rem; justify-content: center; align-items: center; }
 
 /* Bottom menu: icons only */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-around;
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; justify-content: space-around;
   padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--panel);
   border-radius: 28px 28px 0 0; box-shadow: 0 -4px 16px rgba(23, 36, 44, .08); }
 .bottom-nav button { flex: 0 0 auto; width: 84px; height: 72px; display: flex; align-items: center; justify-content: center;
@@ -291,7 +291,12 @@ body.show-cam #camera { opacity: 1; }
 .golf-lb .levelbar { min-height: 0; }
 .golf-dial { right: 3.4rem; }
 .game-title { font-size: 1.7rem; font-weight: 700; text-align: center; margin: 0; letter-spacing: .02em; }
-.skip-btn { position: fixed; top: .8rem; right: .8rem; z-index: 9; width: 3.6rem; height: 3.6rem; border-radius: 50%;
+/* Exit (every game) and Skip (daily dose) sit in the top corners above everything, demos and overlays included. */
+.exit-btn { position: fixed; top: .8rem; left: .8rem; z-index: 30; width: 3.6rem; height: 3.6rem; border-radius: 50%;
+  border: 3px solid var(--line); background: #fff; color: var(--ink); font-size: 1.6rem; font-weight: 700; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.exit-btn:active { transform: translateY(2px); }
+.skip-btn { position: fixed; top: .8rem; right: .8rem; z-index: 30; width: 3.6rem; height: 3.6rem; border-radius: 50%;
   border: 3px solid var(--line); background: #fff; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
 .counter { font-size: 2rem; }
 body.has-skip .screen { padding-top: 4.6rem; }
@@ -611,7 +616,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .beetle-energy { display: flex; align-items: center; gap: .5rem; justify-content: center; font-size: 1.4rem; }
 .beetle-energy .bar { width: 60%; height: 14px; border-radius: 999px; background: #dfe7f0; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.12); }
 .beetle-energy .bar div { height: 100%; background: linear-gradient(#ffe066, #f2b400); transition: width .3s; }
-.beetle-demo { position: fixed; inset: 0; z-index: 12; background: rgba(230,242,252,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; }
+.beetle-demo { position: fixed; inset: 0; z-index: 12; background: rgba(230,242,252,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 4.6rem 1rem 6rem; }
 .bd-card { display: flex; align-items: center; gap: .8rem; }
 .bd-teddy.character { width: min(36vw, 9rem); }
 .bd-side { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
@@ -1146,7 +1151,7 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .screen .smile-me .character { width: min(50vw, 14rem, 25dvh); }
 .screen.smile-wu .match-stage { max-width: min(17rem, 31dvh); gap: .8rem; }
 
-body.has-skip .demo-banner { left: calc(50% - 2rem); }
+
 /* Smile Tower: your camera and your character side by side above the wall, big enough to see */
 .tower-faces { display: flex; justify-content: center; align-items: center; gap: .8rem; }
 .tower-faces .tower-cam { position: static; width: 7.5rem; height: 7.5rem; border-radius: 20px; }
