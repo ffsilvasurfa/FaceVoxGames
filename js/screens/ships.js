@@ -1,6 +1,6 @@
 // Sea Snaps (was spoken Battleships). Fiona, 21 Dec: no opponent, no waiting. You're an underwater
 // photographer: find the sea creatures hidden in the grid and take a snapshot of each one.
-// Some take up more squares (a crab is one square, a whale four, an old battleship five).
+// Some come in groups that stay together: a crab is alone, turtles come in pairs, dolphins in 3s.
 // The score is how many tries it took, with your best to beat.
 // Say a square out loud: a column WORD and a row number, e.g. "cooker 7" (or "7 cooker").
 // Letters (A, B, C...) are hard for speech-to-text, so the columns are words Fiona chose:
@@ -24,7 +24,6 @@ const SIDE = C * 0.75;        // row number column width
 const CONFIRM_MS = 2600;      // time a heard square shows before you look there
 const ref = (col, row) => `${COLUMNS[col].icon} ${cap(COLUMNS[col].word)} ${row + 1}`;
 const cap = (w) => w[0].toUpperCase() + w.slice(1);
-const a = (name) => (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;
 
 const sounds = {
   dive: () => noise({ dur: 0.35, from: 900, to: 300, vol: 0.08, q: 0.7 }),
@@ -61,19 +60,15 @@ function boardSvg(n, id) {
 }
 const cx = (c) => SIDE + c * C + C / 2, cy = (r) => HEAD + r * C + C / 2;
 // A found creature: a sandy patch over its squares, a photo frame round it, the creature big in the middle.
+// A found group: each square shows its creature on sand, with a photo frame round the group.
 function foundShape(f) {
   const rs = f.cells.map(([r]) => r), cs = f.cells.map(([, c]) => c);
   const r0 = Math.min(...rs), r1 = Math.max(...rs), c0 = Math.min(...cs), c1 = Math.max(...cs);
   const x = SIDE + c0 * C + 3, y = HEAD + r0 * C + 3, w = (c1 - c0 + 1) * C - 6, hh = (r1 - r0 + 1) * C - 6;
   const box = (r1 - r0 + 1) * (c1 - c0 + 1) === f.len;          // a straight line or a square, not an L
-  // An L shape: the creature sits on its corner square, a little bigger than one square.
-  const corner = box ? null : f.cells.find(([r, c]) => f.cells.filter(([a, b]) => Math.abs(a - r) + Math.abs(b - c) === 1).length === 2);
-  const tx = corner ? cx(corner[1]) : x + w / 2, ty = corner ? cy(corner[0]) : y + hh / 2;
-  const size = corner ? C * 1.1 : Math.min(w, hh) * (f.len === 1 ? 0.62 : 0.8);
   return `<g class="sh-found">
-    ${f.cells.map(([r, c]) => `<rect class="sand" x="${SIDE + c * C + 2}" y="${HEAD + r * C + 2}" width="${C - 4}" height="${C - 4}" rx="8"/>`).join('')}
-    ${box ? `<rect class="frame" x="${x}" y="${y}" width="${w}" height="${hh}" rx="6"/>` : ''}
-    <text x="${tx}" y="${ty + 2}" style="font-size:${size}px">${f.icon}</text></g>`;
+    ${f.cells.map(([r, c]) => `<rect class="sand" x="${SIDE + c * C + 2}" y="${HEAD + r * C + 2}" width="${C - 4}" height="${C - 4}" rx="8"/><text x="${cx(c)}" y="${cy(r) + 2}">${f.icon}</text>`).join('')}
+    ${box ? `<rect class="frame" x="${x}" y="${y}" width="${w}" height="${hh}" rx="6"/>` : ''}</g>`;
 }
 // Empty sea: a few bubbles. Part of something: its icon, small, so you know what you've found.
 const emptyMark = (r, c) => `<g class="sh-empty"><circle cx="${cx(c) - 7}" cy="${cy(r) + 6}" r="${C * 0.13}"/><circle cx="${cx(c) + 9}" cy="${cy(r) - 4}" r="${C * 0.09}"/><circle cx="${cx(c) - 2}" cy="${cy(r) - 13}" r="${C * 0.06}"/></g>`;
@@ -98,7 +93,7 @@ function paint(svg, sea, last = '') {
 }
 // The list of things to find: each creature with dots for the squares it takes.
 function albumHtml(sea) {
-  return sea.finds.map((f) => `<span class="sh-snap${f.hits === f.len ? ' got' : ''}" title="${f.name}"><b>${f.icon}</b><i>${'<u></u>'.repeat(f.len)}</i></span>`).join('');
+  return sea.finds.map((f) => `<span class="sh-snap${f.hits === f.len ? ' got' : ''}" title="${f.group}"><b>${f.icon.repeat(f.len)}</b></span>`).join('');
 }
 function highlight(svg, col, row) {
   svg.querySelectorAll('.sh-col').forEach((g) => g.classList.toggle('on', Number(g.dataset.c) === col));
@@ -169,8 +164,8 @@ function shipsDemo(app, cal) {
       highlight(svg, col, row); aimAt(svg, col, row, 2000); await sleep(2100); if (!alive) return;
       clearAim(svg);
       if (what === 'empty') { marks.insertAdjacentHTML('beforeend', emptyMark(row, col)); sounds.bubbles(); say.textContent = 'Just sea'; }
-      if (what === 'part') { marks.insertAdjacentHTML('beforeend', partMark(row, col, '🐢')); sounds.spot(); say.textContent = 'Part of a turtle! It takes 2 squares'; }
-      if (what === 'found') { marks.innerHTML = emptyMark(3, 2) + foundShape(turtle); sounds.snap(); flash(wrap); say.textContent = 'Snap! 📸 Turtle found'; }
+      if (what === 'part') { marks.insertAdjacentHTML('beforeend', partMark(row, col, '🐢')); sounds.spot(); say.textContent = 'A turtle! Turtles come in pairs'; }
+      if (what === 'found') { marks.innerHTML = emptyMark(3, 2) + foundShape(turtle); sounds.snap(); flash(wrap); say.textContent = 'Snap! 📸 Both turtles'; }
       await sleep(2400); if (!alive) return;
     }
     say.textContent = 'Find them all in as few tries as you can';
@@ -255,12 +250,12 @@ function shipsGame(app, cal) {
     if (res.result === 'empty') { sounds.bubbles(); say(`${ref(col, row)}: just sea`); }
     else if (res.result === 'part') {
       sounds.spot(); shout(`${res.find.icon} ${cap(res.find.name)}!`, 'part');
-      say(`${ref(col, row)}: part of ${a(res.find.name)} (${res.find.len} squares)`, 'match');
+      say(`${ref(col, row)}: one of ${res.find.group}. They stay together`, 'match');
     } else {
       sounds.snap(); flash(wrap);
       setTimeout(() => sfx.pop(), 350);
       shout(`📸 Snap!`, 'found');
-      say(`${cap(res.find.name)} found! ${sea.foundCount} of ${sea.finds.length}`, 'match');
+      say(`${cap(res.find.group)}: snapped! ${sea.foundCount} of ${sea.finds.length}`, 'match');
     }
     await sleep(res.result === 'found' ? 2000 : res.result === 'part' ? 1500 : 1000);
     looking = false;

@@ -19,18 +19,19 @@ export const COLUMNS = [
 
 // ---------- What's hiding under the sea ----------
 // A solo photo hunt (Fiona, 21 Dec): no opponent, you find sea creatures and take a snapshot of
-// each one. Bigger things take up more squares. Shapes are cells [row, col] before turning.
+// each one. Bigger finds are groups that always stay together: a pair of turtles, a pod of 3
+// dolphins (one creature per square, Fiona 21 Dec). Shapes are cells [row, col] before turning.
 export const CREATURES = {
-  crab: { name: 'crab', icon: '🦀', cells: [[0, 0]] },
-  starfish: { name: 'starfish', icon: '⭐', cells: [[0, 0]] },
-  fish: { name: 'fish', icon: '🐠', cells: [[0, 0]] },
-  shell: { name: 'shell', icon: '🐚', cells: [[0, 0]] },
-  turtle: { name: 'turtle', icon: '🐢', cells: [[0, 0], [0, 1]] },
-  octopus: { name: 'octopus', icon: '🐙', cells: [[0, 0], [1, 0], [1, 1]] },
-  dolphin: { name: 'dolphin', icon: '🐬', cells: [[0, 0], [0, 1], [0, 2]] },
-  coral: { name: 'coral', icon: '🪸', cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
-  whale: { name: 'whale', icon: '🐋', cells: [[0, 0], [0, 1], [0, 2], [0, 3]] },
-  wreck: { name: 'old battleship', icon: '🚢', cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]] },
+  crab: { name: 'crab', group: 'a crab', icon: '🦀', cells: [[0, 0]] },
+  starfish: { name: 'starfish', group: 'a starfish', icon: '⭐', cells: [[0, 0]] },
+  fish: { name: 'fish', group: 'a fish', icon: '🐠', cells: [[0, 0]] },
+  shell: { name: 'shell', group: 'a shell', icon: '🐚', cells: [[0, 0]] },
+  turtle: { name: 'turtle', group: 'a pair of turtles', icon: '🐢', cells: [[0, 0], [0, 1]] },
+  octopus: { name: 'octopus', group: 'a family of 3 octopuses', icon: '🐙', cells: [[0, 0], [1, 0], [1, 1]] },
+  dolphin: { name: 'dolphin', group: 'a pod of 3 dolphins', icon: '🐬', cells: [[0, 0], [0, 1], [0, 2]] },
+  coral: { name: 'coral', group: 'a reef of 4 corals', icon: '🪸', cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+  whale: { name: 'whale', group: 'a pod of 4 whales', icon: '🐋', cells: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  wreck: { name: 'old battleship', group: 'a fleet of 5 old battleships', icon: '🚢', cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]] },
 };
 
 // Small seas so a round is quick (Fiona: Ships "takes forever"), with plenty to find.
