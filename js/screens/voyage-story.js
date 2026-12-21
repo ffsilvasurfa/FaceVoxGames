@@ -116,7 +116,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
     const wrapEl = document.createElement('div');
     wrapEl.className = 'vy-story';
     wrapEl.innerHTML = '<canvas></canvas><button class="vy-skip" aria-label="Skip the story">Skip ⏭</button>';
-    stage.append(wrapEl);
+    document.body.append(wrapEl); // on top of everything (not inside the game stage, whose canvas rules would squash it)
     const cv = wrapEl.querySelector('canvas'), g = cv.getContext('2d');
     let W = 300, H = 400, dpr = 1, done = false, t0 = performance.now(), crashed = false, steadyed = false, whooshed = false, filled = false;
     const r = wrapEl.getBoundingClientRect();
@@ -314,7 +314,7 @@ export function playFinale(stage) {
     const wrapEl = document.createElement('div');
     wrapEl.className = 'vy-story';
     wrapEl.innerHTML = '<canvas></canvas><button class="vy-skip" aria-label="Skip">Skip ⏭</button>';
-    stage.append(wrapEl);
+    document.body.append(wrapEl); // on top of everything (not inside the game stage, whose canvas rules would squash it)
     const cv = wrapEl.querySelector('canvas'), g = cv.getContext('2d');
     const r = wrapEl.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 300, H = r.height || 400;
     cv.width = W * dpr; cv.height = H * dpr;
