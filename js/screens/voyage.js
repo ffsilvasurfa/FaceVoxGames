@@ -1,6 +1,6 @@
 // Voyage: a treasure hunt by sailboat (Fiona's idea, 13 Dec; story 21 Dec).
 // The King Cobra coral necklace has been stolen from the Mumbai Museum of Antiquities. Follow the
-// thief's tracks round the world in your ship, The Mongoose, before Pirate Pike gets there first.
+// thief's tracks round the world in your ship, The Mongoose, before Pirate Peg gets there first.
 // A short story animation opens the voyage (js/screens/voyage-story.js).
 // AAH fills the sail (sustain, not loudness): pause to rest and the boat drifts slowly.
 // STEER WITH PITCH, relative to how THIS aah started: start your aah wherever is comfortable, then
@@ -724,7 +724,7 @@ export function voyage(app, { cal, demo = false }) {
   }
 
   (async () => {
-    // A new voyage opens with the story: the necklace stolen, Pirate Pike, The Mongoose sets off.
+    // A new voyage opens with the story: the necklace stolen, Pirate Peg, The Mongoose sets off.
     if (legIdx === 0 && !replay) {
       await playStory($(el, '.tower-stage'), { from: START.name, fromFlag: START.flag, to: stop.place, toFlag: stop.flag });
       if (!alive) return;

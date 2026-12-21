@@ -2,7 +2,7 @@
 //  1 the King Cobra coral necklace on display in the Mumbai Museum of Antiquities
 //  2 CRASH: the glass breaks and the necklace is gone
 //  3 a newspaper spins in: KING COBRA STOLEN!
-//  4 Pirate Pike's ship: "STEADY!" and it takes off
+//  4 Pirate Peg's ship: "STEADY!" and it takes off
 //  5 The Mongoose in Mumbai port: the wind fills her sails and she's off
 //  6 today's first leg on a little map
 // playStory(stage, { to }) resolves when it ends or the skip button is tapped.
@@ -214,7 +214,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
         if (!steadyed) { steadyed = true; tone({ freq: 200, to: 140, dur: 0.35, type: 'sawtooth', vol: 0.08 }); tone({ freq: 150, to: 110, dur: 0.4, type: 'sawtooth', vol: 0.08, delay: 0.3 }); }
       }
       if (go > 0 && go < 0.1) sfx.whoosh();
-      caption(g, W, H, t < 2.6 ? 'Pirate Pike and her shifty crew…' : '…are after it too!', a);
+      caption(g, W, H, t < 2.6 ? 'Pirate Peg and her crafty crew…' : 'Better be quick, they\'re after it too!', a);
     }
     function mongoose(t, a) {
       const top = H * 0.45; sky(g, W, top); skyline(g, W, top); sea(g, W, H, top, t);
@@ -226,7 +226,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
       drawShip(g, W * 0.52 + go * go * W * 0.09, top + H * 0.24 + Math.sin(t * 2) * 3, s, { fill, name: 'THE MONGOOSE' });
       // wind lines
       if (fill > 0) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const y = top - H * 0.25 + i * 22, x0 = ((t * 260 + i * 90) % (W + 100)) - 100; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(x0 + 30, y - 10, x0 + 60, y); g.stroke(); } }
-      caption(g, W, H, t < 2.6 ? 'Your ship, The Mongoose, is ready…' : 'Follow the thief round the world!', a);
+      caption(g, W, H, 'Follow the thief in The Mongoose, your ship…', a);
     }
     function mapCard(t, a) {
       g.fillStyle = '#4ab8ef'; g.fillRect(0, 0, W, H);
@@ -240,7 +240,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
       const name = (txt, x) => { let fs = Math.round(W * 0.055); g.font = `700 ${fs}px Fredoka, sans-serif`; while (g.measureText(txt).width > W * 0.38 && fs > 10) { fs--; g.font = `700 ${fs}px Fredoka, sans-serif`; } g.fillText(txt, x, H * 0.43); };
       name(from, W * 0.29); name(to, W * 0.71);
       g.font = `700 ${Math.round(W * 0.06)}px Fredoka, sans-serif`; g.fillText('Leave port today!', W / 2, H * 0.56);
-      caption(g, W, H, 'Steer The Mongoose with your voice', a);
+      caption(g, W, H, 'Steer her with voice, have a wonderful trip!', a);
     }
     requestAnimationFrame(frame);
   });
@@ -248,7 +248,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
 
 // ---------- the finale in Rio (Fiona, 21 Dec) ----------
 // A sneaky Cobra Baddy is in love with the cobra-shaped necklace. When The Mongoose arrives, it
-// slithers away into the bush and leaves the necklace on the sand; Pirate Pike's crew arrive too late,
+// slithers away into the bush and leaves the necklace on the sand; Pirate Peg's crew arrive too late,
 // shouting and shaking their fists.
 const SNAKE = '#3f9e48', SNAKE_D = '#2a7333', BELLY = '#f2d36b';
 function drawCobra(g, x, y, s, t, { mode = 'coil', alarm = false } = {}) {
@@ -365,7 +365,7 @@ export function playFinale(stage) {
         else if (t < 10) { if (!alarmed) { alarmed = true; noise({ dur: 1.2, from: 3000, to: 6000, vol: 0.05, q: 2 }); } drawCobra(g, W * 0.7 + (t - 7.2) * W * 0.12, sy - s * 0.1, s, t, { mode: 'slither' }); }
       }
       bush(g, W * 0.98, sy - s * 0.05, s * 0.75, rustle);
-      const cap = t < 3.5 ? 'A sneaky Cobra Baddy loves the necklace…' : t < 6.5 ? 'The Mongoose arrives!' : t < 10.5 ? '…and the Cobra Baddy slithers away!' : t < 13 ? 'Pirate Pike is too late!' : 'You found the King Cobra necklace!';
+      const cap = t < 3.5 ? 'A sneaky Cobra Baddy loves the necklace…' : t < 6.5 ? 'The Mongoose arrives!' : t < 10.5 ? '…and the Cobra Baddy slithers away!' : t < 13 ? 'Pirate Peg is too late!' : 'You found the King Cobra necklace!';
       caption(g, W, H, cap, 1);
       if (t > 12 && !cheered) { cheered = true; sfx.levelUp(); }
       if (t > END) return finish();

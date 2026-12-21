@@ -116,7 +116,7 @@ microphone data leaves the device.
 
 **Voyage** (`js/screens/voyage.js`, story in `js/screens/voyage-story.js`, route in `js/games/voyage-route.js`, map in `js/games/world-map.js`)
 - Story (Fiona, 21 Dec): the King Cobra coral necklace is stolen from the Mumbai Museum of Antiquities.
-  Sail The Mongoose round the world after the thief, before Pirate Pike. A short animation opens each voyage.
+  Sail The Mongoose round the world after the thief, before Pirate Peg. A short animation opens each voyage.
 - Aah fills the sail (sustain, not loudness); resting drifts. Steer by pitch relative to how each aah
   STARTS: slide a little higher to turn right, a little lower to turn left. Two faces teach it (demo),
   then a short practice once a day. STEADY (button, after a bump, or when lost) puts the boat back on course.

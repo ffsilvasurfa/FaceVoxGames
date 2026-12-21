@@ -1,6 +1,6 @@
 // The Voyage story (Fiona, 21 Dec): the King Cobra coral necklace has been stolen from the Mumbai
 // Museum of Antiquities. Follow the thief's tracks round the world in your ship, The Mongoose, and find
-// the necklace before Pirate Pike and her shifty crew. One new stop (clue) a day.
+// the necklace before Pirate Peg and her crafty crew. One new stop (clue) a day.
 // Each stop gives a passport stamp and one tile of a 3x3 picture; when all nine are in, the picture
 // flips over to show the island where the necklace is hidden, and the tenth day sails there.
 // `path` is the sea route from the previous stop, as [lon, lat] points (checked to stay off land).
@@ -30,7 +30,7 @@ export const STOPS = [
 
 // The final stop (Fiona, 21 Dec): Rio de Janeiro, where a sneaky Cobra Baddy, in love with the
 // cobra-shaped necklace, has it. When The Mongoose arrives it slithers away into the bush and leaves
-// the necklace behind, while Pirate Pike's crew shout and shake their fists. Revealed when all nine
+// the necklace behind, while Pirate Peg's crew shout and shake their fists. Revealed when all nine
 // tiles are in; sailed the day after.
 export const TREASURE = { id: 'BR', country: 'Brazil', place: 'Rio de Janeiro', flag: '🇧🇷', icon: '🐍', ink: '#1f8a3a', final: true,
   path: [[-22.3, 64.15], [-23.5, 64.0], [-24.5, 63.2], [-30, 55], [-34, 41], [-30, 25], [-29, 10], [-31, 0], [-33, -6], [-34.5, -10], [-37, -16], [-39, -20], [-40.5, -22.6], [-42, -23.4], [-43.15, -23.2]] };
