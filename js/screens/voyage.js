@@ -135,7 +135,7 @@ export function voyage(app, { cal, demo = false }) {
   const V = route.len / LEG_S;                       // map units per second at full sail
   const S0 = V * 6;                                   // camera scale for open water
   const PIRATE = Math.min(0.75, 0.5 + 0.05 * (level - 1)); // pirates' speed, as a share of full sail
-  const TIDE = Math.max(5, 14 - 2 * (level - 1)) * RAD;   // gentle help back towards the route (per second)
+  const TIDE = Math.max(20, 45 - 5 * (level - 1)) * RAD; // the keel: help back along the route (per second)
   const SPAN = Math.min(0.9, 0.45 + 0.1 * (level - 1));    // share of your own pitch range for a full turn
   const OMEGA = 40 * RAD;
 
@@ -200,7 +200,7 @@ export function voyage(app, { cal, demo = false }) {
   const spans = () => [clamp((pcal ? pcal.highSt : 2) * SPAN, 0.6, 2), clamp((pcal ? -pcal.lowSt : 2) * SPAN, 0.6, 2)];
   function steerFrom(st) {
     if (st == null) return 0;
-    const dz = 0.3, [spanR, spanL] = spans();
+    const dz = 0.5, [spanR, spanL] = spans();
     if (st > dz) return clamp((st - dz) / spanR);
     if (st < -dz) return -clamp((-st - dz) / spanL);
     return 0;
@@ -216,7 +216,7 @@ export function voyage(app, { cal, demo = false }) {
         const m = median(pBuf);
         pSt = pSt == null ? m : pSt + (1 - Math.exp(-dtMs / 120)) * (m - pSt);
         // Close to the start pitch, follow a slow drift, so a long steady aah keeps sailing straight.
-        if (Math.abs(pSt) < 0.3) base *= Math.pow(2, (pSt / 12) * (1 - Math.exp(-dtMs / 6000)));
+        if (Math.abs(pSt) < 0.5) base *= Math.pow(2, (pSt / 12) * (1 - Math.exp(-dtMs / 6000)));
       }
     } else {
       pQuietMs += dtMs;
@@ -245,7 +245,7 @@ export function voyage(app, { cal, demo = false }) {
     if (pitchEl.hidden) return;
     if (!voiced) { pd.style.opacity = '0'; return; }
     pd.style.opacity = '1';
-    const span = (st >= 0 ? spans()[0] : spans()[1]) + 0.3;
+    const span = (st >= 0 ? spans()[0] : spans()[1]) + 0.5;
     const y = st == null ? 0 : clamp(st / span, -1.15, 1.15);
     pd.style.top = `${50 - y * 42}%`;
     pd.classList.toggle('flat', st == null);
@@ -271,7 +271,8 @@ export function voyage(app, { cal, demo = false }) {
     // steering: your pitch, plus a gentle tide back towards the route (not while practising)
     const moving = 0.4 + 0.6 * clamp(boat.spd / V);
     let rate = boat.turn * OMEGA * moving;
-    if (!practicing) rate += Math.sign(off) * Math.min(Math.abs(off) / 0.3, 1) * TIDE;
+    // The keel follows the route by itself; a deliberate slide the other way still wins.
+    if (!practicing) rate += Math.sign(off) * Math.min(Math.abs(off) / 0.5, 1) * TIDE * (boat.turn * off < 0 ? 1 - 0.7 * Math.abs(boat.turn) : 1);
     if (!arrived) boat.th = wrapAng(boat.th + rate * dt);
     const nx = boat.x + Math.sin(boat.th) * boat.spd * dt, ny = boat.y + Math.cos(boat.th) * boat.spd * dt;
     // arrival
@@ -578,8 +579,8 @@ export function voyage(app, { cal, demo = false }) {
   (function loop() { if (!alive) return; draw(); requestAnimationFrame(loop); })();
 
   // ---------- the passport card ----------
-  function showCard(html) { card.innerHTML = html; card.hidden = false; }
-  const hideCard = () => { card.hidden = true; card.replaceChildren(); };
+  function showCard(html) { card.classList.remove('with-result'); card.innerHTML = html; card.hidden = false; }
+  const hideCard = () => { card.hidden = true; card.classList.remove('with-result'); card.replaceChildren(); };
 
   // ---------- the guide's voice: Sarah-Jane's aah, sliding up or down (pitch-shifted) ----------
   // The mic is held while it plays, so it can never count as the player.
@@ -713,8 +714,11 @@ export function voyage(app, { cal, demo = false }) {
         msg.textContent = '🐍 To Rio!';
         await sleep(3800);
       } else {
-        msg.textContent = beat ? '🏆 You beat the pirates!' : `🪙 +${earned}`;
-        await sleep(1600);
+        // The result goes on the card itself (big, above the passport), so nothing can cover it.
+        card.classList.add('with-result');
+        card.insertAdjacentHTML('afterbegin', `<div class="vy-result">${beat ? '🏆 You beat the pirates!' : '🏴‍☠️ Pirates won this time'} <span>🪙 +${earned}</span></div>`);
+        msg.textContent = '';
+        await sleep(2600);
       }
     }
     if (!alive) return;

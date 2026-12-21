@@ -1227,4 +1227,9 @@ body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
   -webkit-text-stroke: 2px #17242c; text-shadow: 0 4px 0 #17242c; pointer-events: none; }
 .vy-banner.show { animation: vy-slam .5s cubic-bezier(.3,1.6,.6,1) both; }
 .vy-neck { width: 13rem; height: 13rem; filter: drop-shadow(0 0 20px #ffd54a); animation: vy-slam .6s cubic-bezier(.3,1.6,.6,1) both; }
+.vy-result { background: #17242c; color: #fff; font-size: 1.3rem; font-weight: 800; max-width: 96%;
+  padding: .4rem 1rem; border-radius: 16px; text-align: center; line-height: 1.25; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.vy-result span { color: #ffd23f; white-space: nowrap; }
+.vy-card.with-result { gap: .5rem; }
+.vy-card.with-result .vy-passport { width: min(74%, 19rem); }
 .vy-found { font-size: 2rem; font-weight: 800; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
