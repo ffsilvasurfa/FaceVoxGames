@@ -1,17 +1,23 @@
-// Voyage: a passport treasure hunt by sailboat (Fiona's idea, 13 Dec).
-// The purple teddy sails a little boat round a stylised world map, seen from just behind the boat.
+// Voyage: a treasure hunt by sailboat (Fiona's idea, 13 Dec; story 21 Dec).
+// The King Cobra coral necklace has been stolen from the Mumbai Museum of Antiquities. Follow the
+// thief's tracks round the world in your ship, The Mongoose, before Pirate Pike gets there first.
+// A short story animation opens the voyage (js/screens/voyage-story.js).
 // AAH fills the sail (sustain, not loudness): pause to rest and the boat drifts slowly.
-// STEER WITH PITCH, relative to your own usual aah: a little higher turns right, a little lower
-// turns left, a steady aah sails straight. A quick pitch check once a day finds your usual pitch
-// and your comfortable range, and only a very small change is needed to turn at first.
+// STEER WITH PITCH, relative to how THIS aah started: start your aah wherever is comfortable, then
+// slide a little higher to turn right or a little lower to turn left; back to where you started sails
+// straight. So nobody needs to hit a particular note, and a new aah always starts straight.
+// Two faces teach it (the guide shows, then you copy), with a short practice once a day.
+// STEADY puts The Mongoose back on course: a big button any time, and by itself after a bump or
+// when you've been lost for a while.
 // Golden arrows on the water show the way; flags show which countries you are passing.
 // Each stop gives a passport stamp and one tile of a 3x3 picture; with all nine, the tiles flip to
-// show Treasure Island, and the next day you sail there for the treasure. Pirates race you to each
-// stop. Bumping into the wrong country stops you for a moment (the pirates sail past) and costs
-// one gold coin. One new stop a day, so nobody can skip ahead; you can always sail today's leg again.
-import { h, $, sleep, clamp, median, percentile } from '../ui/dom.js';
+// show the island where the necklace is hidden, and the next day you sail there. Pirates race you.
+// Bumping into another country costs one gold coin. One new stop a day; today's leg can be sailed again.
+import { h, $, sleep, clamp, median } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
-import { createCharacter } from '../ui/character.js';
+import { createDuo } from '../ui/duo.js';
+import { playStory, playFinale, drawNecklace } from './voyage-story.js';
+import { inputGate } from '../engine/engine.js';
 import { waitTap, demoMode, continueTap } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
 import { voiceGate, waitForQuiet } from '../engine/voice.js';
@@ -46,13 +52,6 @@ function ring(country, n, fx, fy) {
     x0 = Math.min(x0, xs[i]); x1 = Math.max(x1, xs[i]); y0 = Math.min(y0, ys[i]); y1 = Math.max(y1, ys[i]);
   }
   return { country, xs, ys, n, x0, x1, y0, y1 };
-}
-// Treasure Island: a made-up blob of an island.
-function treasureRing() {
-  const [cx, cy] = proj(TREASURE.at), n = 40, R = TREASURE.radius;
-  const rr = (i) => R * (1 + 0.18 * Math.sin(i * 0.47 * 3) + 0.1 * Math.cos(i * 0.47 * 5 + 1));
-  const country = { id: 'XX', name: 'Treasure Island', color: '#7fd06a', treasure: true };
-  return ring(country, n, (i) => cx + Math.cos((i / n) * Math.PI * 2) * rr(i) * 1.3, (i) => cy + Math.sin((i / n) * Math.PI * 2) * rr(i));
 }
 function inRing(L, x, y) {
   if (x < L.x0 || x > L.x1 || y < L.y0 || y > L.y1) return false;
@@ -125,25 +124,24 @@ export function voyage(app, { cal, demo = false }) {
   const canAdvance = state.day !== today() || !!settings.unlockAll;
   if (state.done > STOPS.length && canAdvance) { state.done = 0; state.trip++; state.stamps = []; } // treasure found: a new voyage
   const replay = !canAdvance;
-  const legIdx = replay ? Math.max(0, state.done - 1) : state.done; // 0..8 = stops, 9 = Treasure Island
+  const legIdx = replay ? Math.max(0, state.done - 1) : state.done; // 0..8 = stops, 9 = the final leg to Rio
   const stop = legIdx < STOPS.length ? STOPS[legIdx] : TREASURE;
   const from = legIdx === 0 ? START : STOPS[legIdx - 1];
   const route = makeRoute(stop.path);
   const land = prepLand().slice();
-  if (legIdx >= STOPS.length || state.done >= STOPS.length) land.push(treasureRing());
 
   // Pace: a leg takes about this long at full sail, whatever its real length.
   const LEG_S = Math.min(110, 70 + 8 * (level - 1));
   const V = route.len / LEG_S;                       // map units per second at full sail
   const S0 = V * 6;                                   // camera scale for open water
   const PIRATE = Math.min(0.75, 0.5 + 0.05 * (level - 1)); // pirates' speed, as a share of full sail
-  const TIDE = Math.max(4, 11 - 1.5 * (level - 1)) * RAD;  // gentle help back towards the route (per second)
+  const TIDE = Math.max(5, 14 - 2 * (level - 1)) * RAD;   // gentle help back towards the route (per second)
   const SPAN = Math.min(0.9, 0.45 + 0.1 * (level - 1));    // share of your own pitch range for a full turn
   const OMEGA = 40 * RAD;
 
   const el = h(`
     <section class="screen tower voyage">
-      <div class="vy-trip"><span class="vy-end">${legIdx === 0 ? '⚓' : from.flag}</span>
+      <div class="vy-trip"><span class="vy-end">${from.flag}</span>
         <div class="vy-line"><span class="vy-dot pirate" id="pdot">🏴‍☠️</span><span class="vy-dot boat" id="bdot">⛵</span></div>
         <span class="vy-end">${stop.flag}</span></div>
       <div class="vy-info"><span aria-label="Gold">🪙 <b id="coins">${state.coins}</b></span><span aria-label="Stamps">🛂 <b>${Math.min(state.done, STOPS.length)}</b>/${STOPS.length}</span></div>
@@ -151,7 +149,9 @@ export function voyage(app, { cal, demo = false }) {
         <canvas id="cv" aria-label="Voyage"></canvas>
         <div class="vy-pitch" id="pitch" hidden><span>➡️</span><div class="vy-pbar"><div class="vy-pband"></div><div class="vy-pdot" id="pd"></div></div><span>⬅️</span></div>
         <div class="vy-lost" id="lost" hidden>⬆</div>
-        <div class="plane-demo vy-demo" id="demo" hidden><div id="buddy"></div><div class="cue-say" id="demosay"></div></div>
+        <div class="vy-teach" id="teach" hidden><div id="duo"></div><div class="vy-cue" id="cue"></div></div>
+        <button class="vy-steady" id="steady" hidden aria-label="Steady: back on course">⚓ STEADY</button>
+        <div class="vy-banner" id="banner" hidden>STEADY!</div>
         <div class="vy-card" id="card" hidden></div>
       </div>
       <p class="feedback big" id="msg"></p>
@@ -160,9 +160,10 @@ export function voyage(app, { cal, demo = false }) {
   const canvas = $(el, '#cv'), g = canvas.getContext('2d'), msg = $(el, '#msg');
   const card = $(el, '#card'), pitchEl = $(el, '#pitch'), pd = $(el, '#pd'), lost = $(el, '#lost');
   const bdot = $(el, '#bdot'), pdot = $(el, '#pdot'), coinsEl = $(el, '#coins');
-  const buddy = createCharacter('player');
-  buddy.el.classList.add('plane-buddy');
-  $(el, '#buddy').replaceWith(buddy.el);
+  const teachEl = $(el, '#teach'), cueEl = $(el, '#cue'), steadyBtn = $(el, '#steady'), banner = $(el, '#banner');
+  const duo = createDuo({ cls: 'vy-duo' });
+  $(el, '#duo').replaceWith(duo.el);
+  const cue = (t) => { cueEl.textContent = t; cueEl.hidden = !t; };
 
   let W = 300, H = 400, dpr = 1;
   function resize() {
@@ -179,45 +180,47 @@ export function voyage(app, { cal, demo = false }) {
   const boat = { x: 0, y: 0, th: 0, spd: 0, turn: 0 };
   const cam = { x: 0, y: 0, th: 0, S: S0 * 0.5 };
   let pirates = { s: 0, done: false }, bump = null, bumps = 0, fines = 0, clock = 0, sBoat = 0, voiced = false;
-  let nearLand = Infinity, trail = [], history = [], waveT = 0, flags = [], flagT = 0, lostMs = 0;
+  let nearLand = Infinity, trail = [], waveT = 0, flags = [], flagT = 0, lostMs = 0;
   // pitch steering
   const pc = app.store.lastCalibration('pitch');
   let pcal = pc && new Date(pc.date).toLocaleDateString('en-CA') === today() ? pc : null;
-  let refHz = pcal ? pcal.usualHz : 0, pSt = null, pBuf = [], pQuietMs = 0;
+  let base = 0, baseBuf = [], baseMs = 0, pSt = null, pBuf = [], pQuietMs = 0, practicing = false, mirror = false;
 
   function resetBoat() {
     const a = route.at(0), b = route.at(route.len * 0.02);
     boat.x = a.x; boat.y = a.y; boat.th = Math.atan2(b.x - a.x, b.y - a.y); boat.spd = 0; boat.turn = 0;
     cam.x = boat.x; cam.y = boat.y; cam.th = boat.th; cam.S = S0 * 0.5;
     pirates = { s: -route.len * 0.015, done: false };
-    trail = []; history = []; bump = null; bumps = 0; fines = 0; clock = 0; sBoat = 0; arrived = false;
+    trail = []; bump = null; bumps = 0; fines = 0; clock = 0; sBoat = 0; arrived = false;
   }
   resetBoat();
 
-  // Pitch (in semitones from your usual pitch) -> turn, -1 (left) .. 1 (right).
+  // Pitch, in semitones from where this aah started -> turn, -1 (left) .. 1 (right).
+  // A full turn needs only part of your own comfortable range (from the practice), and never more than 2 semitones.
+  const spans = () => [clamp((pcal ? pcal.highSt : 2) * SPAN, 0.6, 2), clamp((pcal ? -pcal.lowSt : 2) * SPAN, 0.6, 2)];
   function steerFrom(st) {
-    if (st == null || !pcal) return 0;
-    const dz = 0.35;
-    const spanR = Math.max(0.8, pcal.highSt * SPAN), spanL = Math.max(0.8, -pcal.lowSt * SPAN);
+    if (st == null) return 0;
+    const dz = 0.3, [spanR, spanL] = spans();
     if (st > dz) return clamp((st - dz) / spanR);
     if (st < -dz) return -clamp((-st - dz) / spanL);
     return 0;
   }
   function readPitch(f, dtMs) {
-    if (!refHz) return null;
     if (voiced && f.pitchHz > 0 && f.pitchConf > 0.75) {
-      const st = 12 * Math.log2(f.pitchHz / refHz);
+      pQuietMs = 0;
+      // The first quarter of a second of each aah sets its starting pitch.
+      if (!base) { baseBuf.push(f.pitchHz); baseMs += dtMs; if (baseMs >= 250) base = median(baseBuf); return null; }
+      const st = 12 * Math.log2(f.pitchHz / base);
       if (pSt == null || Math.abs(st - pSt) < 7) { // ignore octave jumps
         pBuf.push(st); if (pBuf.length > 5) pBuf.shift();
         const m = median(pBuf);
         pSt = pSt == null ? m : pSt + (1 - Math.exp(-dtMs / 120)) * (m - pSt);
-        // Very slow re-centring near your usual pitch, so a drift over the session doesn't steer you.
-        if (Math.abs(pSt) < 1) refHz *= Math.pow(2, (pSt / 12) * (1 - Math.exp(-dtMs / 40000)));
+        // Close to the start pitch, follow a slow drift, so a long steady aah keeps sailing straight.
+        if (Math.abs(pSt) < 0.3) base *= Math.pow(2, (pSt / 12) * (1 - Math.exp(-dtMs / 6000)));
       }
-      pQuietMs = 0;
     } else {
       pQuietMs += dtMs;
-      if (pQuietMs > 350) { pSt = null; pBuf = []; }
+      if (pQuietMs > 350) { pSt = null; pBuf = []; base = 0; baseBuf = []; baseMs = 0; }
     }
     return pSt;
   }
@@ -228,17 +231,21 @@ export function voyage(app, { cal, demo = false }) {
     else {
       voiced = gate.voiced(f);
       const st = readPitch(f, f.dt);
-      boat.turn = running ? steerFrom(st) : 0;
+      boat.turn = running || practicing ? steerFrom(st) : 0;
       showPitch(st);
+      if (mirror) {
+        const jaw = f.blend?.jawOpen ?? 0;
+        duo.you.set({ open: f.facePresent ? clamp((jaw - 0.04) * 2.4) : voiced ? 0.6 : 0, smileL: clamp((f.smileLeft || 0) * 1.4), smileR: clamp((f.smileRight || 0) * 1.4), raise: clamp((st || 0) / 1.5), look: { x: 0, y: -clamp((st || 0) / 1.5, -1, 1) } });
+      }
     }
-    if (running || autopilot) step(dt);
+    if (running || autopilot || practicing) step(dt);
   });
 
   function showPitch(st) {
     if (pitchEl.hidden) return;
     if (!voiced) { pd.style.opacity = '0'; return; }
     pd.style.opacity = '1';
-    const span = pcal ? Math.max(1.2, (st >= 0 ? pcal.highSt : -pcal.lowSt) * SPAN + 0.35) : 3;
+    const span = (st >= 0 ? spans()[0] : spans()[1]) + 0.3;
     const y = st == null ? 0 : clamp(st / span, -1.15, 1.15);
     pd.style.top = `${50 - y * 42}%`;
     pd.classList.toggle('flat', st == null);
@@ -252,20 +259,19 @@ export function voyage(app, { cal, demo = false }) {
     clock += dt;
     const near = route.nearest(boat.x, boat.y);
     sBoat = near.s;
-    // the way ahead: a point a couple of seconds along the route (closer while getting back after a bump)
-    const guide = route.at(near.s + (bump ? V : V * 2));
+    // the way ahead: a point a couple of seconds along the route
+    const guide = route.at(near.s + V * 2);
     const want = Math.atan2(guide.x - boat.x, guide.y - boat.y);
     const off = wrapAng(want - boat.th);
     // speed: the aah fills the sail; resting drifts slowly; a bump stops the boat for a moment
     let target = voiced ? V : V * 0.15;
-    if (bump) { bump.t -= dt; target = 0; if (bump.t <= 0) bump = null; }
+    if (bump) { bump.t -= dt; target = 0; if (bump.t <= 0) { if (bump.steady) steady(); else bump = null; } }
     if (arrived) target = 0;
     boat.spd += (target - boat.spd) * (1 - Math.exp(-dt / (voiced ? 0.8 : 1.5)));
-    // steering: your pitch, plus a gentle tide back towards the route (stronger while recovering from a bump)
+    // steering: your pitch, plus a gentle tide back towards the route (not while practising)
     const moving = 0.4 + 0.6 * clamp(boat.spd / V);
     let rate = boat.turn * OMEGA * moving;
-    const tide = bump ? 90 * RAD : TIDE;
-    rate += Math.sign(off) * Math.min(Math.abs(off) / 0.3, 1) * tide;
+    if (!practicing) rate += Math.sign(off) * Math.min(Math.abs(off) / 0.3, 1) * TIDE;
     if (!arrived) boat.th = wrapAng(boat.th + rate * dt);
     const nx = boat.x + Math.sin(boat.th) * boat.spd * dt, ny = boat.y + Math.cos(boat.th) * boat.spd * dt;
     // arrival
@@ -278,17 +284,17 @@ export function voyage(app, { cal, demo = false }) {
     } else {
       // land? (not right by the start or the finish, where harbours are fiddly)
       const dStart = Math.hypot(route.start[0] - nx, route.start[1] - ny);
-      const hit = !autopilot && !bump && dEnd > arriveR * 1.6 && dStart > S0 * 0.4 ? landAt(nx + Math.sin(boat.th) * S0 * 0.03, ny + Math.cos(boat.th) * S0 * 0.03) : null;
-      // touching the destination's own coast close to the port (or Treasure Island at all) counts as arriving
-      if (hit && hit.id === stop.id && (stop === TREASURE || dEnd < arriveR * 4)) arrived = true;
+      // (and never right on the route line, so narrow straits are safe)
+      const hit = running && !bump && near.d > Math.min(S0 * 0.06, 0.08) && dEnd > arriveR * 1.6 && dStart > S0 * 0.4 ? landAt(nx + Math.sin(boat.th) * S0 * 0.03, ny + Math.cos(boat.th) * S0 * 0.03) : null;
+      // touching the destination's own coast close to the port counts as arriving
+      if (hit && hit.id === stop.id && dEnd < arriveR * 4) arrived = true;
       else if (hit) onBump(hit);
       else if (!bump) { boat.x = nx; boat.y = ny; }
     }
-    if (clock - (history.length ? history[history.length - 1].t : -1) > 0.2) { history.push({ t: clock, x: boat.x, y: boat.y }); if (history.length > 30) history.shift(); }
     if (boat.spd > V * 0.1) { trail.push({ x: boat.x, y: boat.y, t: clock }); }
     while (trail.length && clock - trail[0].t > 3) trail.shift();
     // pirates sail the route at a steady pace
-    if ((running || autopilot) && !pirates.done) {
+    if (running && !pirates.done) {
       pirates.s += V * PIRATE * dt;
       if (pirates.s >= route.len) {
         pirates.s = route.len; pirates.done = true;
@@ -310,31 +316,40 @@ export function voyage(app, { cal, demo = false }) {
     if (running && !arrived && Math.abs(off) > 65 * RAD) lostMs += dt * 1000; else lostMs = 0;
     lost.hidden = lostMs < 1200;
     if (!lost.hidden) lost.style.transform = `translateX(-50%) rotate(${off}rad)`;
-    if (running && !arrived && !bump && lostMs > 2500 && !pirates.done) msg.textContent = off > 0 ? 'Aah higher ➡️' : 'Aah lower ⬅️';
-    else if (running && !arrived && !bump && lostMs === 0 && /^Aah (higher|lower)/.test(msg.textContent)) msg.textContent = '';
+    if (running && !arrived && !bump && lostMs > 2500 && !pirates.done) msg.textContent = off > 0 ? 'Slide higher ➡️' : 'Slide lower ⬅️';
+    else if (running && !arrived && !bump && lostMs === 0 && /^Slide (higher|lower)/.test(msg.textContent)) msg.textContent = '';
+    // lost for a while, or far off the route: STEADY by itself
+    farMs = running && !arrived && near.d > S0 * 1.5 ? farMs + dt * 1000 : 0;
+    if (running && !arrived && !bump && (lostMs > 6000 || farMs > 5000)) steady();
     // a soft sea sound now and then while sailing
     waveT += dt;
     if (boat.spd > V * 0.3 && waveT > 2.6) { waveT = 0; noise({ dur: 1.2, from: 300, to: 900, vol: 0.02, q: 0.6 }); }
   }
 
-  let bumpTimes = [];
+  // A bump: The Mongoose stops for a moment (the pirates sail on), then STEADY puts her back on course.
   function onBump(country) {
     bumps++;
-    bumpTimes = [...bumpTimes.filter((t) => clock - t < 20), clock];
-    const back = history.length > 4 ? history[history.length - 5] : history[0] || { x: boat.x, y: boat.y };
-    boat.x = back.x; boat.y = back.y; boat.spd = 0;
-    bump = { t: 2.4 };
-    if (bumpTimes.length >= 3) {
-      // stuck on a coast: the tide carries the boat back onto the route
-      const p = route.at(route.nearest(boat.x, boat.y).s + V);
-      boat.x = p.x; boat.y = p.y; boat.th = p.dir; bumpTimes = []; history = [];
-    }
+    boat.spd = 0;
+    bump = { t: 1.4, steady: true };
     tone({ freq: 140, to: 60, dur: 0.35, type: 'triangle', vol: 0.35 }); noise({ dur: 0.3, from: 900, to: 300, vol: 0.08 });
     const own = country.id === stop.id;
     if (!own && state.coins > 0) { fines++; state.coins--; coinsEl.textContent = state.coins; coinsEl.parentElement.classList.add('bump'); setTimeout(() => coinsEl.parentElement.classList.remove('bump'), 700); }
     msg.textContent = `${flagOf(country.id)} Bump!${!own && fines ? ' 🪙 −1' : ''}`;
     setTimeout(() => { if (alive && /Bump/.test(msg.textContent)) msg.textContent = ''; }, 2600);
   }
+  // STEADY: back onto the route, pointing the right way.
+  let farMs = 0;
+  function steady() {
+    const n = route.nearest(boat.x, boat.y), p = route.at(Math.min(route.len * 0.98, n.s + V * 0.5));
+    boat.x = p.x; boat.y = p.y; boat.th = p.dir; boat.turn = 0;
+    cam.x = p.x; cam.y = p.y; cam.th = p.dir;
+    trail = []; lostMs = 0; farMs = 0; bump = null;
+    if (/^Slide/.test(msg.textContent)) msg.textContent = '';
+    banner.hidden = false; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+    clearTimeout(steady.t); steady.t = setTimeout(() => { banner.hidden = true; }, 1400);
+    tone({ freq: 392, dur: 0.18, type: 'triangle', vol: 0.2 }); tone({ freq: 523, dur: 0.3, type: 'triangle', vol: 0.2, delay: 0.15 });
+  }
+  steadyBtn.onclick = () => { if (running && !arrived) steady(); };
 
   // ---------- 3D-ish drawing ----------
   // A camera just behind and above the boat, looking ahead; the map is flat, land is raised a little.
@@ -508,13 +523,6 @@ export function voyage(app, { cal, demo = false }) {
     g.strokeStyle = 'rgba(255,213,74,.9)'; g.lineWidth = 3; g.beginPath();
     for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2, q = screen(route.end[0] + Math.cos(a) * rr, route.end[1] + Math.sin(a) * rr); if (!q) continue; i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); }
     g.stroke();
-    if (stop === TREASURE) {
-      g.font = `${Math.round(44 * k)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
-      g.fillText('🌴', p.x - 26 * k, p.y); g.fillText('🌴', p.x + 30 * k, p.y - 6 * k);
-      g.font = `${Math.round(30 * k)}px sans-serif`; g.fillText('💰', p.x, p.y + 4 * k);
-      g.strokeStyle = '#d32f2f'; g.lineWidth = 5 * k; g.beginPath(); g.moveTo(p.x - 10 * k, p.y + 8 * k); g.lineTo(p.x + 10 * k, p.y + 20 * k); g.moveTo(p.x + 10 * k, p.y + 8 * k); g.lineTo(p.x - 10 * k, p.y + 20 * k); g.stroke();
-      return;
-    }
     // a little lighthouse with the destination's flag on top
     const s = 34 * k;
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(p.x - s * 0.35, p.y); g.lineTo(p.x - s * 0.22, p.y - s * 1.6); g.lineTo(p.x + s * 0.22, p.y - s * 1.6); g.lineTo(p.x + s * 0.35, p.y); g.closePath(); g.fill();
@@ -573,89 +581,94 @@ export function voyage(app, { cal, demo = false }) {
   function showCard(html) { card.innerHTML = html; card.hidden = false; }
   const hideCard = () => { card.hidden = true; card.replaceChildren(); };
 
-  // ---------- pitch check: your usual aah, then a little higher and a little lower ----------
-  const demoAah = (rate = 1) => new Promise((resolve) => {
+  // ---------- the guide's voice: Sarah-Jane's aah, sliding up or down (pitch-shifted) ----------
+  // The mic is held while it plays, so it can never count as the player.
+  async function guideAah(from = 1, to = 1) {
+    inputGate.held++;
     const a = new Audio('media/sarah-aah.mp3');
     a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
-    a.playbackRate = rate;
-    a.onended = resolve; a.onerror = resolve;
-    a.play().catch(resolve);
-    setTimeout(resolve, 4000);
-  });
-  async function pitchCheck() {
-    app.engine.audio.pitchOn = true;
-    const steps = [
-      { k: 'mid', say: 'Aah', rate: 1 },
-      { k: 'high', say: 'Aah higher ⬆️', rate: 1.19 },
-      { k: 'low', say: 'Aah lower ⬇️', rate: 0.84 },
-    ];
-    const got = {};
-    const cTeddy = createCharacter('player');
-    cTeddy.el.classList.add('vy-check-teddy');
-    showCard('<div class="vy-check"><div id="ct"></div><div class="cue-say" id="cs"></div><div class="vy-dial"><div class="vy-dial-fill" id="cf"></div></div></div>');
-    $(card, '#ct').replaceWith(cTeddy.el);
-    const cs = $(card, '#cs'), cf = $(card, '#cf');
-    for (const st of steps) {
-      if (!alive) return;
-      cs.textContent = st.say; cf.style.width = '0%';
-      cTeddy.update({ open: 0.8, smileL: 0.2, smileR: 0.2 }); cTeddy.el.classList.add('aahing');
-      await demoAah(st.rate);
-      cTeddy.update({ open: 0, smileL: 0.5, smileR: 0.5 }); cTeddy.el.classList.remove('aahing');
-      if (!alive) return;
-      cs.textContent = 'Your turn: ' + st.say;
-      await waitForQuiet(app, gate, () => alive);
-      const vals = [];
-      let ms = 0, waited = 0, last = performance.now();
-      while (alive && ms < 2200 && waited < 25000) {
-        await sleep(40);
-        const now = performance.now(), dt = now - last; last = now; waited += dt;
-        const f = app.engine.lastFrame;
-        if (f && gate.voiced(f) && f.pitchHz > 0 && f.pitchConf > 0.75) { vals.push(f.pitchHz); ms += dt; }
-        cf.style.width = `${(ms / 2200) * 100}%`;
-      }
-      got[st.k] = vals;
-      if (vals.length) sfx.pop();
-      await sleep(900);
-    }
-    const mid = median(got.mid) || median([...got.high, ...got.low]) || 0;
-    let highSt = 2, lowSt = -2;
-    if (mid && got.high.length) highSt = 12 * Math.log2(percentile(got.high, 0.7) / mid);
-    if (mid && got.low.length) lowSt = 12 * Math.log2(percentile(got.low, 0.3) / mid);
-    highSt = Number.isFinite(highSt) && highSt > 0.6 ? Math.min(8, highSt) : 2;
-    lowSt = Number.isFinite(lowSt) && lowSt < -0.6 ? Math.max(-8, lowSt) : -2;
-    if (mid) {
-      pcal = { usualHz: mid, highSt, lowSt };
-      app.store.addCalibration('pitch', pcal);
-      refHz = mid;
-    }
-    cs.textContent = '👍';
-    await sleep(1000);
+    a.playbackRate = from;
+    duo.guide.el.classList.add('aahing');
+    const t0 = performance.now();
+    let raf = 0;
+    const anim = (now) => {
+      const k = clamp((now - t0 - 700) / 1300);  // steady for 0.7 s, then slide
+      const r = from + (to - from) * k, up = to > from ? k : to < from ? -k : 0;
+      try { a.playbackRate = r; } catch { /* some browsers refuse odd rates */ }
+      duo.guide.set({ open: 0.85 + 0.05 * Math.sin(now / 80), smileL: 0.15, smileR: 0.15, raise: Math.max(0, up), look: { x: 0, y: -up } });
+      raf = requestAnimationFrame(anim);
+    };
+    raf = requestAnimationFrame(anim);
+    await Promise.race([a.play().catch(() => {}), sleep(1200)]);
+    await sleep(2300);
+    for (let v = 1; v > 0; v -= 0.2) { a.volume = Math.max(0, v); await sleep(40); }
+    a.pause();
+    cancelAnimationFrame(raf);
+    duo.guide.el.classList.remove('aahing');
+    duo.guide.set({ smileL: 0.5, smileR: 0.5 });
+    await sleep(150);
+    inputGate.held = Math.max(0, inputGate.held - 1);
   }
 
-  // ---------- the teddy shows how: aah to sail, rest to drift, higher = right, lower = left ----------
-  async function runDemo() {
-    const demoBox = $(el, '#demo'), say = $(el, '#demosay');
-    demoBox.hidden = false;
+  // ---------- teaching (demo, grey): the guide shows, the boat does it ----------
+  const LESSONS = [
+    { say: 'Aah to sail ⛵', v: true, turn: 0, from: 1, to: 1 },
+    { say: 'Rest… drift', v: false, turn: 0 },
+    { say: 'Aah… slide higher ➡️', v: true, turn: 0.9, from: 1, to: 1.19 },
+    { say: 'Aah… slide lower ⬅️', v: true, turn: -0.9, from: 1, to: 0.84 },
+  ];
+  async function teach() {
     const endDemo = demoMode(el);
-    const parts = [
-      { say: 'Aah to sail ⛵', v: true, turn: 0, rate: 1 },
-      { say: 'Rest… drift', v: false, turn: 0 },
-      { say: 'Higher ➡️', v: true, turn: 0.8, rate: 1.19 },
-      { say: 'Lower ⬅️', v: true, turn: -0.8, rate: 0.84 },
-    ];
-    let cur = parts[0];
-    autopilot = () => ({ voiced: cur.v, turn: cur.turn });
-    for (const p of parts) {
-      if (!alive) return;
-      cur = p; say.textContent = p.say;
-      buddy.update({ open: p.v ? 0.8 : 0, smileL: p.v ? 0.2 : 0.4, smileR: p.v ? 0.2 : 0.4 });
-      buddy.el.classList.toggle('aahing', p.v);
-      if (p.v) await demoAah(p.rate); else await sleep(2500);
+    teachEl.hidden = false;
+    duo.turn('guide');
+    let cur = LESSONS[0], t0 = 0;
+    // the boat turns once the guide's aah starts to slide
+    autopilot = () => ({ voiced: cur.v, turn: performance.now() - t0 > 900 ? cur.turn : 0 });
+    for (const p of LESSONS) {
+      if (!alive) break;
+      cur = p; t0 = performance.now(); cue(p.say);
+      if (p.v) await guideAah(p.from, p.to); else await sleep(2500);
+      await sleep(400);
     }
     autopilot = null;
-    buddy.el.classList.remove('aahing');
     endDemo();
-    demoBox.hidden = true;
+    cue('');
+  }
+
+  // ---------- practice (your turn, once a day): aah, slide higher, slide lower ----------
+  async function practice() {
+    practicing = true;
+    const tasks = [
+      { say: 'Aah', from: 1, to: 1, ok: () => voiced, need: 1500 },
+      { say: 'Aah… slide higher ➡️', from: 1, to: 1.19, ok: () => boat.turn > 0.4, need: 600 },
+      { say: 'Aah… slide lower ⬅️', from: 1, to: 0.84, ok: () => boat.turn < -0.4, need: 600 },
+    ];
+    let hi = 0, lo = 0;
+    const hz = [];
+    for (const tk of tasks) {
+      if (!alive) return;
+      mirror = false; duo.you.set({}); duo.turn('guide'); cue(tk.say);
+      await guideAah(tk.from, tk.to);
+      if (!alive) return;
+      duo.turn('you'); mirror = true; cue('Your turn!');
+      let okMs = 0, waited = 0, last = performance.now();
+      while (alive && okMs < tk.need && waited < 15000) {
+        await sleep(40);
+        const now = performance.now(), dt = now - last; last = now; waited += dt;
+        if (tk.ok()) okMs += dt;
+        if (pSt != null) { hi = Math.max(hi, pSt); lo = Math.min(lo, pSt); }
+        const f = app.engine.lastFrame;
+        if (f && voiced && f.pitchHz > 0 && f.pitchConf > 0.75) hz.push(f.pitchHz);
+      }
+      if (!alive) return;
+      if (okMs >= tk.need) { sfx.pop(); cue('✓ Great!'); } else cue('Nearly! On we go');
+      await sleep(1300);
+    }
+    mirror = false; practicing = false;
+    duo.turn('both');
+    // Your comfortable slide, so a full turn only ever needs part of it.
+    pcal = { usualHz: median(hz) || 0, highSt: hi > 0.6 ? Math.min(6, hi) : 2, lowSt: lo < -0.6 ? Math.max(-6, lo) : -2 };
+    app.store.addCalibration('pitch', pcal);
   }
 
   // ---------- arriving: stamp, tile, and maybe the big reveal ----------
@@ -676,7 +689,13 @@ export function voyage(app, { cal, demo = false }) {
     await sleep(1800);
     if (!alive) return;
     if (isTreasure) {
-      showCard(`<div class="vy-treasure"><div class="vy-chest">💰</div><div class="vy-coins">🪙 +${earned}</div></div>`);
+      // Rio: the Cobra Baddy slithers off into the bush and leaves the necklace; the pirates shake their fists.
+      await playFinale($(el, '.tower-stage'));
+      if (!alive) return;
+      showCard(`<div class="vy-treasure"><canvas class="vy-neck" width="360" height="360"></canvas><div class="vy-found">King Cobra found!</div><div class="vy-coins">🪙 +${earned}</div></div>`);
+      const nc = card.querySelector('.vy-neck'), ng = nc.getContext('2d'), nt0 = performance.now();
+      const spin = (now) => { if (!alive || !nc.isConnected) return; ng.clearRect(0, 0, 360, 360); drawNecklace(ng, 180, 205, 230, (now - nt0) / 1000); requestAnimationFrame(spin); };
+      requestAnimationFrame(spin);
       sfx.levelUp();
       await sleep(3500);
     } else {
@@ -691,7 +710,7 @@ export function voyage(app, { cal, demo = false }) {
         // all nine: flip the tiles over to show Treasure Island
         card.querySelector('.vy-grid').classList.add('flipped');
         sfx.levelUp();
-        msg.textContent = '🏝️ Treasure Island!';
+        msg.textContent = '🐍 To Rio!';
         await sleep(3800);
       } else {
         msg.textContent = beat ? '🏆 You beat the pirates!' : `🪙 +${earned}`;
@@ -705,8 +724,12 @@ export function voyage(app, { cal, demo = false }) {
   }
 
   (async () => {
-    // The clue card: your passport so far and where today's stop is. ">>" moves on; PLAY comes just
-    // before you sail (after the pitch check and the demo), as in every game.
+    // A new voyage opens with the story: the necklace stolen, Pirate Pike, The Mongoose sets off.
+    if (legIdx === 0 && !replay) {
+      await playStory($(el, '.tower-stage'), { from: START.name, fromFlag: START.flag, to: stop.place, toFlag: stop.flag });
+      if (!alive) return;
+    }
+    // The clue card: your passport so far and where today's stop is. ">>" moves on.
     showCard(passportHtml(state, { next: replay ? null : stop, tomorrow: replay }));
     if (replay) msg.textContent = `${stop.flag} Sail again?`;
     await continueTap(card);
@@ -714,25 +737,30 @@ export function voyage(app, { cal, demo = false }) {
     msg.textContent = '';
     hideCard();
     app.engine.audio.pitchOn = true;
-    if (!pcal) await pitchCheck();
-    if (!alive) return;
-    hideCard();
-    if (demo) { await runDemo(); resetBoat(); }
+    // How to steer: the guide shows (grey demo), then one PLAY.
+    await teach();
+    resetBoat();
     if (!alive) return;
     await waitTap(el);
     if (!alive) return;
     pitchEl.hidden = false;
+    // Practise once a day (your turn, with the two faces), then off you go.
+    if (!pcal) { await practice(); resetBoat(); }
+    if (!alive) return;
+    teachEl.hidden = true;
     await waitForQuiet(app, gate, () => alive);
     running = true;
+    steadyBtn.hidden = false;
     msg.textContent = `${stop.flag} ${stop.place}`;
     setTimeout(() => { if (alive && msg.textContent === `${stop.flag} ${stop.place}`) msg.textContent = ''; }, 3000);
     while (alive && !arrived) await sleep(100);
     if (!alive) return;
+    steadyBtn.hidden = true;
     const beat = !pirates.done;
     await sleep(1200);
     pitchEl.hidden = true;
     await arrive(beat);
   })();
 
-  return () => { alive = false; app.engine.audio.pitchOn = false; unsub(); window.removeEventListener('resize', resize); };
+  return () => { alive = false; app.engine.audio.pitchOn = false; duo.stop(); unsub(); window.removeEventListener('resize', resize); };
 }
