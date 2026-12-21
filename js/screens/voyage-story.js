@@ -97,7 +97,7 @@ function caption(g, W, H, text, alpha = 1) {
   g.save(); g.globalAlpha = alpha;
   const fs = Math.round(Math.min(W * 0.07, 30));
   g.font = `700 ${fs}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const lines = wrap(g, text, W * 0.86), lh = fs * 1.2, y0 = H - 20 - lines.length * lh;
+  const lines = wrap(g, text, W * 0.86), lh = fs * 1.2, y0 = H - Math.max(28, H * 0.06) - lines.length * lh;
   g.fillStyle = 'rgba(255,255,255,.92)';
   g.beginPath(); g.roundRect(W * 0.05, y0 - 8, W * 0.9, lines.length * lh + 16, 18); g.fill();
   g.fillStyle = '#17242c';
@@ -119,7 +119,7 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
     stage.append(wrapEl);
     const cv = wrapEl.querySelector('canvas'), g = cv.getContext('2d');
     let W = 300, H = 400, dpr = 1, done = false, t0 = performance.now(), crashed = false, steadyed = false, whooshed = false, filled = false;
-    const r = stage.getBoundingClientRect();
+    const r = wrapEl.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width || 300; H = r.height || 400;
     cv.width = W * dpr; cv.height = H * dpr;
     const shards = Array.from({ length: 16 }, (_, i) => ({ a: (i / 16) * Math.PI * 2 + Math.random() * 0.3, v: 120 + Math.random() * 160, r: Math.random() * 6, s: 6 + Math.random() * 10 }));
@@ -155,11 +155,11 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
       sp.addColorStop(0, 'rgba(255,248,220,.9)'); sp.addColorStop(1, 'rgba(255,248,220,0)');
       g.fillStyle = sp; g.fillRect(0, 0, W, H);
       // pedestal and case
-      const cx = W / 2, cy = H * 0.46, cw = W * 0.42, ch = H * 0.24;
+      const cx = W / 2, cy = H * 0.46, cw = W * 0.66, ch = H * 0.22;
       g.fillStyle = '#7a4f2a'; g.fillRect(cx - cw * 0.45, cy + ch / 2, cw * 0.9, H * 0.2);
       g.fillStyle = '#5e3a1c'; g.fillRect(cx - cw * 0.55, cy + ch / 2, cw * 1.1, 12);
       g.fillStyle = '#8b2240'; g.fillRect(cx - cw / 2, cy + ch / 2 - 14, cw, 14);
-      if (t < 5) drawNecklace(g, cx, cy + ch * 0.18, cw * 0.42, t);
+      if (t < 5) drawNecklace(g, cx, cy + ch * 0.12, cw * 0.4, t);
       else if (t < 5.8) { const k = (t - 5) / 0.8; g.globalAlpha = 1 - k; drawNecklace(g, cx + k * W * 0.6, cy - k * H * 0.4, cw * 0.42, t); g.globalAlpha = 1; }
       if (t < 5) { g.fillStyle = 'rgba(200,235,255,.28)'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.beginPath(); g.rect(cx - cw / 2, cy - ch / 2, cw, ch); g.fill(); g.stroke();
         g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(cx - cw * 0.35, cy - ch * 0.4); g.lineTo(cx - cw * 0.2, cy - ch * 0.1); g.stroke(); }
@@ -202,8 +202,8 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
     function pirates(t, a) {
       const top = H * 0.42; sky(g, W, top); sea(g, W, H, top, t);
       const go = Math.max(0, t - 2.2);
-      const x = W * 0.62 - go * go * W * 0.18, s = W * 0.5;
-      drawShip(g, x, top + H * 0.12 + Math.sin(t * 2) * 3, s, { pirate: true, fill: go > 0 ? 1 : 0.3 });
+      const x = W * 0.58 - go * go * W * 0.18, s = W * 0.75;
+      drawShip(g, x, top + H * 0.16 + Math.sin(t * 2) * 3, s, { pirate: true, fill: go > 0 ? 1 : 0.3 });
       if (t > 0.8 && t < 2.8) {
         g.save(); const bx = x - s * 0.1, by = top - H * 0.2;
         g.fillStyle = '#fff'; g.strokeStyle = '#17242c'; g.lineWidth = 3;
@@ -222,8 +222,8 @@ export function playStory(stage, { from = 'Mumbai', fromFlag = '🇮🇳', to = 
       g.fillStyle = '#8c5a2b'; g.fillRect(0, top + H * 0.2, W * 0.35, 10); for (let i = 0; i < 4; i++) g.fillRect(W * 0.04 + i * W * 0.09, top + H * 0.2, 7, 40);
       const fill = Math.min(1, Math.max(0, (t - 1.5) / 1));
       if (fill > 0 && !filled) { filled = true; noise({ dur: 1.2, from: 300, to: 2000, vol: 0.12, q: 0.6 }); }
-      const go = Math.max(0, t - 2.6), s = W * 0.55;
-      drawShip(g, W * 0.52 + go * go * W * 0.09, top + H * 0.2 + Math.sin(t * 2) * 3, s, { fill, name: 'THE MONGOOSE' });
+      const go = Math.max(0, t - 2.6), s = W * 0.8;
+      drawShip(g, W * 0.52 + go * go * W * 0.09, top + H * 0.24 + Math.sin(t * 2) * 3, s, { fill, name: 'THE MONGOOSE' });
       // wind lines
       if (fill > 0) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const y = top - H * 0.25 + i * 22, x0 = ((t * 260 + i * 90) % (W + 100)) - 100; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(x0 + 30, y - 10, x0 + 60, y); g.stroke(); } }
       caption(g, W, H, t < 2.6 ? 'Your ship, The Mongoose, is ready…' : 'Follow the thief round the world!', a);
@@ -316,7 +316,7 @@ export function playFinale(stage) {
     wrapEl.innerHTML = '<canvas></canvas><button class="vy-skip" aria-label="Skip">Skip ⏭</button>';
     stage.append(wrapEl);
     const cv = wrapEl.querySelector('canvas'), g = cv.getContext('2d');
-    const r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 300, H = r.height || 400;
+    const r = wrapEl.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = r.width || 300, H = r.height || 400;
     cv.width = W * dpr; cv.height = H * dpr;
     let done = false, alarmed = false, shouted = false, cheered = false;
     const t0 = performance.now(), END = 16;
@@ -332,12 +332,12 @@ export function playFinale(stage) {
       sea(g, W, H, top, t);
       // beach on the right, with the bush at the far end
       g.fillStyle = '#f3dc9b'; g.beginPath(); g.moveTo(W * 0.38, H); g.quadraticCurveTo(W * 0.5, top + H * 0.2, W, top + H * 0.12); g.lineTo(W, H); g.fill();
-      const sy = top + H * 0.36, s = W * 0.26;
+      const sy = top + H * 0.34, s = W * 0.38;
       const rustle = t > 9 && t < 11 ? Math.sin(t * 40) * 4 : 0;
       // pirates arrive late, behind
       if (t > 8.5) {
-        const px = -W * 0.2 + Math.min(1, (t - 8.5) / 2.5) * W * 0.36;
-        drawShip(g, px, top + H * 0.06, W * 0.26, { pirate: true, fill: 0.8 });
+        const px = -W * 0.2 + Math.min(1, (t - 8.5) / 2.5) * W * 0.34;
+        drawShip(g, px, top + H * 0.035, W * 0.28, { pirate: true, fill: 0.8 });
         if (t > 11) {
           if (!shouted) { shouted = true; tone({ freq: 180, to: 120, dur: 0.4, type: 'sawtooth', vol: 0.08 }); tone({ freq: 160, to: 100, dur: 0.5, type: 'sawtooth', vol: 0.08, delay: 0.35 }); }
           g.font = `${Math.round(W * 0.07)}px sans-serif`; g.textAlign = 'center';
@@ -347,8 +347,8 @@ export function playFinale(stage) {
         }
       }
       // The Mongoose sails in
-      const mx = -W * 0.3 + Math.min(1, Math.max(0, (t - 3.5) / 3)) * W * 0.62;
-      drawShip(g, mx, top + H * 0.3 + Math.sin(t * 2) * 3, W * 0.42, { fill: t < 6.5 ? 1 : 0.4, name: 'THE MONGOOSE' });
+      const mx = -W * 0.3 + Math.min(1, Math.max(0, (t - 3.5) / 3)) * W * 0.66;
+      drawShip(g, mx, top + H * 0.26 + Math.sin(t * 2) * 3, W * 0.56, { fill: t < 6.5 ? 1 : 0.4, name: 'THE MONGOOSE' });
       // the necklace: worn by the cobra, then dropped on the sand
       const nx = W * 0.66, ny = sy + s * 0.05;
       if (t < 6.5) {
