@@ -40,6 +40,7 @@ export function simon(app) {
   const el = h(`
     <section class="screen simon">
       <div class="sdk-head"><button class="icon-btn" id="help" aria-label="Show how">?</button><div class="counter" id="round"></div><div></div></div>
+      <p class="cc-phase" id="phase" hidden></p>
       <div class="cc-stage">
         <figure class="cc-side copy" id="copyside"><div id="copycat"></div><figcaption>Copy me</figcaption></figure>
         <figure class="cc-side you" id="youside"><div id="yourcat"></div><figcaption>You</figcaption></figure>
@@ -55,6 +56,7 @@ export function simon(app) {
       </div>
     </section>`);
   app.root.append(el);
+  const phaseEl = $(el, '#phase');
   const say = $(el, '#say'), seqEl = $(el, '#seq'), padsEl = $(el, '#pads'), lost = $(el, '#lost'), party = $(el, '#party'), roundEl = $(el, '#round');
 
   // The copy cat (blue blush) shows the moves; your cat (red blush) copies what the camera sees.
@@ -103,18 +105,28 @@ export function simon(app) {
   let alive = true, demoOn = false, cal = null, reader = null, expect = null, fired = null, watching = false, mirror = false;
   let rest = null; // today's relaxed face, once measured
   let lastRaw = null;
+  // Your cat follows you calmly (Fiona, 21 Dec: it was very jumpy): small flickers are ignored and
+  // each frame moves it only part of the way, so it settles rather than twitches.
+  const shown = { smile: 0, brows: 0, kiss: 0, lion: 0 };
+  function mirrorTo(strength, gain) {
+    for (const m of MOVES) {
+      const v = Math.min(1, Math.max(0, ((strength[m] || 0) * gain - 0.15) / 0.85));
+      shown[m] += (v - shown[m]) * 0.2;
+    }
+    you.update({ ...poseFrom(shown), turn: 0 });
+  }
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || demoOn;
     if (!f.facePresent) return;
     lastRaw = faceRaw(f.blend);
     if (!reader) {
       // Not calibrated yet: your cat still follows you, on rough ranges.
-      if (mirror) you.update(poseFrom(Object.fromEntries(MOVES.map((m) => [m, Math.min(1, Math.max(0, lastRaw[m] - (rest ? rest[m] : ROUGH.rest[m])) / ROUGH.span)]))));
+      if (mirror) mirrorTo(Object.fromEntries(MOVES.map((m) => [m, Math.max(0, lastRaw[m] - (rest ? rest[m] : ROUGH.rest[m])) / ROUGH.span])), 1);
       return;
     }
     const r = reader.update(lastRaw, f.now, expect);
     for (const m of MOVES) pads[m].querySelector('.mc-bar div').style.width = Math.min(100, (r.strength[m] || 0) * 100 / 0.45) + '%';
-    if (mirror) you.update(poseFrom(Object.fromEntries(MOVES.map((m) => [m, Math.min(1, (r.strength[m] || 0) * 1.4)]))));
+    if (mirror) mirrorTo(r.strength, 1);
     if (watching && r.fired && !demoOn) fired = r.fired;
   });
 
@@ -159,6 +171,9 @@ export function simon(app) {
       return;
     }
     const peaks = {};
+    // Fiona (21 Dec): the grey part is only this walk through the four faces, at the start.
+    el.classList.add('cc-learning');
+    phaseEl.textContent = 'First, learn the 4 faces'; phaseEl.hidden = false;
     for (const m of MOVES) {
       if (!alive) return;
       const info = MOVE_INFO[m];
@@ -186,17 +201,28 @@ export function simon(app) {
       say.textContent = 'And relax';
       await sleep(1400);
     }
+    el.classList.remove('cc-learning'); phaseEl.hidden = true;
     cal = buildCalibration(rest, peaks);
     app.store.addCalibration('simon', { rest: cal.rest, peaks, moves: cal.moves });
     say.textContent = '';
   }
 
   // ---------- Showing and copying a run of moves ----------
-  function drawSeq(seq, shown = 0, done = 0) {
+  // The rules in plain words: "How many faces can you copy?" then "Start with 1", "Try 2", "Let's try 3"...
+  const roundTitle = (n, first) => first ? `Start with ${n}` : n === 2 ? 'Try 2' : n === 3 ? "Let's try 3" : `Can you do ${n}?`;
+  async function bigLine(html, ms) {
+    say.innerHTML = html; say.classList.add('cc-title');
+    await sleep(ms);
+    say.classList.remove('cc-title'); say.textContent = '';
+  }
+  // One big box per face in this round. While the cat shows them, each box fills with that face's colour.
+  // On your turn the boxes go blank, the one you need next is highlighted, and each one you copy gets a tick.
+  function drawSeq(seq, shown = 0, done = 0, yourTurn = false) {
+    seqEl.classList.toggle('your-turn', yourTurn);
     seqEl.innerHTML = seq.map((m, i) => {
       const info = MOVE_INFO[m];
-      const cls = i < done ? 'done' : i < shown ? 'shown' : '';
-      return `<span class="sq ${cls}" style="--pad:${info.colour}"></span>`;
+      const cls = i < done ? 'done' : yourTurn ? (i === done ? 'next' : '') : i < shown ? 'shown' : '';
+      return `<span class="sq ${cls}" style="--pad:${info.colour}">${i < done ? '✓' : yourTurn && i === done ? '?' : ''}</span>`;
     }).join('');
   }
 
@@ -218,7 +244,7 @@ export function simon(app) {
 
   // Returns true if the whole run was copied.
   async function copySeq(seq) {
-    drawSeq(seq, 0);
+    drawSeq(seq, 0, 0, true);
     turnTo(TURN); yourCatIsYou(); focus('you');   // the copy cat turns to watch your cat
     reader.reset('relax');
     say.textContent = 'Your turn';
@@ -232,7 +258,7 @@ export function simon(app) {
         await sleep(1500);
         return false;
       }
-      drawSeq(seq, 0, i + 1);
+      drawSeq(seq, 0, i + 1, true);
       nod();
       if (i === 0) say.textContent = '';
     }
@@ -300,11 +326,18 @@ export function simon(app) {
       await sleep(2600);
     }
     reader = createReader(cal);
+    padsEl.classList.add('compact'); // the key of faces gets smaller once the game starts
+    await bigLine('How many faces<br>can you copy?', 2600);
+    if (!alive) return;
     let seq = [];
     for (let i = 0; i < startLength(level); i++) seq = extend(seq, cal.moves);
     let longest = 0, rounds = 0, tries = 0;
+    let first = true;
     while (alive) {
-      roundEl.textContent = String(seq.length);
+      roundEl.textContent = '';
+      await bigLine(roundTitle(seq.length, first), 1500);
+      first = false;
+      if (!alive) return;
       await showSeq(seq);
       if (!alive) return;
       const ok = await copySeq(seq);
@@ -317,7 +350,7 @@ export function simon(app) {
         if (seq.length >= MAX_LENGTH) break;
         seq = extend(seq, cal.moves);
       } else if (++tries >= TRIES) break;
-      else { say.textContent = 'Watch again'; await sleep(1200); }
+      else { say.textContent = 'Watch again'; drawSeq(seq); await sleep(1200); }
     }
     if (!alive) return;
     mirror = false; focus(null);

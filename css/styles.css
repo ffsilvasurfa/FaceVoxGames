@@ -1050,10 +1050,12 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .cc-cat.nod svg { animation: ccnod .5s ease-in-out; transform-origin: 50% 90%; }
 @keyframes ccnod { 40% { transform: translateY(6px) rotate(2deg); } }
 .simon-say { min-height: 2.6em; text-align: center; margin: 0; }
-.simon-seq { display: flex; justify-content: center; gap: .55rem; min-height: 1.6rem; flex-wrap: wrap; }
-.simon-seq .sq { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 3px solid #1d1d1f; background: #fff; transition: background .2s, transform .2s; }
+.simon-seq { display: flex; justify-content: center; gap: .5rem; min-height: 3.6rem; flex-wrap: wrap; padding: .4rem; border-radius: 18px; }
+.simon-seq .sq { width: 3.1rem; height: 3.1rem; border-radius: 12px; border: 3px solid #1d1d1f; background: #fff; display: grid; place-items: center;
+  font-size: 1.7rem; font-weight: 800; color: #1d1d1f; transition: background .2s, transform .2s; }
 .simon-seq .sq.shown, .simon-seq .sq.done { background: var(--pad); }
-.simon-seq .sq.done { transform: scale(1.15); }
+.simon-seq.your-turn { background: #fff; box-shadow: 0 0 0 3px #d0404a inset; }
+.simon-seq .sq.next { border-color: #d0404a; border-width: 5px; transform: scale(1.12); color: #d0404a; animation: readypulse 1.4s ease-in-out infinite; }
 .simon-pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; width: 100%; max-width: 26rem; margin: 0 auto; }
 .simon-pad { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .4rem .6rem .55rem; border-radius: 20px; min-width: 0;
   background: color-mix(in srgb, var(--pad) 28%, #fff); border: 3px solid color-mix(in srgb, var(--pad) 70%, #1d1d1f); transition: transform .15s, background .15s; }
@@ -1063,6 +1065,15 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .simon-pad .mc-bar { width: 100%; }
 .simon-pad.lit { background: var(--pad); transform: scale(1.07); box-shadow: 0 0 0 5px color-mix(in srgb, var(--pad) 45%, transparent); }
 .simon-pad.teach { animation: readypulse 1.2s ease-in-out infinite; }
+/* Once the game starts the key of faces shrinks to one row */
+.simon-pads.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 30rem; }
+.simon-pads.compact .simon-pad { padding: .25rem .2rem .35rem; border-radius: 14px; border-width: 2px; }
+.simon-pads.compact .sp-face .character { width: 2.3rem; }
+.simon-pads.compact .sp-name { font-size: .85rem; }
+/* The grey 'learn the faces' walk-through at the start; the game itself is in colour */
+.screen.simon.cc-learning .cc-stage, .screen.simon.cc-learning .simon-pads { filter: grayscale(1) contrast(.92); }
+.cc-phase { margin: 0 auto; padding: .25rem 1rem; border-radius: 999px; background: #3a3f46; color: #fff; font-weight: 800; font-size: 1.15rem; }
+.simon-say.cc-title { font-size: 2.1rem; font-weight: 800; color: #1d1d1f; }
 .simon-pad .mc-bar div { background: color-mix(in srgb, var(--pad) 75%, #1d1d1f); }
 .simon-demo .bd-say { font-size: 1.6rem; min-height: 4rem; }
 /* Face Mirror and Face Moves: your face with the live tracking mesh */
