@@ -1,33 +1,44 @@
-// Spoken Battleships (Fiona, 16 Dec). Take turns with the computer to find each other's ships.
+// Sea Snaps (was spoken Battleships). Fiona, 21 Dec: no opponent, no waiting. You're an underwater
+// photographer: find the sea creatures hidden in the grid and take a snapshot of each one.
+// Some take up more squares (a crab is one square, a whale four, an old battleship five).
+// The score is how many tries it took, with your best to beat.
 // Say a square out loud: a column WORD and a row number, e.g. "cooker 7" (or "7 cooker").
 // Letters (A, B, C...) are hard for speech-to-text, so the columns are words Fiona chose:
-// apple, button, cooker, doormat, eggplant, finger, goblin, hangman, icecream, jumper.
-// Gentle confirm: what was heard is shown on the board for a few seconds, then fired. Saying a
+// apple, button, cooker, doormat, eggplant, finger, goblin, hangman.
+// Gentle confirm: what was heard is shown on the board for a moment, then looked at. Saying a
 // different square changes the aim; "no" cancels it. Half a reference ("cooker…") is remembered
 // until the other half comes. Hands-free after the one start tap; never rushed.
-// Level 1 is a 6x6 sea with 3 ships; 8x8 at level 2; the full 10x10 from level 3.
 // If speech can't work here, tap a square to aim instead.
 import { h, $, sleep } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
+import { store } from '../store.js';
 import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone, noise } from '../ui/sound.js';
 import { music } from '../ui/music.js';
 import { createListener, speechSupported } from '../engine/speech.js';
-import { COLUMNS, setup, makeBoard, computerShot, parseRef } from '../games/ships-logic.js';
+import { COLUMNS, CREATURES, setup, makeSea, parseRef } from '../games/ships-logic.js';
 
 const C = 60;                 // cell size in SVG units
 const HEAD = C * 1.2;         // column header height (icon + word)
 const SIDE = C * 0.75;        // row number column width
-const CONFIRM_MS = 3200;      // time a heard square shows before it is fired
+const CONFIRM_MS = 2600;      // time a heard square shows before you look there
 const ref = (col, row) => `${COLUMNS[col].icon} ${cap(COLUMNS[col].word)} ${row + 1}`;
 const cap = (w) => w[0].toUpperCase() + w.slice(1);
+const a = (name) => (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name;
 
 const sounds = {
-  fire: () => noise({ dur: 0.45, from: 400, to: 2400, vol: 0.12 }),
-  splash: () => { noise({ dur: 0.6, from: 2200, to: 500, vol: 0.22, q: 0.8 }); tone({ freq: 500, to: 180, dur: 0.25, vol: 0.12, delay: 0.05 }); },
-  boom: () => { noise({ dur: 0.7, from: 180, to: 60, vol: 0.5, q: 0.6 }); tone({ freq: 120, to: 40, dur: 0.5, type: 'triangle', vol: 0.4 }); },
+  dive: () => noise({ dur: 0.35, from: 900, to: 300, vol: 0.08, q: 0.7 }),
+  bubbles: () => { for (let i = 0; i < 4; i++) tone({ freq: 500 + Math.random() * 500, to: 900 + Math.random() * 600, dur: 0.07, vol: 0.08, delay: i * 0.08 }); },
+  spot: () => { tone({ freq: 660, to: 990, dur: 0.18, type: 'triangle', vol: 0.2 }); tone({ freq: 1320, dur: 0.16, type: 'sine', vol: 0.08, delay: 0.12 }); },
+  // A camera: shutter click-clack, then the flash whine.
+  snap: () => { noise({ dur: 0.05, from: 3000, to: 5000, vol: 0.35, q: 0.6 }); noise({ dur: 0.06, from: 2000, to: 3500, vol: 0.3, q: 0.6, delay: 0.09 }); tone({ freq: 2400, to: 4200, dur: 0.3, vol: 0.03, delay: 0.15 }); },
 };
 
+// Your best (fewest tries) on a sea this size with these creatures.
+const bestTries = (level, size) => {
+  const t = store.sessions().filter((s) => s.type === 'ships' && s.tries && s.size === size && s.level === level).map((s) => s.tries);
+  return t.length ? Math.min(...t) : 0;
+};
 // The board as SVG: word columns along the top, numbers down the side.
 function boardSvg(n, id) {
   const W = SIDE + n * C, H = HEAD + n * C;
@@ -49,27 +60,45 @@ function boardSvg(n, id) {
   return s;
 }
 const cx = (c) => SIDE + c * C + C / 2, cy = (r) => HEAD + r * C + C / 2;
-function shipShape(s) {
-  const [r0, c0] = s.cells[0], [r1, c1] = s.cells[s.cells.length - 1];
-  const x = SIDE + Math.min(c0, c1) * C + 6, y = HEAD + Math.min(r0, r1) * C + 6;
-  const w = (Math.abs(c1 - c0) + 1) * C - 12, hgt = (Math.abs(r1 - r0) + 1) * C - 12;
-  return `<rect class="sh-ship${s.hits === s.len ? ' sunk' : ''}" x="${x}" y="${y}" width="${w}" height="${hgt}" rx="${Math.min(w, hgt) / 2}"/>`;
+// A found creature: a sandy patch over its squares, a photo frame round it, the creature big in the middle.
+function foundShape(f) {
+  const rs = f.cells.map(([r]) => r), cs = f.cells.map(([, c]) => c);
+  const r0 = Math.min(...rs), r1 = Math.max(...rs), c0 = Math.min(...cs), c1 = Math.max(...cs);
+  const x = SIDE + c0 * C + 3, y = HEAD + r0 * C + 3, w = (c1 - c0 + 1) * C - 6, hh = (r1 - r0 + 1) * C - 6;
+  const box = (r1 - r0 + 1) * (c1 - c0 + 1) === f.len;          // a straight line or a square, not an L
+  // An L shape: the creature sits on its corner square, a little bigger than one square.
+  const corner = box ? null : f.cells.find(([r, c]) => f.cells.filter(([a, b]) => Math.abs(a - r) + Math.abs(b - c) === 1).length === 2);
+  const tx = corner ? cx(corner[1]) : x + w / 2, ty = corner ? cy(corner[0]) : y + hh / 2;
+  const size = corner ? C * 1.1 : Math.min(w, hh) * (f.len === 1 ? 0.62 : 0.8);
+  return `<g class="sh-found">
+    ${f.cells.map(([r, c]) => `<rect class="sand" x="${SIDE + c * C + 2}" y="${HEAD + r * C + 2}" width="${C - 4}" height="${C - 4}" rx="8"/>`).join('')}
+    ${box ? `<rect class="frame" x="${x}" y="${y}" width="${w}" height="${hh}" rx="6"/>` : ''}
+    <text x="${tx}" y="${ty + 2}" style="font-size:${size}px">${f.icon}</text></g>`;
 }
-const missMark = (r, c) => `<g class="sh-miss"><circle cx="${cx(c)}" cy="${cy(r)}" r="${C * 0.16}"/><circle class="ring" cx="${cx(c)}" cy="${cy(r)}" r="${C * 0.3}"/></g>`;
-const hitMark = (r, c) => {
-  const pts = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2, rr = i % 2 ? C * 0.2 : C * 0.4; return `${(cx(c) + Math.cos(a) * rr).toFixed(1)},${(cy(r) + Math.sin(a) * rr).toFixed(1)}`; }).join(' ');
-  return `<g class="sh-hit"><polygon points="${pts}"/><circle cx="${cx(c)}" cy="${cy(r)}" r="${C * 0.12}"/></g>`;
-};
+// Empty sea: a few bubbles. Part of something: its icon, small, so you know what you've found.
+const emptyMark = (r, c) => `<g class="sh-empty"><circle cx="${cx(c) - 7}" cy="${cy(r) + 6}" r="${C * 0.13}"/><circle cx="${cx(c) + 9}" cy="${cy(r) - 4}" r="${C * 0.09}"/><circle cx="${cx(c) - 2}" cy="${cy(r) - 13}" r="${C * 0.06}"/></g>`;
+const partMark = (r, c, icon) => `<g class="sh-part"><rect x="${SIDE + c * C + 2}" y="${HEAD + r * C + 2}" width="${C - 4}" height="${C - 4}" rx="8"/><text x="${cx(c)}" y="${cy(r) + 2}">${icon}</text></g>`;
 
-// Draw a board's ships (all of them on your own board, only sunk ones on the computer's) and shots.
-function paint(svg, board, own) {
-  svg.querySelector('.sh-ships').innerHTML = board.ships.filter((s) => own || s.hits === s.len).map(shipShape).join('');
+// `last` is the square just looked at: only that one pops in.
+function paint(svg, sea, last = '') {
   let m = '';
-  board.shots.forEach((v, k) => { const [r, c] = k.split(',').map(Number); m += v === 'hit' ? hitMark(r, c) : missMark(r, c); });
+  const fresh = (html) => html.replace('<g class="', '<g class="new ');
+  sea.looks.forEach((v, k) => {
+    const [r, c] = k.split(',').map(Number);
+    let g = '';
+    if (v === 'empty') g = emptyMark(r, c);
+    else { const f = sea.findAt(r, c); if (f.hits < f.len) g = partMark(r, c, f.icon); }
+    m += k === last ? fresh(g) : g;
+  });
+  sea.finds.filter((f) => f.hits === f.len).forEach((f) => {
+    const g = foundShape(f);
+    m += f.cells.some(([r, c]) => `${r},${c}` === last) ? fresh(g) : g;
+  });
   svg.querySelector('.sh-marks').innerHTML = m;
 }
-function fleetHtml(board) {
-  return board.ships.map((s) => `<span class="sh-pill${s.hits === s.len ? ' sunk' : ''}">${'<i></i>'.repeat(s.len)}</span>`).join('');
+// The list of things to find: each creature with dots for the squares it takes.
+function albumHtml(sea) {
+  return sea.finds.map((f) => `<span class="sh-snap${f.hits === f.len ? ' got' : ''}" title="${f.name}"><b>${f.icon}</b><i>${'<u></u>'.repeat(f.len)}</i></span>`).join('');
 }
 function highlight(svg, col, row) {
   svg.querySelectorAll('.sh-col').forEach((g) => g.classList.toggle('on', Number(g.dataset.c) === col));
@@ -108,37 +137,44 @@ export function ships(app, { cal, demo = false }) {
   return demo ? shipsDemo(app, cal) : shipsGame(app, cal);
 }
 
+function flash(wrap) {
+  const f = document.createElement('div');
+  f.className = 'sh-flash';
+  wrap.append(f);
+  setTimeout(() => f.remove(), 700);
+}
+
 // ---------- Demo: how to say a square (no faces; the board shows it) ----------
 function shipsDemo(app, cal) {
   const n = 6;
   const el = h(`
     <section class="screen center sh-demo">
-      <h2 class="game-title">Battleships</h2>
+      <h2 class="game-title">Sea Snaps</h2>
       <div class="say-bubble" id="say">Say a square</div>
-      <div class="sh-wrap enemy">${boardSvg(n, 'demo')}</div>
+      <div class="sh-wrap" id="wrap">${boardSvg(n, 'demo')}</div>
     </section>`);
   app.root.append(el);
-  const svg = $(el, '#demo'), say = $(el, '#say');
+  const svg = $(el, '#demo'), say = $(el, '#say'), wrap = $(el, '#wrap');
   let alive = true;
   const endDemo = demoMode(el);
   const marks = svg.querySelector('.sh-marks');
+  const turtle = { ...CREATURES.turtle, len: 2, cells: [[1, 3], [1, 4]], hits: 2 };
   (async () => {
-    for (let pass = 0; pass < 1 && alive; pass++) {
-      marks.innerHTML = ''; clearAim(svg);
-      say.textContent = 'Say a word and a number';
-      await sleep(2200); if (!alive) return;
-      for (const [col, row, hit] of [[2, 3, false], [4, 1, true]]) {
-        say.textContent = `"${cap(COLUMNS[col].word)} ${row + 1}"`;
-        highlight(svg, col, -1); await sleep(700); if (!alive) return;
-        highlight(svg, col, row); aimAt(svg, col, row, 2200); await sleep(2300); if (!alive) return;
-        clearAim(svg);
-        marks.insertAdjacentHTML('beforeend', hit ? hitMark(row, col) : missMark(row, col));
-        if (hit) { sounds.boom(); say.textContent = 'Hit!'; } else { sounds.splash(); say.textContent = 'Splash. Missed'; }
-        await sleep(2000); if (!alive) return;
-      }
-      say.textContent = 'Say "no" to change your mind';
-      await sleep(2600);
+    clearAim(svg);
+    say.textContent = 'Sea creatures are hiding. Say a word and a number';
+    await sleep(2600); if (!alive) return;
+    for (const [col, row, what] of [[2, 3, 'empty'], [4, 1, 'part'], [3, 1, 'found']]) {
+      say.textContent = `"${cap(COLUMNS[col].word)} ${row + 1}"`;
+      highlight(svg, col, -1); await sleep(700); if (!alive) return;
+      highlight(svg, col, row); aimAt(svg, col, row, 2000); await sleep(2100); if (!alive) return;
+      clearAim(svg);
+      if (what === 'empty') { marks.insertAdjacentHTML('beforeend', emptyMark(row, col)); sounds.bubbles(); say.textContent = 'Just sea'; }
+      if (what === 'part') { marks.insertAdjacentHTML('beforeend', partMark(row, col, '🐢')); sounds.spot(); say.textContent = 'Part of a turtle! It takes 2 squares'; }
+      if (what === 'found') { marks.innerHTML = emptyMark(3, 2) + foundShape(turtle); sounds.snap(); flash(wrap); say.textContent = 'Snap! 📸 Turtle found'; }
+      await sleep(2400); if (!alive) return;
     }
+    say.textContent = 'Find them all in as few tries as you can';
+    await sleep(2800);
     // Shown once in grey, then the game opens with its PLAY button.
     endDemo();
     if (alive) app.go('ships', { cal });
@@ -149,31 +185,30 @@ function shipsDemo(app, cal) {
 // ---------- The game ----------
 function shipsGame(app, cal) {
   const level = gameLevel('ships');
-  const { size: n, ships: lengths, ai } = setup(level);
-  const enemy = makeBoard(n, lengths), mine = makeBoard(n, lengths);
+  const { size: n, finds } = setup(level);
+  const sea = makeSea(n, finds);
+  const best = bestTries(level, n);
   const canSpeak = speechSupported();
   let tapMode = !canSpeak, gotStart = false, gotAnything = false, lastError = '';
   const el = h(`
     <section class="screen sh">
-      <div class="sh-top"><div class="sh-who" id="who">🎯</div><div class="sh-fleet" id="fleet"></div></div>
-      <div class="sh-wrap enemy" id="wrap">${boardSvg(n, 'board')}<div class="sh-call" id="call"></div></div>
+      <div class="sh-top"><div class="sh-tries" id="tries"></div><div class="sh-album" id="album"></div></div>
+      <div class="sh-wrap" id="wrap">${boardSvg(n, 'board')}<div class="sh-call" id="call"></div></div>
       <div class="ws-heard" id="heard"><span class="ear">👂</span><span id="heardtext">${canSpeak ? 'Say a square' : 'Tap a square'}</span></div>
     </section>`);
   app.root.append(el);
-  const svg = $(el, '#board'), wrap = $(el, '#wrap'), who = $(el, '#who'), fleet = $(el, '#fleet'), call = $(el, '#call');
+  const svg = $(el, '#board'), wrap = $(el, '#wrap'), album = $(el, '#album'), call = $(el, '#call'), triesEl = $(el, '#tries');
   const heard = $(el, '#heard'), heardText = $(el, '#heardtext');
-  let alive = true, myTurn = false, view = 'enemy';
-  let partial = { col: null, row: null }, pending = null, fireTimer = null, turnDone = null;
-  let shots = 0, hits = 0;
+  let alive = true, looking = false;
+  let partial = { col: null, row: null }, pending = null, fireTimer = null, finished = null;
+  let tries = 0;
 
-  function show(which) {
-    view = which;
-    wrap.classList.toggle('enemy', which === 'enemy');
-    wrap.classList.toggle('mine', which === 'mine');
-    clearAim(svg);
-    paint(svg, which === 'enemy' ? enemy : mine, which === 'mine');
-    fleet.innerHTML = fleetHtml(which === 'enemy' ? enemy : mine);
-    who.innerHTML = which === 'enemy' ? '🎯 <span>Your go</span>' : '💻 <span>My go</span>';
+  const showTries = () => { triesEl.innerHTML = `🎯 <span>${tries}</span>${best ? `<small>🏆 ${best}</small>` : ''}`; };
+  function redraw(last) {
+    paint(svg, sea, last);
+    if (!album.children.length) album.innerHTML = albumHtml(sea);
+    sea.finds.forEach((f, i) => album.children[i].classList.toggle('got', f.hits === f.len));
+    showTries();
   }
   function say(text, cls = '') {
     heardText.textContent = text;
@@ -182,23 +217,23 @@ function shipsGame(app, cal) {
   }
   function shout(text, cls = '') {
     call.textContent = text; call.className = 'sh-call on ' + cls;
-    setTimeout(() => { if (call.textContent === text) call.className = 'sh-call'; }, 1800);
+    setTimeout(() => { if (call.textContent === text) call.className = 'sh-call'; }, 1600);
   }
 
-  // ----- Aiming: show what was heard, then fire after a calm pause unless it's changed -----
+  // ----- Aiming: show what was heard, then look there after a calm pause unless it's changed -----
   function cancelAim() { clearTimeout(fireTimer); pending = null; partial = { col: null, row: null }; clearAim(svg); }
   function aim(col, row) {
     clearTimeout(fireTimer);
     partial = { col: null, row: null };
-    if (enemy.shots.has(`${row},${col}`)) {
+    if (sea.looks.has(`${row},${col}`)) {
       pending = null; clearAim(svg); highlight(svg, col, row);
-      say(`${ref(col, row)}: tried already`, 'nudge'); sfx.miss();
+      say(`${ref(col, row)}: looked there already`, 'nudge'); sfx.miss();
       return;
     }
     pending = { col, row };
     highlight(svg, col, row); aimAt(svg, col, row);
     say(`${ref(col, row)}?`, 'match'); sfx.ding();
-    fireTimer = setTimeout(() => { if (alive && pending && myTurn) fire(); }, CONFIRM_MS);
+    fireTimer = setTimeout(() => { if (alive && pending && !looking) look(); }, CONFIRM_MS);
   }
   function hearPart(p) {
     if (p.col != null) partial.col = p.col;
@@ -209,37 +244,44 @@ function shipsGame(app, cal) {
     if (partial.col != null) say(`${COLUMNS[partial.col].icon} ${cap(COLUMNS[partial.col].word)}… and a number?`);
     else say(`${partial.row + 1}… and which word?`);
   }
-  async function fire() {
-    const { col, row } = pending; pending = null; myTurn = false;
+  async function look() {
+    const { col, row } = pending; pending = null; looking = true;
     clearAim(svg);
-    sounds.fire();
-    await sleep(600); if (!alive) return;
-    const res = enemy.shoot(row, col);
-    shots++;
-    paint(svg, enemy, false);
-    if (res.result === 'miss') { sounds.splash(); shout('Splash!', 'miss'); say(`${ref(col, row)}: missed`); }
-    else {
-      hits++;
-      sounds.boom();
-      if (res.result === 'sunk') { setTimeout(() => sfx.yay(), 500); shout('Sunk!', 'sunk'); confetti(wrap); fleet.innerHTML = fleetHtml(enemy); }
-      else shout('Hit!', 'hit');
-      say(`${ref(col, row)}: ${res.result === 'sunk' ? 'sunk!' : 'hit!'}`, 'match');
+    sounds.dive();
+    await sleep(400); if (!alive) return;
+    const res = sea.look(row, col);
+    tries++;
+    redraw(`${row},${col}`);
+    if (res.result === 'empty') { sounds.bubbles(); say(`${ref(col, row)}: just sea`); }
+    else if (res.result === 'part') {
+      sounds.spot(); shout(`${res.find.icon} ${cap(res.find.name)}!`, 'part');
+      say(`${ref(col, row)}: part of ${a(res.find.name)} (${res.find.len} squares)`, 'match');
+    } else {
+      sounds.snap(); flash(wrap);
+      setTimeout(() => sfx.pop(), 350);
+      shout(`📸 Snap!`, 'found');
+      say(`${cap(res.find.name)} found! ${sea.foundCount} of ${sea.finds.length}`, 'match');
     }
-    await sleep(res.result === 'sunk' ? 2600 : 2000);
-    if (turnDone) { const r = turnDone; turnDone = null; r(); }
+    await sleep(res.result === 'found' ? 2000 : res.result === 'part' ? 1500 : 1000);
+    looking = false;
+    if (!alive) return;
+    if (sea.allFound) { if (finished) finished(); return; }
+    clearAim(svg);
+    say(canSpeak && !tapMode ? 'Say a square' : 'Tap a square');
   }
 
   // Tap fallback: tap a square to aim at it (same gentle confirm).
   svg.addEventListener('click', (e) => {
-    const t = e.target.closest('.sh-cell');
-    if (!t || !tapMode || !myTurn || view !== 'enemy') return;
-    aim(Number(t.dataset.c), Number(t.dataset.r));
+    const t = e.target.closest('.sh-cell, .sh-marks g');
+    if (!tapMode || looking || !t) return;
+    const cell = t.classList.contains('sh-cell') ? t : null;
+    if (cell) aim(Number(cell.dataset.c), Number(cell.dataset.r));
   });
 
   const listener = createListener({
     onResult(alts, isFinal) {
-      // Only listen on your own go, and only the recogniser's final answer counts.
-      if (!myTurn || !alive) return;
+      // Only the recogniser's final answer counts, and not while a look is happening.
+      if (looking || !alive || !finished) return;
       gotAnything = true;
       if (!isFinal) { if (!pending) say(`"${alts[0].trim()}"`); return; }
       const p = parseRef(alts, n);
@@ -268,60 +310,34 @@ function shipsGame(app, cal) {
     say(why === 'service-not-allowed' ? 'Speaking needs Dictation on (Settings › Keyboard). Tap a square for now' : 'Speaking isn\'t working here. Tap a square');
   }
 
-  async function computerTurn() {
-    show('mine');
-    say('My go…');
-    await sleep(1500); if (!alive) return;
-    const [row, col] = computerShot(mine, ai);
-    highlight(svg, col, row); aimAt(svg, col, row, 0);
-    say(ref(col, row));
-    await sleep(1500); if (!alive) return;
-    sounds.fire();
-    await sleep(600); if (!alive) return;
-    clearAim(svg);
-    const res = mine.shoot(row, col);
-    paint(svg, mine, true);
-    if (res.result === 'miss') { sounds.splash(); shout('Splash!', 'miss'); say(`${ref(col, row)}: I missed`); }
-    else { sounds.boom(); shout(res.result === 'sunk' ? 'Sunk!' : 'Hit!', 'mine-hit'); fleet.innerHTML = fleetHtml(mine); say(`${ref(col, row)}: ${res.result === 'sunk' ? 'I sank one' : 'I hit one'}`); }
-    await sleep(2400);
-  }
-
   (async () => {
     music.stopNow();
-    show('enemy');
+    redraw();
     if (tapMode) el.classList.add('tap-mode');
     if (canSpeak) app.engine.pauseMic();
     await waitTap(el, { float: true, onTap: () => { if (canSpeak && !listener.start()) fallBack('start-failed'); } });
     if (!alive) return;
     setTimeout(() => { if (alive && !gotStart && !tapMode) fallBack(lastError || 'no-start'); }, 8000);
     setTimeout(() => {
-      if (alive && !gotAnything && !tapMode) { tapMode = true; el.classList.add('tap-mode'); if (myTurn && !pending) say('Not hearing you? You can also tap a square'); }
+      if (alive && !gotAnything && !tapMode) { tapMode = true; el.classList.add('tap-mode'); if (!pending && !looking) say('Not hearing you? You can also tap a square'); }
     }, 45000);
-    while (alive && !enemy.allSunk && !mine.allSunk) {
-      show('enemy');
-      say(canSpeak && !tapMode ? 'Say a square' : 'Tap a square');
-      partial = { col: null, row: null };
-      myTurn = true;
-      await new Promise((resolve) => { turnDone = resolve; });
-      if (!alive || enemy.allSunk) break;
-      await computerTurn();
-    }
+    say(canSpeak && !tapMode ? 'Say a square' : 'Tap a square');
+    await new Promise((resolve) => { finished = resolve; });
     listener.stop();
     app.engine.resumeMic();
     if (!alive) return;
-    const won = enemy.allSunk;
-    if (won) { show('enemy'); shout('You won!', 'sunk'); confetti(wrap, 70); sfx.fanfare(); }
-    else { show('mine'); shout('I won this time', 'miss'); }
-    await sleep(3200);
+    const record = !best || tries < best;
+    shout(record && best ? 'New best! 🏆' : 'All found!', 'found'); confetti(wrap, 70); sfx.fanfare();
+    await sleep(3000);
     if (!alive) return;
-    const summary = { won, shots, hits, sunk: enemy.sunkCount, total: enemy.ships.length, lost: mine.sunkCount, level, size: n };
+    const summary = { won: true, tries, best, record: record && !!best, found: sea.foundCount, total: sea.finds.length, squares: sea.squares, level, size: n };
     const progress = recordGame('ships', summary);
     app.go('results', { game: 'ships', summary, progress });
   })();
 
   return () => {
     alive = false; clearTimeout(fireTimer);
-    if (turnDone) { const r = turnDone; turnDone = null; r(); }
+    if (finished) { const r = finished; finished = null; r(); }
     listener.stop(); app.engine.resumeMic();
   };
 }

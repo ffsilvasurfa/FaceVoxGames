@@ -1,4 +1,4 @@
-// Spoken Battleships: the board, the fleets, the computer's aim, and understanding a spoken
+// Sea Snaps (was spoken Battleships): the sea, what hides in it, and understanding a spoken
 // grid reference such as "cooker 7" or "7 cooker".
 // Single letters (B, C, D, E...) sound alike to speech-to-text, so the columns are everyday
 // words that sound nothing like each other (Fiona's choice, 16 Dec).
@@ -17,93 +17,98 @@ export const COLUMNS = [
   { word: 'jumper', icon: '🧶', also: ['jumpers', 'jumpa', 'jumbo', 'jump her'] },
 ];
 
-// Bigger boards as the game's own level grows: a 6x6 sea with 3 ships to learn on.
+// ---------- What's hiding under the sea ----------
+// A solo photo hunt (Fiona, 21 Dec): no opponent, you find sea creatures and take a snapshot of
+// each one. Bigger things take up more squares. Shapes are cells [row, col] before turning.
+export const CREATURES = {
+  crab: { name: 'crab', icon: '🦀', cells: [[0, 0]] },
+  starfish: { name: 'starfish', icon: '⭐', cells: [[0, 0]] },
+  fish: { name: 'fish', icon: '🐠', cells: [[0, 0]] },
+  shell: { name: 'shell', icon: '🐚', cells: [[0, 0]] },
+  turtle: { name: 'turtle', icon: '🐢', cells: [[0, 0], [0, 1]] },
+  octopus: { name: 'octopus', icon: '🐙', cells: [[0, 0], [1, 0], [1, 1]] },
+  dolphin: { name: 'dolphin', icon: '🐬', cells: [[0, 0], [0, 1], [0, 2]] },
+  coral: { name: 'coral', icon: '🪸', cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+  whale: { name: 'whale', icon: '🐋', cells: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  wreck: { name: 'old battleship', icon: '🚢', cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]] },
+};
+
+// Small seas so a round is quick (Fiona: Ships "takes forever"), with plenty to find.
 export function setup(level) {
-  if (level <= 1) return { size: 6, ships: [3, 2, 2], ai: 'easy' };
-  if (level === 2) return { size: 8, ships: [4, 3, 2, 2], ai: 'easy' };
-  if (level === 3) return { size: 10, ships: [5, 4, 3, 3, 2], ai: 'easy' };
-  return { size: 10, ships: [5, 4, 3, 3, 2], ai: 'smart' };
+  if (level <= 1) return { size: 6, finds: ['crab', 'starfish', 'fish', 'turtle', 'dolphin'] };
+  if (level === 2) return { size: 7, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'dolphin'] };
+  if (level === 3) return { size: 8, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'coral', 'whale'] };
+  return { size: 8, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'dolphin', 'coral', 'wreck'] };
 }
 
-// ---------- Fleets ----------
-// Ships never touch each other (not even at corners): easier to see, and fairer.
-export function placeFleet(size, lengths, rnd = Math.random) {
-  for (let attempt = 0; attempt < 500; attempt++) {
-    const taken = new Set(), ships = [];
+// The shape turned a quarter turn `q` times, moved so its top-left is 0,0.
+function turned(cells, q) {
+  let out = cells;
+  for (let i = 0; i < q; i++) out = out.map(([r, c]) => [c, -r]);
+  const r0 = Math.min(...out.map(([r]) => r)), c0 = Math.min(...out.map(([, c]) => c));
+  return out.map(([r, c]) => [r - r0, c - c0]);
+}
+
+// Creatures never touch each other (not even at corners): each one is easy to see, and a
+// finished one tells you its neighbours are empty sea.
+export function placeAll(size, ids, rnd = Math.random) {
+  for (let attempt = 0; attempt < 800; attempt++) {
+    const taken = new Set(), finds = [];
     let ok = true;
-    for (const len of lengths) {
+    // Biggest first: they're the hardest to fit.
+    const order = [...ids].sort((a, b) => CREATURES[b].cells.length - CREATURES[a].cells.length);
+    for (const id of order) {
       let placed = false;
       for (let t = 0; t < 200 && !placed; t++) {
-        const across = rnd() < 0.5;
-        const r0 = Math.floor(rnd() * (across ? size : size - len + 1));
-        const c0 = Math.floor(rnd() * (across ? size - len + 1 : size));
-        const cells = Array.from({ length: len }, (_, k) => [across ? r0 : r0 + k, across ? c0 + k : c0]);
+        const shape = turned(CREATURES[id].cells, Math.floor(rnd() * 4));
+        const h = Math.max(...shape.map(([r]) => r)) + 1, w = Math.max(...shape.map(([, c]) => c)) + 1;
+        if (h > size || w > size) continue;
+        const r0 = Math.floor(rnd() * (size - h + 1)), c0 = Math.floor(rnd() * (size - w + 1));
+        const cells = shape.map(([r, c]) => [r0 + r, c0 + c]);
         const clash = cells.some(([r, c]) => {
           for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (taken.has(`${r + dr},${c + dc}`)) return true;
           return false;
         });
         if (clash) continue;
         cells.forEach(([r, c]) => taken.add(`${r},${c}`));
-        ships.push({ len, cells, hits: 0, across });
+        finds.push({ id, ...CREATURES[id], len: cells.length, cells, hits: 0 });
         placed = true;
       }
       if (!placed) { ok = false; break; }
     }
-    if (ok) return ships;
+    // Shown in the order the level lists them (small things first).
+    if (ok) return ids.map((id, i) => finds.find((f) => f.id === id && !f.used && (f.used = true))).map((f) => (delete f.used, f));
   }
-  throw new Error('could not place fleet');
+  throw new Error('could not place the sea creatures');
 }
 
-// A board: the ships plus where shots have landed. shoot() returns 'miss', 'hit', 'sunk' or 'again'.
-export function makeBoard(size, lengths, rnd) {
-  const ships = placeFleet(size, lengths, rnd);
-  const shots = new Map(); // "r,c" -> 'miss' | 'hit'
-  const shipAt = (r, c) => ships.find((s) => s.cells.some(([a, b]) => a === r && b === c));
+// A sea: the creatures plus where you've looked. look() returns 'empty', 'part', 'found' or 'again'.
+export function makeSea(size, ids, rnd) {
+  const finds = placeAll(size, ids, rnd);
+  const looks = new Map(); // "r,c" -> 'empty' | 'part'
+  const findAt = (r, c) => finds.find((s) => s.cells.some(([a, b]) => a === r && b === c));
   return {
-    size, ships, shots, shipAt,
-    shoot(r, c) {
+    size, finds, looks, findAt,
+    look(r, c) {
       const k = `${r},${c}`;
-      if (shots.has(k)) return { result: 'again' };
-      const s = shipAt(r, c);
-      if (!s) { shots.set(k, 'miss'); return { result: 'miss' }; }
-      shots.set(k, 'hit'); s.hits++;
-      return { result: s.hits === s.len ? 'sunk' : 'hit', ship: s };
+      if (looks.has(k)) return { result: 'again' };
+      const s = findAt(r, c);
+      if (!s) { looks.set(k, 'empty'); return { result: 'empty' }; }
+      looks.set(k, 'part'); s.hits++;
+      return { result: s.hits === s.len ? 'found' : 'part', find: s };
     },
-    get allSunk() { return ships.every((s) => s.hits === s.len); },
-    get sunkCount() { return ships.filter((s) => s.hits === s.len).length; },
+    get allFound() { return finds.every((s) => s.hits === s.len); },
+    get foundCount() { return finds.filter((s) => s.hits === s.len).length; },
+    get squares() { return finds.reduce((a, s) => a + s.len, 0); },
   };
 }
 
-// ---------- The computer's aim ----------
-// easy: random shots, but after a hit it tries the squares around it (like a person would).
-// smart: also hunts on a checkerboard and follows the line of two hits.
-export function computerShot(board, ai = 'easy', rnd = Math.random) {
-  const n = board.size, open = (r, c) => r >= 0 && c >= 0 && r < n && c < n && !board.shots.has(`${r},${c}`);
-  // Hits on ships not yet sunk.
-  const live = [];
-  board.shots.forEach((v, k) => {
-    if (v !== 'hit') return;
-    const [r, c] = k.split(',').map(Number), s = board.shipAt(r, c);
-    if (s && s.hits < s.len) live.push([r, c]);
-  });
-  // Nothing ships touch, so squares beside a sunk ship are pointless: skip them.
-  const nearSunk = (r, c) => board.ships.some((s) => s.hits === s.len && s.cells.some(([a, b]) => Math.abs(a - r) <= 1 && Math.abs(b - c) <= 1));
-  const pick = (list) => list[Math.floor(rnd() * list.length)];
-  if (live.length) {
-    let cand = [];
-    if (live.length >= 2 && ai === 'smart') {
-      const sameRow = live.every(([r]) => r === live[0][0]);
-      if (sameRow) { const cs = live.map(([, c]) => c); cand = [[live[0][0], Math.min(...cs) - 1], [live[0][0], Math.max(...cs) + 1]]; }
-      else { const rs = live.map(([r]) => r); cand = [[Math.min(...rs) - 1, live[0][1]], [Math.max(...rs) + 1, live[0][1]]]; }
-      cand = cand.filter(([r, c]) => open(r, c));
-    }
-    if (!cand.length) cand = live.flatMap(([r, c]) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]).filter(([r, c]) => open(r, c));
-    if (cand.length) return pick(cand);
-  }
-  const all = [];
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (open(r, c) && !(ai === 'smart' && nearSunk(r, c))) all.push([r, c]);
-  const even = all.filter(([r, c]) => (r + c) % 2 === 0);
-  return pick(ai === 'smart' && even.length ? even : all.length ? all : [[0, 0]]);
+// Stars from how many tries it took. Every round ends with everything found, so the score
+// is the number of tries, compared with the squares there were to find.
+export function triesStars(tries, squares, size) {
+  const spare = tries - squares;                // looks that found empty sea
+  const sea = size * size - squares;            // empty squares there were
+  return spare <= sea * 0.4 ? 3 : spare <= sea * 0.65 ? 2 : 1;
 }
 
 // ---------- Understanding a spoken grid reference ----------
