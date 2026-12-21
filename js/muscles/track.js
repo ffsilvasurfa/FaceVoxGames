@@ -25,31 +25,64 @@ export function createTracker() {
     needRelax: true,
     relaxProgress: 0,
   };
-  let landmarker = null, video = null, lastTime = -1;
+  let landmarker = null, video = null, lastTime = -1, lastRun = 0, lastTs = 0;
+  let lib = null, fileset = null, delegate = 'GPU', framesNoFace = 0, switching = false, everFound = false;
   const aligned = new Float32Array(478 * 3);
   let relaxSum = null, relaxBlendSum = null, relaxCount = 0;
   const RELAX_FRAMES = 24;
 
+  const opts = (d) => ({
+    baseOptions: { modelAssetPath: CONFIG.faceModelUrl, delegate: d },
+    runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
+    minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
+  });
+  // Safari's GPU path for the face tracker is unreliable (it can start fine and then never find a
+  // face, or throw), so Safari uses the CPU path, which is quick enough for one face.
+  const isSafari = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Android/.test(navigator.userAgent);
+
+  async function useCpu(why) {
+    if (delegate === 'CPU' || switching) return;
+    switching = true;
+    console.warn('Face tracking: switching to CPU', why);
+    try {
+      const old = landmarker;
+      landmarker = null;
+      delegate = 'CPU';
+      landmarker = await lib.FaceLandmarker.createFromOptions(fileset, opts('CPU'));
+      if (old) try { old.close(); } catch (e) { /* ignore */ }
+    } finally { switching = false; framesNoFace = 0; }
+  }
+
   t.start = async (v) => {
     video = v;
-    const { FaceLandmarker, FilesetResolver } = await import(CONFIG.bundleUrl);
-    const fileset = await FilesetResolver.forVisionTasks(CONFIG.wasmBase);
-    const opts = (delegate) => ({
-      baseOptions: { modelAssetPath: CONFIG.faceModelUrl, delegate },
-      runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
-      minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
-    });
-    try { landmarker = await FaceLandmarker.createFromOptions(fileset, opts('GPU')); }
-    catch (e) { console.warn('GPU face tracking unavailable, using CPU', e); landmarker = await FaceLandmarker.createFromOptions(fileset, opts('CPU')); }
+    lib = await import(CONFIG.bundleUrl);
+    fileset = await lib.FilesetResolver.forVisionTasks(CONFIG.wasmBase);
+    delegate = isSafari ? 'CPU' : 'GPU';
+    try { landmarker = await lib.FaceLandmarker.createFromOptions(fileset, opts(delegate)); }
+    catch (e) {
+      if (delegate === 'CPU') throw e;
+      console.warn('GPU face tracking unavailable, using CPU', e);
+      delegate = 'CPU';
+      landmarker = await lib.FaceLandmarker.createFromOptions(fileset, opts('CPU'));
+    }
   };
 
   t.relax = () => { t.needRelax = true; relaxSum = null; relaxCount = 0; t.relaxProgress = 0; };
 
   // Returns true when there was a new camera frame.
   t.sample = (nowMs) => {
-    if (!landmarker || !video || video.readyState < 2 || video.currentTime === lastTime) return false;
-    lastTime = video.currentTime;
-    const res = landmarker.detectForVideo(video, nowMs);
+    if (!landmarker || !video || video.readyState < 2) return false;
+    // A new camera frame, or (for browsers whose camera clock doesn't tick) 50 ms since the last look.
+    if (video.currentTime === lastTime && nowMs - lastRun < 50) return false;
+    lastTime = video.currentTime; lastRun = nowMs;
+    const ts = Math.max(lastTs + 1, Math.round(nowMs));   // must always go up
+    lastTs = ts;
+    let res;
+    try { res = landmarker.detectForVideo(video, ts); }
+    catch (e) { useCpu(e); return false; }
+    // If the GPU path hasn't found a face once in ~6 s of frames, try the CPU path.
+    if (res.faceLandmarks && res.faceLandmarks[0]) everFound = true;
+    else if (!everFound && ++framesNoFace > 180 && delegate === 'GPU') useCpu('no face on GPU');
     const lm = res.faceLandmarks && res.faceLandmarks[0];
     const shapes = res.faceBlendshapes && res.faceBlendshapes[0];
     if (!lm || !shapes) { t.present = false; return true; }

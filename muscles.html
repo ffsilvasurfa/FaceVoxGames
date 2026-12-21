@@ -131,9 +131,9 @@
   </details>
 
   <script type="module">
-    import { createTracker, N } from './js/muscles/track.js?v=1';
+    import { createTracker, N } from './js/muscles/track.js?v=2';
     import { demoFrame } from './js/muscles/demo.js?v=1';
-    import { createFaceScene } from './js/muscles/scene.js?v=3';
+    import { createFaceScene } from './js/muscles/scene.js?v=4';
 
     const $ = (s) => document.querySelector(s);
     const statusEl = $('#status'), caption = $('#caption');
@@ -191,8 +191,8 @@
         const video = $('#cam');
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
         video.srcObject = stream;
+        video.classList.add('live');   // Safari only plays (and updates) a video that is shown
         await video.play();
-        video.classList.add('live');
         statusEl.textContent = 'Loading face tracking…';
         await tracker.start(video);
         camReady = true;
