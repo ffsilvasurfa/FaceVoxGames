@@ -35,11 +35,13 @@ export const CREATURES = {
 };
 
 // Small seas so a round is quick (Fiona: Ships "takes forever"), with plenty to find.
+// Two each of the single crabs, fish and starfish (Fiona, 21 Dec: more to find).
 export function setup(level) {
-  if (level <= 1) return { size: 6, finds: ['crab', 'starfish', 'fish', 'turtle', 'dolphin'] };
-  if (level === 2) return { size: 7, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'dolphin'] };
-  if (level === 3) return { size: 8, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'coral', 'whale'] };
-  return { size: 8, finds: ['crab', 'starfish', 'fish', 'shell', 'turtle', 'octopus', 'dolphin', 'coral', 'wreck'] };
+  const singles = ['crab', 'crab', 'fish', 'fish', 'starfish', 'starfish'];
+  if (level <= 1) return { size: 6, finds: [...singles, 'turtle', 'dolphin'] };
+  if (level === 2) return { size: 7, finds: [...singles, 'shell', 'turtle', 'octopus', 'dolphin'] };
+  if (level === 3) return { size: 8, finds: [...singles, 'shell', 'turtle', 'octopus', 'coral', 'whale'] };
+  return { size: 8, finds: [...singles, 'shell', 'turtle', 'octopus', 'dolphin', 'coral', 'wreck'] };
 }
 
 // The shape turned a quarter turn `q` times, moved so its top-left is 0,0.

@@ -13,7 +13,7 @@ import { h, $, sleep } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { store } from '../store.js';
 import { waitTap, demoMode } from '../ui/ready.js';
-import { sfx, tone, noise } from '../ui/sound.js';
+import { sfx, tone, noise, wakeSound } from '../ui/sound.js';
 import { music } from '../ui/music.js';
 import { createListener, speechSupported } from '../engine/speech.js';
 import { COLUMNS, CREATURES, setup, makeSea, parseRef } from '../games/ships-logic.js';
@@ -154,27 +154,48 @@ function shipsDemo(app, cal) {
   const endDemo = demoMode(el);
   const marks = svg.querySelector('.sh-marks');
   const turtle = { ...CREATURES.turtle, len: 2, cells: [[1, 3], [1, 4]], hits: 2 };
+  // Voice-over in Fiona's own voice (ElevenLabs clone, 21 Dec). Each line waits for its clip to end;
+  // if a clip can't play (blocked or missing) the demo just waits about as long as it would take.
+  let clip = null;
+  const voice = (name, ms) => new Promise((done) => {
+    const a = new Audio(`media/vo/sea-${name}.mp3`);
+    clip = a;
+    let over = false;
+    const end = () => { if (!over) { over = true; done(); } };
+    a.onended = end; a.onerror = end;
+    a.play().catch(() => setTimeout(end, ms));
+    setTimeout(end, ms + 4000);          // never hang the demo
+  });
+  const said = { cooker4: 1800, eggplant2: 1900, doormat2: 1900 };
   (async () => {
     clearAim(svg);
     say.textContent = 'Sea creatures are hiding. Say a word and a number';
-    await sleep(2600); if (!alive) return;
+    await voice('intro', 9800); if (!alive) return;
+    await sleep(400); if (!alive) return;
     for (const [col, row, what] of [[2, 3, 'empty'], [4, 1, 'part'], [3, 1, 'found']]) {
+      const sq = `${COLUMNS[col].word}${row + 1}`;
       say.textContent = `"${cap(COLUMNS[col].word)} ${row + 1}"`;
-      highlight(svg, col, -1); await sleep(700); if (!alive) return;
-      highlight(svg, col, row); aimAt(svg, col, row, 2000); await sleep(2100); if (!alive) return;
+      highlight(svg, col, -1);
+      const spoken = voice(sq, said[sq]);
+      await sleep(700); if (!alive) return;
+      highlight(svg, col, row); aimAt(svg, col, row, 2000);
+      await Promise.all([spoken, sleep(2100)]); if (!alive) return;
       clearAim(svg);
-      if (what === 'empty') { marks.insertAdjacentHTML('beforeend', emptyMark(row, col)); sounds.bubbles(); say.textContent = 'Just sea'; }
-      if (what === 'part') { marks.insertAdjacentHTML('beforeend', partMark(row, col, '🐢')); sounds.spot(); say.textContent = 'A turtle! Turtles come in pairs'; }
-      if (what === 'found') { marks.innerHTML = emptyMark(3, 2) + foundShape(turtle); sounds.snap(); flash(wrap); say.textContent = 'Snap! 📸 Both turtles'; }
-      await sleep(2400); if (!alive) return;
+      let line;
+      if (what === 'empty') { marks.insertAdjacentHTML('beforeend', emptyMark(row, col)); sounds.bubbles(); say.textContent = 'Just sea'; line = voice('justsea', 2700); }
+      if (what === 'part') { marks.insertAdjacentHTML('beforeend', partMark(row, col, '🐢')); sounds.spot(); say.textContent = 'A turtle! Turtles come in pairs'; line = voice('turtle', 5300); }
+      if (what === 'found') { marks.innerHTML = emptyMark(3, 2) + foundShape(turtle); sounds.snap(); flash(wrap); say.textContent = 'Snap! 📸 Both turtles'; await sleep(500); line = voice('snap', 2600); }
+      await line; if (!alive) return;
+      await sleep(800); if (!alive) return;
     }
-    say.textContent = 'Find them all in as few tries as you can';
-    await sleep(2800);
+    say.textContent = 'Wrong square? Say "no". Find them all in as few tries as you can';
+    await voice('end', 5800); if (!alive) return;
+    await sleep(600);
     // Shown once in grey, then the game opens with its PLAY button.
     endDemo();
     if (alive) app.go('ships', { cal });
   })();
-  return () => { alive = false; };
+  return () => { alive = false; if (clip) clip.pause(); };
 }
 
 // ---------- The game ----------
@@ -310,7 +331,7 @@ function shipsGame(app, cal) {
     redraw();
     if (tapMode) el.classList.add('tap-mode');
     if (canSpeak) app.engine.pauseMic();
-    await waitTap(el, { float: true, onTap: () => { if (canSpeak && !listener.start()) fallBack('start-failed'); } });
+    await waitTap(el, { float: true, onTap: () => { wakeSound(); if (canSpeak && !listener.start()) fallBack('start-failed'); } });
     if (!alive) return;
     setTimeout(() => { if (alive && !gotStart && !tapMode) fallBack(lastError || 'no-start'); }, 8000);
     setTimeout(() => {
