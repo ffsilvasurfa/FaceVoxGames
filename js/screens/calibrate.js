@@ -6,7 +6,8 @@ import { CONFIG } from '../config.js';
 import { createDial } from '../ui/dial.js';
 import { aahFace, neutralFace, smileFace } from '../ui/art.js';
 
-export function calibrate(app, { next = 'games' }) {
+// { only: 'voice' | 'face' } runs just that half (the web demos), and { then } is called when it's done.
+export function calibrate(app, { next = 'games', only = null, then = null }) {
   const C = CONFIG.calibration;
   const el = h(`
     <section class="screen center">
@@ -26,7 +27,8 @@ export function calibrate(app, { next = 'games' }) {
     const v = kind === 'voice' ? clamp((f.db + 70) / 60) : (f.facePresent ? clamp(f.smileRaw) : 0);
     fill.style.width = (v * 100).toFixed(1) + '%';
   });
-  const set = (n, icon, text) => { step.textContent = `${n}/4`; cue.innerHTML = icon; instr.textContent = text; };
+  const total = only ? 2 : 4, skip = only === 'face' ? 2 : 0;
+  const set = (n, icon, text) => { step.textContent = `${n - skip}/${total}`; cue.innerHTML = icon; instr.textContent = text; };
   // Each step is shown first and starts only when the player taps.
   // One tap to start (step 1); the later steps follow on by themselves after a calm pause.
   let started = false;
@@ -97,20 +99,25 @@ export function calibrate(app, { next = 'games' }) {
   }
 
   (async () => {
-    const voice = await runVoice();
-    if (!alive || !voice) return;
-    app.store.addCalibration('voice', voice);
-    kind = 'face';
-    document.body.classList.add('show-cam');
-    const face = await runFace();
-    if (!alive || !face) return;
-    app.store.addCalibration('face', face);
+    if (only !== 'face') {
+      const voice = await runVoice();
+      if (!alive || !voice) return;
+      app.store.addCalibration('voice', voice);
+    }
+    if (only !== 'voice') {
+      kind = 'face';
+      document.body.classList.add('show-cam');
+      const face = await runFace();
+      if (!alive || !face) return;
+      app.store.addCalibration('face', face);
+    }
     step.textContent = '';
     cue.innerHTML = smileFace();
     instr.textContent = 'All set!';
     await sleep(2200);
     if (!alive) return;
-    if (next === 'dose') app.nextDose();
+    if (then) then();
+    else if (next === 'dose') app.nextDose();
     else if (next === 'dose-retry') app.playGame(app.DOSE[app.dose.i].id);
     else app.go(next);
   })();
