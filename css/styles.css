@@ -1207,3 +1207,32 @@ body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
 .xw-btns { display: flex; gap: 1rem; justify-content: center; }
 .xw-btn { font-size: 1.9rem; border: none; border-radius: 16px; padding: .35rem 1.3rem; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.12); cursor: pointer; }
 .xw-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+/* Voyage (21 Dec): story intro, two-face teaching, STEADY */
+/* full screen, always upright (portrait), like a phone held vertically */
+.vy-story { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100vw, 60dvh); z-index: 60;
+  overflow: hidden; background: #2b3a4a; }
+.vy-skip { top: calc(.8rem + env(safe-area-inset-top)); }
+.vy-story canvas { width: 100% !important; height: 100% !important; max-height: none !important; display: block; border-radius: 0; box-shadow: none; }
+.vy-skip { position: absolute; right: .6rem; top: .6rem; border: none; border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: 1.1rem;
+  background: rgba(255,255,255,.85); color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.vy-teach { position: absolute; left: .4rem; right: .4rem; top: .4rem; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: .3rem; pointer-events: none; }
+.vy-teach .duo.vy-duo { margin: 0; width: 14rem; gap: .3rem; background: rgba(255,255,255,.88); border-radius: 22px; padding: .2rem; }
+.vy-teach .duo-side { padding: .2rem .1rem .15rem; border-radius: 18px; }
+.vy-teach .duo-face .character { width: 5.6rem; max-width: 5.6rem; margin: 0 auto; left: 0; transform: none; }
+.vy-teach .duo-side figcaption { font-size: .95rem; padding: 0 .6rem; }
+.vy-cue { font-size: 1.45rem; }
+.vy-cue { font-size: 1.7rem; font-weight: 800; color: var(--ink); background: rgba(255,255,255,.92); border-radius: 18px; padding: .2rem .9rem;
+  box-shadow: 0 3px 0 rgba(0,0,0,.08); animation: pop .35s ease-out; }
+.vy-steady { position: absolute; left: .6rem; bottom: .6rem; z-index: 3; border: none; border-radius: 999px; padding: .55rem 1.1rem; font: inherit;
+  font-size: 1.35rem; font-weight: 800; color: #fff; background: #1f4fbf; box-shadow: 0 5px 0 #14357f, 0 8px 14px rgba(0,0,0,.25); }
+.vy-steady:active { transform: translateY(4px); box-shadow: 0 1px 0 #14357f; }
+.vy-banner { position: absolute; left: 0; right: 0; top: 30%; z-index: 4; text-align: center; font-size: 3rem; font-weight: 900; color: #ffd54a;
+  -webkit-text-stroke: 2px #17242c; text-shadow: 0 4px 0 #17242c; pointer-events: none; }
+.vy-banner.show { animation: vy-slam .5s cubic-bezier(.3,1.6,.6,1) both; }
+.vy-neck { width: 13rem; height: 13rem; filter: drop-shadow(0 0 20px #ffd54a); animation: vy-slam .6s cubic-bezier(.3,1.6,.6,1) both; }
+.vy-result { background: #17242c; color: #fff; font-size: 1.3rem; font-weight: 800; max-width: 96%;
+  padding: .4rem 1rem; border-radius: 16px; text-align: center; line-height: 1.25; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.vy-result span { color: #ffd23f; white-space: nowrap; }
+.vy-card.with-result { gap: .5rem; }
+.vy-card.with-result .vy-passport { width: min(74%, 19rem); }
+.vy-found { font-size: 2rem; font-weight: 800; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
