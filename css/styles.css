@@ -1204,3 +1204,4 @@ body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
 /* Aah: the level bar and the timer sit under the two faces */
 .aah-stage.duo-below { min-height: 30vh; grid-template-columns: 30% 1fr; }
 .aah-stage.duo-below .aah-side.both .dial { width: min(34vw, 150px); }
+.screen.tower .feedback.big { font-size: 1.6rem; }

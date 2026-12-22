@@ -20,7 +20,7 @@ const WIDE = 0.6; // base block width (fraction of the tower area)
 // Your best wall height so far (older sessions counted placed blocks out of 10, which still counts).
 export const bestHeight = () => Math.max(0, ...store.sessions().filter((s) => s.type === 'stack').map((s) => s.height ?? s.blocks ?? 0));
 const ON = 0.45, OFF = 0.3;      // fraction of your calibrated big smile: start sliding above ON, stop below OFF
-const BLOCK_H = 0.075;           // block height, fraction of the canvas height
+const BLOCK_H = 0.052;           // block height, fraction of the canvas height (small, so more of the wall shows)
 const COLORS = [['#5cc0ff', '#2e94e6', '#1f6fb5'], ['#ffd54a', '#f2b400', '#c58f00'], ['#b99cff', '#8a6bef', '#5f45c4'], ['#7bd67a', '#3fae46', '#2c7f33'], ['#ff9fc4', '#ef6aa0', '#c24a7e']];
 
 export function tower(app, { cal, demo = false }) {
@@ -93,7 +93,7 @@ export function tower(app, { cal, demo = false }) {
     // cut-off pieces tumble down past the tower
     for (const pc of falling) { pc.vy += dt * 14; pc.lvl -= pc.vy * dt; pc.rot += pc.spin * dt; }
     while (falling.length && falling[0].lvl < stack.length - 14) falling.shift();
-    const goalCam = Math.max(0, (stack.length - 5) * BLOCK_H);
+    const goalCam = Math.max(0, (stack.length - 10) * BLOCK_H); // scroll up only once the wall is 10 high
     camY += (goalCam - camY) * Math.min(1, dt * 3);
     if (!cur) return;
     if (cur.state === 'wait' && smiling) cur.state = 'slide';
