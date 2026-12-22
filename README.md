@@ -114,16 +114,15 @@ off so the readings reflect real effort.
 MediaPipe and its face model are downloaded from jsDelivr and Google at start-up. No camera or
 microphone data leaves the device.
 
-**Voyage** (`js/screens/voyage.js`, route in `js/games/voyage-route.js`, map in `js/games/world-map.js`)
-- A passport treasure hunt by sailboat, seen from just behind the boat on a stylised world map.
-- Aah fills the sail (sustain, not loudness); resting lets the boat drift. Steer by pitch relative to
-  your own usual aah: a little higher turns right, a little lower turns left. A short pitch check once a
-  day finds your usual pitch and range (saved as a 'pitch' calibration); about 1 semitone is enough to turn at first.
-- Golden arrows show the way, flags mark the countries you pass, pirates race you to each stop. Bumping
-  another country's coast stops you briefly (the pirates gain) and costs one gold coin.
-- One new stop a day: Salvador, Reykjavik, London, Bergen, Lisbon, Casablanca, Dakar, Bridgetown,
-  New York. Each gives a stamp and a tile of a 3x3 picture; with all nine the tiles flip to show
-  Treasure Island, and the next day you sail there. "Unlock all games" in Settings skips the daily wait.
+**Voyage** (`js/screens/voyage.js`, story in `js/screens/voyage-story.js`, route in `js/games/voyage-route.js`, map in `js/games/world-map.js`)
+- Story (Fiona, 21 Dec): the King Cobra coral necklace is stolen from the Mumbai Museum of Antiquities.
+  Sail The Mongoose round the world after the thief, before Pirate Peg. A short animation opens each voyage.
+- Aah fills the sail (sustain, not loudness); resting drifts. Steer by pitch relative to how each aah
+  STARTS: slide a little higher to turn right, a little lower to turn left. Two faces teach it (demo),
+  then a short practice once a day. STEADY (button, after a bump, or when lost) puts the boat back on course.
+- One new stop a day: Dar es Salaam, Cape Town, Walvis Bay, Salvador, Dakar, Lisbon, London, Helsinki,
+  Reykjavik. Each gives a stamp and a tile of a 3x3 picture; with all nine the tiles flip to show Rio,
+  the final stop, where the Cobra Baddy slithers off and leaves the necklace. "Unlock all games" skips the daily wait.
 - The map is simplified from Natural Earth (public domain); pitch is found with the YIN method in `js/engine/audio.js`.
 
 **Fruit Stall** (`js/screens/slots.js`, rules in `js/games/slots-logic.js`)
