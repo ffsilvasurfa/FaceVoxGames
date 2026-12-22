@@ -927,19 +927,18 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .song-tile span { font-size: 2.2rem; }
 .song-tile.first { outline: 4px solid var(--blue); }
 
-/* Battleships (spoken grid references: word columns, number rows) */
+/* Sea Snaps (was Battleships): spoken grid references, find sea creatures and photograph them */
 .sh { gap: .5rem; padding-left: .4rem; padding-right: .4rem; }
 .sh-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: 0 .4rem; }
-.sh-who { font-size: 1.7rem; font-weight: 800; white-space: nowrap; }
-.sh-who span { font-size: 1.4rem; }
-.sh-fleet { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; }
-.sh-pill { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #5d6b78; }
-.sh-pill i { width: .8rem; height: .8rem; border-radius: 50%; background: #c9d3dc; }
-.sh-pill.sunk { background: #e0662c; }
-.sh-pill.sunk i { background: #ffd2bd; }
+.sh-tries { font-size: 1.7rem; font-weight: 800; white-space: nowrap; display: flex; align-items: baseline; gap: .35rem; }
+.sh-tries small { font-size: 1.1rem; color: #8a6a00; }
+.sh-album { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; }
+.sh-snap { display: flex; align-items: center; gap: 1px; padding: 2px 6px; border-radius: 10px; background: #e4ebf1; }
+.sh-snap b { font-size: 1.1rem; letter-spacing: -2px; filter: grayscale(1) brightness(.5) opacity(.45); }
+.sh-snap.got { background: #fff; box-shadow: 0 0 0 3px #ffd23f; animation: pop .45s ease-out; }
+.sh-snap.got b { filter: none; }
 .sh-wrap { position: relative; border-radius: var(--radius); padding: .35rem; overflow: hidden;
   background: linear-gradient(#ffffff, #f1f7fc); box-shadow: 0 6px 0 #d4e1ec, 0 10px 18px rgba(20,60,100,.12); transition: background .4s; }
-.sh-wrap.mine { background: linear-gradient(#f3fbf6, #e2f3e8); box-shadow: 0 6px 0 #c4e2cf, 0 10px 18px rgba(20,100,60,.12); }
 .sh-board { width: 100%; max-height: calc(100dvh - 15.5rem); display: block; margin: 0 auto; }
 .sh-board text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
 .sh-col rect, .sh-rownum rect { fill: transparent; transition: fill .25s; }
@@ -948,15 +947,16 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
 .sh-word { font-size: 15px; font-weight: 700; fill: var(--ink); }
 .sh-rownum text { font-size: 30px; font-weight: 800; fill: var(--ink); }
 .sh-cell { fill: #3f8fd2; stroke: #2a76b8; stroke-width: 2; }
-.sh-wrap.mine .sh-cell { fill: #57b3a8; stroke: #3e9488; }
-.tap-mode .sh-wrap.enemy .sh-cell { cursor: pointer; }
-.sh-ship { fill: #8d99a6; stroke: #4c5866; stroke-width: 3; }
-.sh-ship.sunk { fill: #4c5866; stroke: #2b333c; animation: pop .5s ease-out; }
-.sh-miss circle { fill: #fff; opacity: .9; }
-.sh-miss .ring { fill: none; stroke: #fff; stroke-width: 3; opacity: .55; }
-.sh-hit polygon { fill: #ffb12b; stroke: #e0662c; stroke-width: 3; stroke-linejoin: round; }
-.sh-hit circle { fill: #e0441f; }
-.sh-marks > g:last-child { animation: pop .45s ease-out; transform-box: fill-box; transform-origin: center; }
+.tap-mode .sh-cell { cursor: pointer; }
+.sh-empty circle { fill: none; stroke: #d6ecff; stroke-width: 3; opacity: .85; }
+.sh-part rect { fill: #e9d9a6; stroke: #c7ae62; stroke-width: 2; }
+.sh-part text { font-size: 30px; }
+.sh-found .sand { fill: #f3e6bd; }
+.sh-found text { font-size: 34px; }
+.sh-found .frame { fill: none; stroke: #fff; stroke-width: 5; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.sh-marks > g.new { animation: pop .45s ease-out; transform-box: fill-box; transform-origin: center; }
+.sh-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; z-index: 4; animation: sh-flash .6s ease-out forwards; }
+@keyframes sh-flash { from { opacity: .75; } to { opacity: 0; } }
 .sh-cross circle { fill: none; stroke-width: 7; }
 .sh-cross .track { stroke: rgba(255,255,255,.55); }
 .sh-cross .fill { stroke: #ffd23f; animation: sh-fill linear forwards; }
@@ -966,8 +966,8 @@ body.has-skip .beetle-board { max-height: calc(100dvh - 24rem); }
   font-size: 3rem; font-weight: 800; color: #fff; padding: .2rem 1.2rem; border-radius: 22px; white-space: nowrap; transition: transform .3s, opacity .3s;
   background: #2e94e6; box-shadow: 0 5px 0 #1f7cc8; }
 .sh-call.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.sh-call.hit, .sh-call.sunk { background: #e0662c; box-shadow: 0 5px 0 #b04a1a; }
-.sh-call.mine-hit { background: #5d6b78; box-shadow: 0 5px 0 #3c4650; }
+.sh-call.part { background: #c08a1e; box-shadow: 0 5px 0 #946812; }
+.sh-call.found { background: #23a35a; box-shadow: 0 5px 0 #17803f; }
 .ws-heard.nudge { color: #b05a00; }
 .sh .ws-heard { margin: 0 .4rem; }
 .sh-demo .say-bubble { align-self: center; margin: 0; }
@@ -1205,3 +1205,35 @@ body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
 .aah-stage.duo-below { min-height: 30vh; grid-template-columns: 30% 1fr; }
 .aah-stage.duo-below .aah-side.both .dial { width: min(34vw, 150px); }
 .screen.tower .feedback.big { font-size: 1.6rem; }
+.xw-btns { display: flex; gap: 1rem; justify-content: center; }
+.xw-btn { font-size: 1.9rem; border: none; border-radius: 16px; padding: .35rem 1.3rem; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.12); cursor: pointer; }
+.xw-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+/* Voyage (21 Dec): story intro, two-face teaching, STEADY */
+/* full screen, always upright (portrait), like a phone held vertically */
+.vy-story { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100vw, 60dvh); z-index: 60;
+  overflow: hidden; background: #2b3a4a; }
+.vy-skip { top: calc(.8rem + env(safe-area-inset-top)); }
+.vy-story canvas { width: 100% !important; height: 100% !important; max-height: none !important; display: block; border-radius: 0; box-shadow: none; }
+.vy-skip { position: absolute; right: .6rem; top: .6rem; border: none; border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: 1.1rem;
+  background: rgba(255,255,255,.85); color: var(--ink); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.vy-teach { position: absolute; left: .4rem; right: .4rem; top: .4rem; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: .3rem; pointer-events: none; }
+.vy-teach .duo.vy-duo { margin: 0; width: 14rem; gap: .3rem; background: rgba(255,255,255,.88); border-radius: 22px; padding: .2rem; }
+.vy-teach .duo-side { padding: .2rem .1rem .15rem; border-radius: 18px; }
+.vy-teach .duo-face .character { width: 5.6rem; max-width: 5.6rem; margin: 0 auto; left: 0; transform: none; }
+.vy-teach .duo-side figcaption { font-size: .95rem; padding: 0 .6rem; }
+.vy-cue { font-size: 1.45rem; }
+.vy-cue { font-size: 1.7rem; font-weight: 800; color: var(--ink); background: rgba(255,255,255,.92); border-radius: 18px; padding: .2rem .9rem;
+  box-shadow: 0 3px 0 rgba(0,0,0,.08); animation: pop .35s ease-out; }
+.vy-steady { position: absolute; left: .6rem; bottom: .6rem; z-index: 3; border: none; border-radius: 999px; padding: .55rem 1.1rem; font: inherit;
+  font-size: 1.35rem; font-weight: 800; color: #fff; background: #1f4fbf; box-shadow: 0 5px 0 #14357f, 0 8px 14px rgba(0,0,0,.25); }
+.vy-steady:active { transform: translateY(4px); box-shadow: 0 1px 0 #14357f; }
+.vy-banner { position: absolute; left: 0; right: 0; top: 30%; z-index: 4; text-align: center; font-size: 3rem; font-weight: 900; color: #ffd54a;
+  -webkit-text-stroke: 2px #17242c; text-shadow: 0 4px 0 #17242c; pointer-events: none; }
+.vy-banner.show { animation: vy-slam .5s cubic-bezier(.3,1.6,.6,1) both; }
+.vy-neck { width: 13rem; height: 13rem; filter: drop-shadow(0 0 20px #ffd54a); animation: vy-slam .6s cubic-bezier(.3,1.6,.6,1) both; }
+.vy-result { background: #17242c; color: #fff; font-size: 1.3rem; font-weight: 800; max-width: 96%;
+  padding: .4rem 1rem; border-radius: 16px; text-align: center; line-height: 1.25; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.vy-result span { color: #ffd23f; white-space: nowrap; }
+.vy-card.with-result { gap: .5rem; }
+.vy-card.with-result .vy-passport { width: min(74%, 19rem); }
+.vy-found { font-size: 2rem; font-weight: 800; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.3); }

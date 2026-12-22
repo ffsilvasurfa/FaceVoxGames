@@ -1,6 +1,7 @@
 // Local-only storage for the prototype. Nothing is sent anywhere.
-// Add ?demo to the URL (for the public website) to store nothing at all.
-const DEMO = new URLSearchParams(location.search).has('demo');
+// Add ?demo to the URL (for the public website) to store nothing at all. The stand-alone web demos
+// (demos/) set window.FACEVOX_DEMO before the app loads, which does the same: nothing is saved.
+const DEMO = new URLSearchParams(location.search).has('demo') || globalThis.FACEVOX_DEMO === true;
 const mem = {};
 // Local calendar day (YYYY-MM-DD), so streaks follow the user's own midnight.
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
