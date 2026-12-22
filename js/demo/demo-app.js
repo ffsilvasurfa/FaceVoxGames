@@ -1,7 +1,8 @@
 // Stand-alone web demos (demos/<game>/index.html): one game each, for the FaceVox website.
 // They reuse the app's own game screens, but nothing is saved (window.FACEVOX_DEMO puts the store in
 // memory-only mode), there is no menu, progress or daily dose, and each page opens on a short
-// "what this is" card with one Start button. The page sets window.FACEVOX_DEMO_GAME to pick the game.
+// "what this is" card with one Start button. The page sets window.FACEVOX_DEMO_GAME to pick the game,
+// and window.FACEVOX_STANDALONE for a single-game copy (tools/demos/export-game.sh) with no link to other demos.
 import { Engine } from '../engine/engine.js';
 import { store } from '../store.js';
 import { ICONS } from '../ui/icons.js';
@@ -168,7 +169,7 @@ function welcome(app) {
         <p class="status" id="status"></p>
       </div>
       <p class="demo-private">🔒 ${info.privacy || PRIVATE}</p>
-      <p class="demo-more"><a href="demos/">More demos</a> · <a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a></p>
+      <p class="demo-more">${globalThis.FACEVOX_STANDALONE ? '' : '<a href="demos/">More demos</a> · '}<a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a></p>
     </section>`);
   app.root.append(el);
   const g = createInkFace('pebble', { label: 'FaceVox guide' });
