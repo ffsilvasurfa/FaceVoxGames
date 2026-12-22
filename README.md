@@ -68,7 +68,8 @@ Add `?demo` to the URL (for the public website) and nothing is saved at all.
   big, with its squares highlighted. Say the whole answer (no spelling); any other answer said counts too.
 - Hands-free: after a right answer the next clue comes up by itself. Say "next" to go to another clue.
   Hints: a letter at 25 s, another at 45 s; at 70 s it gently moves on (that clue comes back later).
-  A show-the-answer button appears at 45 s. A word already filled in by its crossings is still read aloud.
+  Two buttons are always there: ⏩ goes to the next clue without giving the answer, and ❓ fills in one blank
+  letter (once the word is full, ❓ accepts it as "shown"). A word already filled in by its crossings is still read aloud.
 - Puzzles are plain data (grid rows plus numbered clues), one a day, going round the list. Add more to
   `CROSSWORDS`. Stars: no answers shown = 3, 1-2 shown = 2.
 

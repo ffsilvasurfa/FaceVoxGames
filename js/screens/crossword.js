@@ -5,8 +5,10 @@
 // - a right answer fills in, then after a gentle pause the next clue comes up by itself;
 // - say "next" (or "pass") to go to another clue; stuck clues come back later;
 // - hints after a while: a letter appears (25 s), then another (45 s); after 70 s the game
-//   gently moves on to another clue. A show-the-answer button appears at 45 s, for when the
-//   phone just won't hear a word (it counts as "shown", like Word Ladder's skips).
+//   gently moves on to another clue.
+// - two buttons are always there (Fiona, 21 Dec): ⏩ goes to the next clue WITHOUT giving the
+//   answer, and ❓ fills in one blank letter. Once every letter is filled, ❓ accepts the word for
+//   when the phone just won't hear it (that counts as "shown", like Word Ladder's skips).
 // When a word is already filled in by its crossings, it still asks you to say it: easy reading
 // aloud is good practice too. If speech can't work here, three word buttons appear to tap instead.
 // Puzzles live as data in js/games/crosswords.js: one a day, going round the list.
@@ -18,7 +20,7 @@ import { music } from '../ui/music.js';
 import { todaysCrossword } from '../games/crosswords.js';
 import { createListener, speechSupported, bestMatch } from '../engine/speech.js';
 
-const HINT1 = 25000, HINT2 = 45000, SHOW_BTN = 45000, MOVE_ON = 70000;
+const HINT1 = 25000, HINT2 = 45000, MOVE_ON = 70000;
 const NEXT_WORDS = ['next', 'pass', 'skip', 'another', 'next one', 'next clue'];
 // Everyday words to offer as wrong choices in tap mode.
 const DECOYS = {
@@ -43,13 +45,16 @@ export function crossword(app, { cal }) {
       <div class="xw-grid" id="grid" style="--cols:${puz.C};--rows:${puz.R}"></div>
       <div class="xw-clue" id="clue"><span class="xw-num" id="cnum"></span><span class="xw-text" id="ctext"></span></div>
       <div class="lad-choices" id="choices"></div>
-      <button class="lad-skip" id="show" hidden aria-label="Show this answer">⏭</button>
+      <div class="xw-btns">
+        <button class="xw-btn" id="next" aria-label="Next clue">⏩</button>
+        <button class="xw-btn" id="letter" aria-label="Fill in a letter">❓</button>
+      </div>
       <div class="ws-heard" id="heard"><span class="ear">👂</span><span id="heardtext">${canSpeak ? 'Say the answer' : 'Tap the answer'}</span></div>
     </section>`);
   app.root.append(el);
   const grid = $(el, '#grid'), clueBox = $(el, '#clue'), cnum = $(el, '#cnum'), ctext = $(el, '#ctext');
   const choices = $(el, '#choices'), heard = $(el, '#heard'), heardText = $(el, '#heardtext'), count = $(el, '#count');
-  const showBtn = $(el, '#show');
+  const nextBtn = $(el, '#next'), letterBtn = $(el, '#letter');
 
   // Grid state: letter shown in each square, and how it got there.
   const letter = Array.from({ length: puz.R }, () => Array(puz.C).fill(''));
@@ -109,7 +114,6 @@ export function crossword(app, { cal }) {
 
   function setFocus(e) {
     focus = e; focusSince = performance.now();
-    showBtn.hidden = true;
     clueBox.classList.remove('pop'); void clueBox.offsetWidth; clueBox.classList.add('pop');
     const full = e && e.cells.every(([r, c]) => letter[r][c] && how[r][c] !== 'hint');
     if (!tapMode) heardText.textContent = full ? 'Say it out loud' : 'Say the answer';
@@ -145,20 +149,27 @@ export function crossword(app, { cal }) {
     setFocus(nx);
   }
 
-  function giveHint() {
+  function giveHint(auto = true) {
     const lv = (hintLevel.get(focus.key) || 0) + 1;
-    hintLevel.set(focus.key, lv);
-    // Reveal the first letter not yet known; then one from the middle.
+    if (auto) hintLevel.set(focus.key, lv);
+    // Timed hints: the first letter not yet known, then one from the middle. ❓ fills the next blank.
     const unknown = focus.cells.filter(([r, c]) => !letter[r][c]);
-    if (!unknown.length) return;
-    const pick = lv === 1 ? unknown[0] : unknown[Math.floor(unknown.length / 2)];
+    if (!unknown.length) return false;
+    const pick = auto && lv !== 1 ? unknown[Math.floor(unknown.length / 2)] : unknown[0];
     const i = focus.cells.indexOf(pick);
     letter[pick[0]][pick[1]] = focus.answer[i]; how[pick[0]][pick[1]] = 'hint';
     hints++;
+    if (!tapMode && focus.cells.every(([r, c]) => letter[r][c])) heardText.textContent = 'Say it out loud';
     draw();
+    return true;
   }
 
-  showBtn.onclick = () => { if (focus && !busy) solve(focus, 'shown'); };
+  // ⏩ another clue (this one comes back later); ❓ one more letter, and when the word is full, take it.
+  nextBtn.onclick = () => { if (focus && !busy) { sfx.pop(); moveOn(); } };
+  letterBtn.onclick = () => {
+    if (!focus || busy) return;
+    if (!giveHint(false)) solve(focus, 'shown');
+  };
 
   function drawChoices() {
     if (!tapMode || !focus || solved.has(focus.key)) { choices.innerHTML = ''; return; }
@@ -243,7 +254,6 @@ export function crossword(app, { cal }) {
       if (!alive || !focus || busy) return;
       const wait = performance.now() - focusSince, lv = hintLevel.get(focus.key) || 0;
       if ((lv === 0 && wait > HINT1) || (lv === 1 && wait > HINT2)) giveHint();
-      if (wait > SHOW_BTN && showBtn.hidden) showBtn.hidden = false;
       if (wait > MOVE_ON) moveOn('Let\'s try another. That one comes back later');
     }, 500);
     await new Promise((r) => { done = r; });
@@ -252,7 +262,7 @@ export function crossword(app, { cal }) {
     app.engine.resumeMic();
     if (!alive) return;
     clueBox.classList.add('hidden-clue');
-    showBtn.hidden = true;
+    el.querySelector('.xw-btns').style.visibility = 'hidden';
     heardText.textContent = 'All done!';
     sfx.yay();
     grid.classList.add('won');

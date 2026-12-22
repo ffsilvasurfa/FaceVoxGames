@@ -1204,6 +1204,9 @@ body.has-skip .sj-stage canvas { height: calc(100dvh - 27rem); }
 /* Aah: the level bar and the timer sit under the two faces */
 .aah-stage.duo-below { min-height: 30vh; grid-template-columns: 30% 1fr; }
 .aah-stage.duo-below .aah-side.both .dial { width: min(34vw, 150px); }
+.xw-btns { display: flex; gap: 1rem; justify-content: center; }
+.xw-btn { font-size: 1.9rem; border: none; border-radius: 16px; padding: .35rem 1.3rem; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.12); cursor: pointer; }
+.xw-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
 /* Voyage (21 Dec): story intro, two-face teaching, STEADY */
 /* full screen, always upright (portrait), like a phone held vertically */
 .vy-story { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100vw, 60dvh); z-index: 60;
