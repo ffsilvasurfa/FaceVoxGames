@@ -1,9 +1,17 @@
 // Small synthesised sound effects (no audio files). Uses the app's audio context.
 let ctx = null;
 export function initSound(audioCtx) { ctx = audioCtx; }
+// Sound must never depend on the microphone: if the engine hasn't made its audio context yet
+// (or the browser suspended it, e.g. on a PC while speech recognition has the mic), make or wake one.
+function ready() {
+  if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return false; } }
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
+  return ctx.state !== 'closed';
+}
+export const wakeSound = ready;
 
 function tone({ freq = 440, to = null, dur = 0.15, type = 'sine', vol = 0.3, delay = 0 }) {
-  if (!ctx) return;
+  if (!ready()) return;
   const t = ctx.currentTime + delay;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type;
@@ -18,7 +26,7 @@ function tone({ freq = 440, to = null, dur = 0.15, type = 'sine', vol = 0.3, del
 
 // Short burst of filtered noise: a 'whoosh' or a shaker.
 function noise({ dur = 0.3, from = 400, to = 4000, vol = 0.15, delay = 0, q = 1.2 }) {
-  if (!ctx) return;
+  if (!ready()) return;
   const t = ctx.currentTime + delay;
   const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
   const d = buf.getChannelData(0);
