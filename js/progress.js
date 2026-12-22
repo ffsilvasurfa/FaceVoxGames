@@ -1,6 +1,7 @@
 // Progression: every game earns 0-3 stars. Stars add up to the player's level, and levels
 // unlock new games. Each game also has its own level (from its stars) and a high score.
 import { store } from './store.js';
+import { triesStars } from './games/ships-logic.js';
 
 export const STARS_PER_LEVEL = 5;       // player level = 1 + total stars / 5
 export const GAME_STARS_PER_LEVEL = 6;  // a game's own level = 1 + its stars / 6
@@ -23,8 +24,8 @@ export const GAMES = [
   { id: 'ladder', title: 'Ladder', icon: '🪜', color: 'green', type: 'voice', kind: 'play', unlock: 6, cal: 'voice' },
   // Karaoke singing practice, just for fun, over our own backing music.
   { id: 'sing', title: 'Sing', icon: '🎤', color: 'pink', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
-  // Spoken Battleships: say a square like "cooker 7" (word columns, since letters blur in speech-to-text).
-  { id: 'ships', title: 'Ships', icon: '🚢', color: 'blue', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
+  // Sea Snaps (was spoken Battleships): say a square like "cooker 7" to find sea creatures and photograph them.
+  { id: 'ships', title: 'Sea Snaps', icon: '📸', color: 'blue', type: 'voice', kind: 'play', unlock: 4, cal: 'voice' },
   { id: 'cow', title: 'Show Jumping', icon: '🐎', color: 'green', type: 'face', kind: 'play', unlock: 2, cal: 'face' },
   { id: 'pet', title: 'Pet', icon: '🐾', color: 'pink', type: 'face', kind: 'play', unlock: 4, cal: 'face' },
   { id: 'football', title: 'Football', icon: '⚽', color: 'teal', type: 'face', unlock: 6, soon: true },
@@ -61,7 +62,7 @@ export function starsFor(id, s) {
     case 'crossword': return !s.shown ? 3 : s.shown <= 2 ? 2 : 1; // hints are fine; only shown answers cost stars
     case 'ladder': return !s.skips ? 3 : s.skips <= 2 ? 2 : 1; // all ladders done with no skips = 3 stars (hints are fine)
     case 'sing': return 3; // just for fun: singing a whole song is the achievement
-    case 'ships': return s.won ? 3 : s.sunk >= s.total / 2 ? 2 : 1;
+    case 'ships': return s.tries ? triesStars(s.tries, s.squares, s.size) : s.won ? 3 : s.sunk >= s.total / 2 ? 2 : 1; // fewer tries, more stars
     case 'words': return s.hints === 0 ? 3 : s.hints <= 2 ? 2 : 1;
     case 'stack': { const h = s.height ?? s.blocks; if (s.height == null) return s.blocks >= s.total && s.misses <= 1 ? 3 : s.misses <= 3 ? 2 : 1;
       return h >= 20 || (s.record && h >= 5) ? 3 : h >= 10 ? 2 : 1; } // endless wall: height, or beating your best
@@ -93,7 +94,7 @@ export function highScore(id) {
     case 'crossword': return '✏️' + ss.length;
     case 'ladder': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'sing': return '🎤' + ss.length;
-    case 'ships': { const w = ss.filter((s) => s.won).length; return w ? '🏆' + w : '🚢' + max((s) => s.sunk || 0); }
+    case 'ships': { const t = ss.filter((s) => s.tries).map((s) => s.tries); return t.length ? '🎯' + Math.min(...t) : null; } // fewest tries
     case 'words': return String(Math.max(...ss.map((s) => s.level || 1)));
     case 'stack': return '🧱' + max((s) => s.height ?? s.blocks ?? 0);
     case 'plane': return max((s) => s.hoops) + '/' + ss[0].total;
