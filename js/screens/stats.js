@@ -10,7 +10,7 @@ const SERIES = [
 ];
 
 // What each game's best number means.
-const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops', stack: 'Tallest wall', words: 'Word Search level', ladder: 'Word Ladder level', crossword: 'Crosswords done', cow: 'Best show jumping', drive: 'Fastest drive', pet: 'Pet growth', beetle: 'Beetle level', ships: 'Battleships wins' };
+const BEST_LABEL = { aah: 'Longest aah', smile: 'Biggest smile', golf: 'Best golf score', sudoku: 'Best Sudoku', plane: 'Most hoops', stack: 'Tallest wall', words: 'Word Search level', ladder: 'Word Ladder level', crossword: 'Crosswords done', cow: 'Best show jumping', drive: 'Fastest drive', pet: 'Pet growth', beetle: 'Beetle level', ships: 'Sea Snaps fewest tries' };
 
 export function stats(app) {
   const s = app.store;

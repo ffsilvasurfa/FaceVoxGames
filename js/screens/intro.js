@@ -16,13 +16,14 @@ const SHORT_AFTER_DAYS = 7;
 // Start fetching both posters as soon as the app loads, so they are ready when needed.
 for (const v of Object.values(VIDEOS)) { const i = new Image(); i.src = v.poster; }
 
-export function intro(app, { game }) {
+// { full: true } always plays the full video with all of Sarah-Jane's instructions (the web demos).
+export function intro(app, { game, full = false }) {
   const v = VIDEOS[game];
   const daysPractised = new Set(app.store.sessions().map((s) => new Date(s.date).toLocaleDateString('en-CA'))).size;
   // Already did this warm-up today? Then the short clip (the full one plays once a day until day 7).
   const today = new Date().toLocaleDateString('en-CA');
   const doneToday = app.store.sessions().some((x) => x.type === game && new Date(x.date).toLocaleDateString('en-CA') === today);
-  const src = daysPractised >= SHORT_AFTER_DAYS || doneToday ? v.short : v.src;
+  const src = !full && (daysPractised >= SHORT_AFTER_DAYS || doneToday) ? v.short : v.src;
   const el = h(`
     <section class="screen intro">
       <div class="video-wrap">

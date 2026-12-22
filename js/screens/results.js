@@ -39,7 +39,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
   else if (game === 'slots') tiles = [['🪙', `+${s.coins}`, 'Coins this time'], [s.bestFruit || '🍒', `×${s.best}`, 'Best row'], ['🫙', String(s.jar), 'Coins in your jar']];
   else if (game === 'cow') tiles = [['🐎', `${s.clean}/${s.total}`, 'Big-smile jumps']];
   else if (game === 'drive') tiles = [['⏱', `${s.time ?? '–'}s`, 'Journey time'], ['🪪', String(s.points ?? 0), 'Points on licence']];
-  else if (game === 'voyage') tiles = s.treasure ? [['💰', `🪙 ${s.coins}`, 'Treasure found']] : [['🛂', `${s.stamps}/9`, 'Stamps'], ['🏴‍☠️', s.beatPirates ? '🏆' : '😅', 'Pirates'], ['🪙', String(s.coins), 'Gold']];
+  else if (game === 'voyage') tiles = s.treasure ? [['🐍', `🪙 ${s.coins}`, 'Necklace found']] : [['🛂', `${s.stamps}/9`, 'Stamps'], ['🏴‍☠️', s.beatPirates ? '🏆' : '😅', 'Pirates'], ['🪙', String(s.coins), 'Gold']];
   else if (game === 'pet') tiles = [['🐾', s.happy ? '💛' : '🙂', 'Pet happy'], ['🌱', String(s.stage), 'Growth']];
   else if (game === 'crossword') tiles = [['✏️', `${s.said}/${s.total}`, 'Answers said'], ['⏭', String(s.shown || 0), 'Answers shown']];
   else if (game === 'ladder') {
@@ -48,7 +48,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     if (week.length && week.every((x) => !x.skips)) tiles.push(['🏅', '✔', 'No skips this week']);
   }
   else if (game === 'sing') { const sg = SONGS.find((x) => x.id === s.song); tiles = [[sg ? sg.icon : '🎤', `${s.verses}`, 'Verses sung'], ['🎤', String(app.store.sessions().filter((x) => x.type === 'sing').length), 'Songs sung so far']]; }
-  else if (game === 'ships') tiles = [[s.won ? '🏆' : '💪', s.won ? '✔' : `${s.sunk}/${s.total}`, s.won ? 'You won' : 'Ships sunk'], ['🎯', `${s.hits}/${s.shots}`, 'Hits']];
+  else if (game === 'ships') tiles = [['📸', `${s.found}/${s.total}`, 'Sea creatures snapped'], ['🎯', String(s.tries), 'Tries'], ...(s.best ? [['🏆', s.record ? 'New!' : String(s.best), s.record ? 'New best' : 'Best so far']] : [])];
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'bowling') tiles = [['🎳', `${s.score}/${s.maxScore}`, 'Pins'], ['💥', String(s.strikes), 'Strikes'], ['✨', String(s.spares), 'Spares']];
   else if (game === 'plane') tiles = [['⭕', `${s.hoops}/${s.total}`, 'Hoops']];
