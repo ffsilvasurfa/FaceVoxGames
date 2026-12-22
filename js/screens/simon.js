@@ -40,6 +40,7 @@ export function simon(app) {
   const el = h(`
     <section class="screen simon">
       <div class="sdk-head"><button class="icon-btn" id="help" aria-label="Show how">?</button><div class="counter" id="round"></div><div></div></div>
+      <p class="cc-phase" id="phase" hidden></p>
       <div class="cc-stage">
         <figure class="cc-side copy" id="copyside"><div id="copycat"></div><figcaption>Copy me</figcaption></figure>
         <figure class="cc-side you" id="youside"><div id="yourcat"></div><figcaption>You</figcaption></figure>
@@ -55,27 +56,39 @@ export function simon(app) {
       </div>
     </section>`);
   app.root.append(el);
+  const phaseEl = $(el, '#phase');
   const say = $(el, '#say'), seqEl = $(el, '#seq'), padsEl = $(el, '#pads'), lost = $(el, '#lost'), party = $(el, '#party'), roundEl = $(el, '#round');
 
   // The copy cat (blue blush) shows the moves; your cat (red blush) copies what the camera sees.
   const guide = cat(ACCENT, 'The cat to copy'), you = cat(BLUSH_YOU, 'Your cat');
   $(el, '#copycat').append(guide.el); $(el, '#yourcat').append(you.el);
   const copySide = $(el, '#copyside'), youSide = $(el, '#youside');
-  let pose = {}, turn = 0;
-  const guidePose = (p = {}) => { pose = p; guide.update({ ...pose, turn, look: { x: turn * 0.6, y: 0 } }); };
-  // Turn the copy cat towards your cat (to watch you) or back to face the front, smoothly.
-  let turnAnim = 0;
-  function turnTo(target) {
-    cancelAnimationFrame(turnAnim);
-    const from = turn, t0 = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / 450);
-      turn = from + (target - from) * (1 - (1 - k) * (1 - k));
-      guidePose(pose);
-      if (k < 1 && alive) turnAnim = requestAnimationFrame(step);
+  // Each cat has a pose and a head turn; turns ease smoothly.
+  function turner(face) {
+    let pose = {}, turn = 0, anim = 0;
+    const draw = () => face.update({ ...pose, turn, look: { x: turn * 0.6, y: 0 } });
+    return {
+      pose(p = {}) { pose = p; draw(); },
+      turnTo(target) {
+        cancelAnimationFrame(anim);
+        const from = turn, t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / 450);
+          turn = from + (target - from) * (1 - (1 - k) * (1 - k));
+          draw();
+          if (k < 1 && alive) anim = requestAnimationFrame(step);
+        };
+        anim = requestAnimationFrame(step);
+      },
+      stop() { cancelAnimationFrame(anim); },
     };
-    turnAnim = requestAnimationFrame(step);
   }
+  const g = turner(guide), y = turner(you);
+  const guidePose = (p) => g.pose(p), turnTo = (t) => g.turnTo(t);
+  // Fiona (21 Dec): one cat moves at a time. While the copy cat shows faces, your cat sits still and
+  // turns to watch it; only on your turn does your cat become you (and the copy cat watches it).
+  function yourCatWatches() { mirror = false; y.pose({}); y.turnTo(-TURN); }
+  function yourCatIsYou() { y.turnTo(0); mirror = true; }
   // Which cat to look at right now: a soft highlight round it.
   const focus = (who) => { copySide.classList.toggle('focus', who === 'copy'); youSide.classList.toggle('focus', who === 'you'); };
 
@@ -92,18 +105,28 @@ export function simon(app) {
   let alive = true, demoOn = false, cal = null, reader = null, expect = null, fired = null, watching = false, mirror = false;
   let rest = null; // today's relaxed face, once measured
   let lastRaw = null;
+  // Your cat follows you calmly (Fiona, 21 Dec: it was very jumpy): small flickers are ignored and
+  // each frame moves it only part of the way, so it settles rather than twitches.
+  const shown = { smile: 0, brows: 0, kiss: 0, lion: 0 };
+  function mirrorTo(strength, gain) {
+    for (const m of MOVES) {
+      const v = Math.min(1, Math.max(0, ((strength[m] || 0) * gain - 0.15) / 0.85));
+      shown[m] += (v - shown[m]) * 0.2;
+    }
+    you.update({ ...poseFrom(shown), turn: 0 });
+  }
   const unsub = app.engine.onFrame((f) => {
     lost.hidden = f.facePresent || demoOn;
     if (!f.facePresent) return;
     lastRaw = faceRaw(f.blend);
     if (!reader) {
       // Not calibrated yet: your cat still follows you, on rough ranges.
-      if (mirror) you.update(poseFrom(Object.fromEntries(MOVES.map((m) => [m, Math.min(1, Math.max(0, lastRaw[m] - (rest ? rest[m] : ROUGH.rest[m])) / ROUGH.span)]))));
+      if (mirror) mirrorTo(Object.fromEntries(MOVES.map((m) => [m, Math.max(0, lastRaw[m] - (rest ? rest[m] : ROUGH.rest[m])) / ROUGH.span])), 1);
       return;
     }
     const r = reader.update(lastRaw, f.now, expect);
     for (const m of MOVES) pads[m].querySelector('.mc-bar div').style.width = Math.min(100, (r.strength[m] || 0) * 100 / 0.45) + '%';
-    if (mirror) you.update(poseFrom(Object.fromEntries(MOVES.map((m) => [m, Math.min(1, (r.strength[m] || 0) * 1.4)]))));
+    if (mirror) mirrorTo(r.strength, 1);
     if (watching && r.fired && !demoOn) fired = r.fired;
   });
 
@@ -134,7 +157,7 @@ export function simon(app) {
 
   async function learn() {
     await waitForFace();
-    guidePose({}); focus('you');
+    guidePose({}); turnTo(TURN); yourCatIsYou(); focus('you');
     say.textContent = 'Relax your face…';
     const restVals = await collect(1600, (r) => r);
     rest = Object.fromEntries(MOVES.map((m) => [m, quantile(restVals.map((r) => r[m]), 0.5)]));
@@ -148,11 +171,21 @@ export function simon(app) {
       return;
     }
     const peaks = {};
+    // Fiona (21 Dec): the grey part is only this walk through the four faces, at the start.
+    el.classList.add('cc-learning');
+    phaseEl.textContent = 'First, learn the 4 faces'; phaseEl.hidden = false;
     for (const m of MOVES) {
       if (!alive) return;
       const info = MOVE_INFO[m];
-      say.innerHTML = `Copy the cat:<br><b>${info.name}</b>`;
+      // The copy cat shows the face while your cat watches...
+      yourCatWatches(); turnTo(0);
+      say.innerHTML = `Watch:<br><b>${info.name}</b>`;
       guidePose(info.face); focus('copy'); pads[m].classList.add('teach'); note(m);
+      await sleep(1600);
+      if (!alive) return;
+      // ...then it keeps the face and turns to watch you do it.
+      turnTo(TURN); yourCatIsYou(); focus('you');
+      say.innerHTML = `Now you:<br><b>${info.name}</b>`;
       // Up to 7 s, but moves on as soon as you've held a clear move for a moment.
       const vals = await collect(7000, (r) => r[m] - rest[m], {
         stopEarly: (v, t) => {
@@ -168,22 +201,34 @@ export function simon(app) {
       say.textContent = 'And relax';
       await sleep(1400);
     }
+    el.classList.remove('cc-learning'); phaseEl.hidden = true;
     cal = buildCalibration(rest, peaks);
     app.store.addCalibration('simon', { rest: cal.rest, peaks, moves: cal.moves });
     say.textContent = '';
   }
 
   // ---------- Showing and copying a run of moves ----------
-  function drawSeq(seq, shown = 0, done = 0) {
+  // The rules in plain words: "How many faces can you copy?" then "Start with 1", "Try 2", "Let's try 3"...
+  const roundTitle = (n, first) => first ? `Start with ${n}` : n === 2 ? 'Try 2' : n === 3 ? "Let's try 3" : `Can you do ${n}?`;
+  async function bigLine(html, ms) {
+    say.innerHTML = html; say.classList.add('cc-title');
+    await sleep(ms);
+    say.classList.remove('cc-title'); say.textContent = '';
+  }
+  // One big box per face in this round. While the cat shows them, each box fills with that face's colour.
+  // On your turn the boxes go blank, the one you need next is highlighted, and each one you copy gets a tick.
+  // Each box shows its number faintly until it's ticked (Fiona, 21 Dec).
+  function drawSeq(seq, shown = 0, done = 0, yourTurn = false) {
+    seqEl.classList.toggle('your-turn', yourTurn);
     seqEl.innerHTML = seq.map((m, i) => {
       const info = MOVE_INFO[m];
-      const cls = i < done ? 'done' : i < shown ? 'shown' : '';
-      return `<span class="sq ${cls}" style="--pad:${info.colour}"></span>`;
+      const cls = i < done ? 'done' : yourTurn ? (i === done ? 'next' : '') : i < shown ? 'shown' : '';
+      return `<span class="sq ${cls}" style="--pad:${info.colour}">${i < done ? '✓' : `<i>${i + 1}</i>`}</span>`;
     }).join('');
   }
 
   async function showSeq(seq) {
-    turnTo(0); guidePose({}); focus('copy');
+    turnTo(0); guidePose({}); focus('copy'); yourCatWatches();
     say.textContent = 'Watch the cat';
     drawSeq(seq);
     await sleep(900);
@@ -200,8 +245,8 @@ export function simon(app) {
 
   // Returns true if the whole run was copied.
   async function copySeq(seq) {
-    drawSeq(seq, 0);
-    turnTo(TURN); focus('you');   // the copy cat turns to watch your cat
+    drawSeq(seq, 0, 0, true);
+    turnTo(TURN); yourCatIsYou(); focus('you');   // the copy cat turns to watch your cat
     reader.reset('relax');
     say.textContent = 'Your turn';
     for (let i = 0; i < seq.length; i++) {
@@ -214,7 +259,7 @@ export function simon(app) {
         await sleep(1500);
         return false;
       }
-      drawSeq(seq, 0, i + 1);
+      drawSeq(seq, 0, i + 1, true);
       nod();
       if (i === 0) say.textContent = '';
     }
@@ -273,7 +318,6 @@ export function simon(app) {
     if (!alive) return;
     await waitTap(el);
     if (!alive) return;
-    mirror = true; // your cat follows your face only once you've pressed start
     await learn();
     if (!alive || !cal) return;
     for (const m of MOVES) pads[m].hidden = !cal.moves.includes(m);
@@ -283,11 +327,18 @@ export function simon(app) {
       await sleep(2600);
     }
     reader = createReader(cal);
+    padsEl.classList.add('compact'); // the key of faces gets smaller once the game starts
+    await bigLine('How many faces<br>can you copy?', 2600);
+    if (!alive) return;
     let seq = [];
     for (let i = 0; i < startLength(level); i++) seq = extend(seq, cal.moves);
     let longest = 0, rounds = 0, tries = 0;
+    let first = true;
     while (alive) {
-      roundEl.textContent = String(seq.length);
+      roundEl.textContent = '';
+      await bigLine(roundTitle(seq.length, first), 1500);
+      first = false;
+      if (!alive) return;
       await showSeq(seq);
       if (!alive) return;
       const ok = await copySeq(seq);
@@ -295,11 +346,12 @@ export function simon(app) {
       rounds++;
       if (ok) {
         longest = seq.length; tries = 0;
+        yourCatWatches();
         await celebrate(seq.length >= 3 ? `${seq.length} in a row!` : 'Well done!');
         if (seq.length >= MAX_LENGTH) break;
         seq = extend(seq, cal.moves);
       } else if (++tries >= TRIES) break;
-      else { say.textContent = 'Watch again'; await sleep(1200); }
+      else { say.textContent = 'Watch again'; drawSeq(seq); await sleep(1200); }
     }
     if (!alive) return;
     mirror = false; focus(null);
@@ -308,5 +360,5 @@ export function simon(app) {
     app.go('results', { game: 'simon', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); cancelAnimationFrame(turnAnim); };
+  return () => { alive = false; unsub(); g.stop(); y.stop(); };
 }
