@@ -63,6 +63,7 @@ function stubEngine() {
   e.pauseMic = () => {}; e.resumeMic = async () => {};
   window.setSmile = (v) => Object.assign(e.face, { smileRaw: v, smileLeft: v, smileRight: v });
   window.setDb = (d) => Object.assign(e.audio, { db: d, smoothDb: d });
+  window.setJaw = (v) => { e.face.blend = { ...e.face.blend, jawOpen: v }; }; // mouth open, for the aah
   // Calibrations as if the player had just done them.
   e.app = window.app;
   window.app.store.addCalibration('voice', { noiseDb: -62, aahDb: -30, voicedSec: 5 });
@@ -82,6 +83,8 @@ function fakeSpeech() {
     for (const r of live) {
       const res = [{ transcript: text }]; res.isFinal = true;
       r.onresult && r.onresult({ resultIndex: 0, results: [res] });
+      // Like a real recogniser: the phrase ends, and the game starts listening again.
+      setTimeout(() => { live.delete(r); r.onend && r.onend(); }, 50);
     }
   };
 }
@@ -134,7 +137,7 @@ const play = (page) => page.locator('.play-btn').first().click();
   await page.close();
 }
 
-// Aah Golf: start card, the grey demo, then an aah rolling the ball towards the hole.
+// Aah Golf: start card, the grey demo, a hole in one on hole 1, then a long aah on hole 3.
 {
   const page = await open('golf');
   await shot(page, 'golf-1-start');
@@ -143,14 +146,17 @@ const play = (page) => page.locator('.play-btn').first().click();
   await shot(page, 'golf-2-demo');
   await page.waitForSelector('.play-btn', { timeout: 40000 });
   await play(page);
+  const holeIs = (n) => page.waitForFunction((k) => (document.querySelector('#hole') || {}).textContent?.startsWith(`Hole ${k} `), n, { timeout: 30000 });
+  const aah = async (s) => { await page.evaluate(() => setDb(-30)); await wait(s * 1000); await page.evaluate(() => setDb(-62)); };
   await wait(1500);
-  await page.evaluate(() => setDb(-30));
-  await wait(1100);
-  await shot(page, 'golf-3-aah');
-  await wait(400);
-  await page.evaluate(() => setDb(-62));
+  await aah(1.5);
   await wait(2500);
   await shot(page, 'golf-4-putt');
+  await holeIs(2); await wait(2000); await aah(2.5);
+  await holeIs(3); await wait(2000);
+  await page.evaluate(() => setDb(-30));
+  await wait(3000);
+  await shot(page, 'golf-3-aah');
   await page.close();
 }
 
@@ -162,10 +168,13 @@ const play = (page) => page.locator('.play-btn').first().click();
   await page.waitForSelector('.play-btn');
   await play(page);
   await wait(1500);
-  const answers = await page.evaluate(async () => (await import('./js/games/crosswords.js')).todaysCrossword().entries.map((e) => e.answer));
-  for (const a of answers.slice(0, 4)) {
-    await page.evaluate((w) => say(w.toLowerCase()), a);
-    await wait(4200);
+  // Say the answer to whichever clue is showing, five times over.
+  const entries = await page.evaluate(async () => (await import('./js/games/crosswords.js')).todaysCrossword().entries.map((e) => [e.clue, e.answer]));
+  for (let n = 0; n < 5; n++) {
+    const clue = await page.evaluate(() => document.querySelector('#ctext').textContent);
+    const hit = entries.find(([c]) => c === clue);
+    if (hit) await page.evaluate((w) => say(w.toLowerCase()), hit[1]);
+    await wait(4500);
   }
   await shot(page, 'crossword-2-play');
   await page.close();
@@ -183,7 +192,7 @@ for (const game of ['aah', 'smile']) {
   await page.waitForSelector('.play-btn', { timeout: 30000 });
   await play(page);
   await wait(2500);
-  if (game === 'aah') await page.evaluate(() => setDb(-30)); else await page.evaluate(() => setSmile(0.72));
+  if (game === 'aah') await page.evaluate(() => { setDb(-30); setJaw(0.7); }); else await page.evaluate(() => setSmile(0.72));
   await wait(2600);
   await shot(page, `${game}-3-play`);
   await page.close();
