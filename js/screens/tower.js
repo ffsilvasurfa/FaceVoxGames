@@ -3,7 +3,8 @@
 // falls off, so the tower gets narrower (a near-perfect drop keeps the width). The wall is
 // endless: you build until you choose to stop (finish flag, or simply stop smiling for a while),
 // and its height is the score to beat. A dashed line marks your best ever height.
-// A block that misses completely just falls away and you try again with the same size.
+// A block that misses completely falls away and costs one of 3 lives; you try again with the same size.
+// Game over after 3 misses, or when the top block gets too thin to build on (Fiona, 21 Dec).
 // Smile on/off uses the raw (unsmoothed) smile with two thresholds, so stopping is noticed fast.
 // With { demo: true } the teddy shows one block first (onboarding), then "Your turn".
 import { h, $, sleep } from '../ui/dom.js';
@@ -14,11 +15,12 @@ import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx } from '../ui/sound.js';
 
 const IDLE_HINT = 12, IDLE_END = 25; // seconds with no new block before "smile to carry on", then the game finishes
+const LIVES = 3, THIN = 0.05; // misses allowed; a top block narrower than this (under a tenth of the base) ends the game
 const WIDE = 0.6; // base block width (fraction of the tower area)
 // Your best wall height so far (older sessions counted placed blocks out of 10, which still counts).
 export const bestHeight = () => Math.max(0, ...store.sessions().filter((s) => s.type === 'stack').map((s) => s.height ?? s.blocks ?? 0));
 const ON = 0.45, OFF = 0.3;      // fraction of your calibrated big smile: start sliding above ON, stop below OFF
-const BLOCK_H = 0.075;           // block height, fraction of the canvas height
+const BLOCK_H = 0.052;           // block height, fraction of the canvas height (small, so more of the wall shows)
 const COLORS = [['#5cc0ff', '#2e94e6', '#1f6fb5'], ['#ffd54a', '#f2b400', '#c58f00'], ['#b99cff', '#8a6bef', '#5f45c4'], ['#7bd67a', '#3fae46', '#2c7f33'], ['#ff9fc4', '#ef6aa0', '#c24a7e']];
 
 export function tower(app, { cal, demo = false }) {
@@ -65,11 +67,12 @@ export function tower(app, { cal, demo = false }) {
   let stack = [{ x: 0.2, w: WIDE, c: 0 }];        // the base block
   let cur = null;                                // the moving block { x, w, dir, state }
   const falling = [];                            // cut-off pieces tumbling down
-  let camY = 0, placed = 0, misses = 0, finished = false, record = false;
+  let camY = 0, placed = 0, misses = 0, finished = false, record = false, over = '';
   const best = bestHeight();
   const height = () => stack.length - 1;
   function showCount() {
-    count.innerHTML = `<span>🧱 ${height()}</span>${best ? `<small>🏆 ${Math.max(best, height())}</small>` : ''}`;
+    count.innerHTML = `<span>🧱 ${height()}</span>${best ? `<small>🏆 ${Math.max(best, height())}</small>` : ''}`
+      + `<small class="tower-lives" aria-label="${LIVES - misses} lives left">${'❤️'.repeat(LIVES - misses)}${'🤍'.repeat(misses)}</small>`;
   }
 
   const unsub = app.engine.onFrame((f) => {
@@ -90,7 +93,7 @@ export function tower(app, { cal, demo = false }) {
     // cut-off pieces tumble down past the tower
     for (const pc of falling) { pc.vy += dt * 14; pc.lvl -= pc.vy * dt; pc.rot += pc.spin * dt; }
     while (falling.length && falling[0].lvl < stack.length - 14) falling.shift();
-    const goalCam = Math.max(0, (stack.length - 5) * BLOCK_H);
+    const goalCam = Math.max(0, (stack.length - 10) * BLOCK_H); // scroll up only once the wall is 10 high
     camY += (goalCam - camY) * Math.min(1, dt * 3);
     if (!cur) return;
     if (cur.state === 'wait' && smiling) cur.state = 'slide';
@@ -215,8 +218,14 @@ export function tower(app, { cal, demo = false }) {
           showCount();
           if (best > 0 && height() > best && !record) { record = true; sfx.levelUp(); msg.textContent = 'New record! 🏆'; }
           else msg.textContent = res === 'perfect' ? 'Perfect!' : ['Nice!', 'Good!', 'Up it goes!'][placed % 3];
+          if (stack[stack.length - 1].w < THIN) { over = 'Too thin to build on!'; finished = true; }
         }
-      } else if (!autopilot) msg.textContent = 'Missed! Try again';
+      } else if (!autopilot) {
+        showCount();
+        if (misses >= LIVES) { over = 'Three misses!'; finished = true; }
+        else msg.textContent = `Missed! ${LIVES - misses === 1 ? 'Last try' : 'Try again'}`;
+      }
+      if (finished) { cur = null; return got; }
       // Next block only once you've relaxed.
       await sleep(1000);
       while (alive && smiling) await sleep(50);
@@ -258,8 +267,9 @@ export function tower(app, { cal, demo = false }) {
     await playBlocks(Infinity);
     fin.hidden = true;
     if (!alive) return;
-    msg.textContent = '';
-    await sleep(800);
+    if (over) { msg.textContent = `${over} Game over`; await sleep(2200); }
+    else { msg.textContent = ''; await sleep(800); }
+    if (!alive) return;
     const summary = { height: height(), best, record, misses, width: stack[stack.length - 1].w / WIDE, level };
     const progress = recordGame('stack', summary);
     app.go('results', { game: 'stack', summary, progress });
