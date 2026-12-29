@@ -5,7 +5,12 @@
 // Score per hole: 3 points at par (1 putt, or 2 round a wall), one less for each extra putt, at
 // least 1 for getting it in, 0 if skipped.
 // Gentle on volume: any aah at normal speaking level counts.
-import { waitTap } from '../ui/ready.js';
+// Drawn in 3D like a comic album (js/games/golf-view.js): the camera sits behind the ball and follows it,
+// swinging round after a wall. The clifftop behind goes out of focus when play starts.
+// With { demo: true } the guide face shows one putt first, in grey, then PLAY appears.
+import { waitTap, demoMode } from '../ui/ready.js';
+import { createCharacter } from '../ui/character.js';
+import { createGolfView } from '../games/golf-view.js';
 import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
@@ -16,12 +21,12 @@ import { createLevelBar } from '../ui/levelbar.js';
 import { sfx } from '../ui/sound.js';
 
 const W = 300, H = 520, TEE = 480, TOP = 40;
-// Dark flag with yellow stripes: stands out from the green by shade and texture, not just colour.
-export const FLAG_PATTERN = '<pattern id="flagstripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#1d2433"/><rect width="5" height="10" fill="#ffd23f"/></pattern>';
 
-export function golf(app, { cal }) {
+export function golf(app, { cal, demo = false }) {
   const G = CONFIG.golf, A = CONFIG.aah;
   const gate = voiceGate(cal, app.engine);
+  // (On the demo page, ?level=3 tries a higher level, for testing: walls start at level 2.)
+  const level = (globalThis.FACEVOX_DEMO && Number(new URLSearchParams(location.search).get('level'))) || gameLevel('golf');
   const pxPerS = (TEE - TOP) / G.fieldS;
   let dir = { x: 0, y: -1 }; // direction of the next putt
   let origin = { x: W / 2, y: TEE }; // where the ball is now (the tee, or where it stopped on a crazy-golf hole)
@@ -47,42 +52,35 @@ export function golf(app, { cal }) {
   };
   const unit = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.x - a.x) / L, y: (b.y - a.y) / L }; };
   // The hole gets a little smaller as the player's Golf level rises.
-  const tol = Math.max(0.25, G.toleranceS - 0.04 * (gameLevel('golf') - 1));
+  const tol = Math.max(0.25, G.toleranceS - 0.04 * (level - 1));
   const tolPx = tol * pxPerS;
 
   const el = h(`
     <section class="screen golf">
-      <div class="golf-top"><div class="counter" id="hole"></div><div class="golf-shots" id="shots" aria-live="polite"></div><button class="round-btn golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button></div>
-      <div class="golf-field">
-        <svg viewBox="0 0 ${W} ${H}" class="green" aria-hidden="true">
-          <defs><pattern id="stripes" width="60" height="60" patternUnits="userSpaceOnUse">
-            <rect width="60" height="30" fill="#5cc46a"/><rect y="30" width="60" height="30" fill="#52b860"/></pattern>
-            <pattern id="bricks" width="24" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#e07a3f"/><path d="M0 6H24M12 0V6M0 6V12M24 6V12" stroke="#a8532a" stroke-width="2"/></pattern>
-            ${FLAG_PATTERN}</defs>
-          <rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="60" fill="url(#stripes)" stroke="#3d9a4a" stroke-width="6"/>
-          <circle id="zone" r="${Math.max(tolPx, 22)}" fill="#fff59a" opacity=".55" stroke="#fff" stroke-width="4" stroke-dasharray="8 8" class="golf-zone"/>
-          <g id="wall" style="display:none"><rect id="wallside" fill="#8a4b2a"/><rect id="walltop" fill="url(#bricks)" stroke="#5e3118" stroke-width="3" rx="5"/></g>
-          <circle id="cupring" r="21" fill="#fff"/>
-          <circle id="cup" r="16" fill="#1d3b22"/>
-          <g id="flag"><line x1="0" y1="0" x2="0" y2="-70" stroke="#fff" stroke-width="4"/><path d="M0 -70 L40 -58 L0 -46Z" fill="url(#flagstripes)" stroke="#1d2433" stroke-width="2"/></g>
-          <line id="aim" x1="${W / 2}" x2="${W / 2}" y1="${TEE}" y2="${TEE}" stroke="#fff" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
-          <circle id="aimdot" cx="${W / 2}" cy="${TEE}" r="9" fill="none" stroke="#fff" stroke-width="4" opacity="0"/>
-          <rect x="${W / 2 - 22}" y="${TEE - 4}" width="44" height="12" rx="6" fill="#3d9a4a"/>
-          <circle id="ball" cx="${W / 2}" cy="${TEE}" r="12" fill="#fff" stroke="#9aa9b6" stroke-width="2"/>
-        </svg>
-        <div class="golf-dial" id="dialwrap"></div>
-        <div id="lbwrap" class="golf-lb"></div>
+      <div class="golf-top"><h2 class="golf-hole" id="hole"></h2></div>
+      <div class="golf-stage">
+        <div class="golf-back" aria-hidden="true"><img src="media/golf-cliffs.jpg" alt=""><img class="soft" src="media/golf-cliffs-soft.jpg" alt=""></div>
+        <canvas aria-label="Golf green"></canvas>
+        <div class="golf-shots" id="shots" aria-live="polite"></div>
+        <button class="golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button>
+        <div class="golf-guide" id="guide" hidden><div id="gface"></div></div>
       </div>
-      <p class="feedback big" id="msg"></p>
+      <div class="golf-bar">
+        <div id="dialwrap"></div>
+        <div id="lbwrap" class="golf-lb"></div>
+        <p class="feedback golf-say" id="msg"></p>
+      </div>
     </section>`);
   app.root.append(el);
+  document.body.classList.add('comic');
   const q = (s) => $(el, s);
-  const ball = q('#ball'), aim = q('#aim'), aimdot = q('#aimdot'), cup = q('#cup'), flag = q('#flag'), zone = q('#zone');
   const dial = createDial({ period: G.fieldS, size: 'small' });
   q('#dialwrap').append(dial.el);
   const lb = createLevelBar();
   q('#lbwrap').append(lb.el);
   const fb = new Feedback(q('#msg'), 2000);
+  let view = null;
+  let ballAt = { x: W / 2, y: TEE };
 
   let alive = true, cur = null;
   const unsub = app.engine.onFrame((f) => {
@@ -92,37 +90,20 @@ export function golf(app, { cal }) {
 
   function track(s, f) {
     const voiced = gate.voiced(f);
-    if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.lastVoiced = f.now; fb.text(''); aimdot.setAttribute('opacity', 1); }
+    if (s.phase === 'waiting' && voiced) { s.phase = 'voicing'; s.lastVoiced = f.now; fb.text('Aah…'); }
     if (s.phase !== 'voicing') return;
     if (voiced) {
       s.lastVoiced = f.now;
       s.ms += f.dt;
     }
-    const p = at(s.ms / 1000);
-    aim.setAttribute('opacity', 1);
-    aim.setAttribute('x2', p.x); aim.setAttribute('y2', p.y);
-    aimdot.setAttribute('cx', p.x); aimdot.setAttribute('cy', p.y);
+    view.setAim(origin, at(s.ms / 1000), true);
     dial.update(s.ms / 1000, voiced ? 'good' : 'low');
     if (f.now - s.lastVoiced > A.endAfterSilenceMs) s.phase = 'ended';
   }
 
-  const cupring = q('#cupring');
   let holePos = null;
-  function setHole(p) {
-    holePos = p;
-    for (const n of [cup, cupring, zone]) { n.setAttribute('cx', p.x); n.setAttribute('cy', p.y); }
-    flag.setAttribute('transform', `translate(${p.x} ${p.y})`);
-    flag.style.opacity = 1;
-  }
-  function setWall(wl) {
-    wall = wl;
-    const g = q('#wall');
-    g.style.display = wl ? '' : 'none';
-    if (!wl) return;
-    // a brick wall with a darker front face, for a 3D look
-    const top = q('#walltop'), side = q('#wallside');
-    for (const [n, dy] of [[top, 0], [side, 8]]) { n.setAttribute('x', wl.x); n.setAttribute('y', wl.y + dy); n.setAttribute('width', wl.w); n.setAttribute('height', wl.h); }
-  }
+  function setHole(p) { holePos = p; view.setHole(p, tolPx); }
+  function setWall(wl) { wall = wl; view.setWall(wl); }
   function placeHole(sec, angleDeg) {
     const a = (angleDeg * Math.PI) / 180;
     origin = { x: W / 2, y: TEE };
@@ -144,41 +125,48 @@ export function golf(app, { cal }) {
     if (!wall || !blocked(origin, holePos)) { dir = unit(origin, holePos); return 'hole'; }
     dir = unit(origin, corner); return 'corner';
   }
-  // A faint arrow from the ball shows which way the next putt will go.
+  // A few faint dashes from the ball show which way the next putt will go.
   function showGuide() {
-    aim.setAttribute('x1', origin.x); aim.setAttribute('y1', origin.y);
-    aim.setAttribute('x2', origin.x + dir.x * 60); aim.setAttribute('y2', origin.y + dir.y * 60);
-    aim.setAttribute('opacity', 0.45);
-    aimdot.setAttribute('cx', origin.x); aimdot.setAttribute('cy', origin.y); aimdot.setAttribute('opacity', 0);
+    view.setAim(origin, { x: origin.x + dir.x * 85, y: origin.y + dir.y * 85 }, false);
   }
+  // The camera looks along the shot. From in front of a wall it takes in both the gap and the flag.
+  function look(goal, snap) { view.lookTowards(goal === 'hole' ? [holePos] : [corner, holePos], snap); }
   // Ball on the tee for a new hole.
   function teeUp() {
-    ball.setAttribute('cx', W / 2); ball.setAttribute('cy', TEE); ball.setAttribute('r', 12); ball.style.opacity = 1;
     origin = { x: W / 2, y: TEE };
-    for (const [k, v] of [['x1', W / 2], ['y1', TEE], ['x2', W / 2], ['y2', TEE]]) aim.setAttribute(k, v);
-    aimdot.setAttribute('cx', W / 2); aimdot.setAttribute('cy', TEE); aimdot.setAttribute('opacity', 0);
+    ballAt = origin;
+    view.setBall(origin);
+    view.hideAim();
     dial.update(0);
+    look(aimNext(), true);
   }
-  // Shot counter: one dot per putt so far, plus the number.
+  // Shot counter.
   const shotsEl = q('#shots');
-  const showShots = (n) => { shotsEl.innerHTML = n ? `<span class="golf-dots">${'●'.repeat(Math.min(n, 8))}</span> ${n} ${n === 1 ? 'shot' : 'shots'}` : ''; };
-  async function roll(to, sink) {
+  const showShots = (n) => { shotsEl.textContent = n ? `${n} ${n === 1 ? 'shot' : 'shots'}` : ''; };
+  async function roll(to, sink, goal = 'hole') {
     sfx.putt();
-    const t0 = performance.now(), dur = 1000;
+    fb.text('');
+    view.hideAim();
+    const from = origin, dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const t0 = performance.now(), dur = 900 + dist * 3; // longer putts roll for longer
+    if (goal === 'hole') view.liftFlag(true); // the pin comes out for a putt, so it never hides the ball
     for (;;) {
-      const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - (1 - k) ** 3; // ease out, like a ball slowing
-      ball.setAttribute('cx', origin.x + (to.x - origin.x) * e);
-      ball.setAttribute('cy', origin.y + (to.y - origin.y) * e);
+      if (!alive) return;
+      const k = Math.min(1, (performance.now() - t0) / dur), e = sink ? (1 - (1 - 0.8 * k) ** 2) / 0.96 : 1 - (1 - k) ** 3; // slows as it rolls, but drops in with a little speed left
+      ballAt = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+      view.setBall(ballAt);
+      // Going round a wall, the camera starts to swing towards the hole as the ball comes past.
+      if (goal === 'corner' && k > 0.4) view.lookTowards([holePos]); else view.setReach(holePos);
       if (k >= 1) break;
-      await sleep(16);
+      await tick();
     }
     if (sink) {
       sfx.plop();
-      flag.style.opacity = 0;
-      for (let r = 12; r > 3; r -= 1) { ball.setAttribute('r', r); await sleep(25); }
-      ball.style.opacity = 0;
+      const d0 = performance.now();
+      for (let k = 0; k < 1 && alive;) { k = Math.min(1, (performance.now() - d0) / 280); view.setBall(to, k); await tick(); }
     }
   }
+  const tick = () => new Promise((r) => requestAnimationFrame(r));
 
   // Skip: a tap leaves the hole (never needed; it's there if a hole is getting tiresome).
   const skipBtn = q('#skip');
@@ -196,6 +184,9 @@ export function golf(app, { cal }) {
     showShots(0);
     while (alive) {
       const goal = aimNext();
+      look(goal, false);
+      view.liftFlag(false);
+      dial.update(0);
       showGuide();
       fb.text(shots === 0 ? (dogleg ? 'Aah round the wall' : 'Aah to putt') : goal === 'hole' ? (dogleg && shots === 1 ? 'Now to the hole!' : 'Again!') : 'Keep going');
       await sleep(shots === 0 ? 600 : 1200);
@@ -215,7 +206,7 @@ export function golf(app, { cal }) {
       const target = Math.hypot(holePos.x - origin.x, holePos.y - origin.y) / pxPerS;
       const sink = goal === 'hole' && Math.abs(sec - target) <= tol;
       const to = sink ? holePos : at(sec);
-      await roll(to, sink);
+      await roll(to, sink, goal);
       if (sink) { skipBtn.hidden = true; if (shots === 1) sfx.levelUp(); else sfx.yay(); return shots; }
       origin = to; // the ball stays where it stopped
       if (goal === 'hole') { sfx.miss(); fb.text(sec < target ? 'A bit longer' : 'A bit shorter'); await sleep(1500); }
@@ -225,23 +216,66 @@ export function golf(app, { cal }) {
     return 0;
   }
 
+  // The demo: the guide face says 'aah' (Sarah-Jane's voice) while the aim line grows; it stops, and the ball rolls in.
+  const aahSound = demo ? new Audio('media/sarah-aah.mp3') : null;
+  async function runDemo() {
+    const endDemo = demoMode(el);
+    const face = createCharacter('player');
+    q('#gface').replaceWith(face.el);
+    q('#guide').hidden = false;
+    placeHole(2.7, 0);
+    teeUp();
+    showGuide();
+    face.update({});
+    await sleep(1100); if (!alive) return;
+    fb.text('Aah…');
+    aahSound.play().catch(() => {});
+    const t0 = performance.now();
+    for (let sec = 0; sec < 2.7;) {
+      await tick(); if (!alive) return;
+      sec = Math.min(2.7, (performance.now() - t0) / 1000);
+      face.update({ open: Math.min(1, sec * 2) * (0.9 + 0.05 * Math.sin(performance.now() / 90)) });
+      view.setAim(origin, at(sec), true);
+      dial.update(sec, 'good');
+    }
+    aahSound.pause();
+    face.update({});
+    fb.text('Stop!');
+    await sleep(600); if (!alive) return;
+    await roll(holePos, true); if (!alive) return;
+    face.update({ smileL: 1, smileR: 1 });
+    fb.text('In!');
+    await sleep(1600);
+    q('#guide').hidden = true;
+    endDemo();
+    fb.text('');
+  }
+
   // 'Hole in one!', 'Hole in 2!', ... however many putts it took.
-  const holeIn = (n) => (n === 1 ? 'Hole in one! 🎉' : n ? `Hole in ${n}!` : 'Next hole');
+  const holeIn = (n) => (n === 1 ? 'Hole in one!' : n ? `Hole in ${n}!` : 'Next hole');
 
   (async () => {
-    q('#hole').innerHTML = `Hole 1 <small>of ${G.holes.length}</small>`;
+    try { view = await createGolfView(q('.golf-stage')); } catch (e) { console.error(e); fb.text('Sorry, 3D is not available here'); return; }
+    if (!alive) { view.dispose(); return; }
+    q('#hole').textContent = demo ? 'Golf' : `Hole 1 of ${G.holes.length}`;
     placeHole(G.holes[0], G.angles[0] || 0);
     teeUp();
-    // Start button sits up on the green, centred, clear of the tee and the first hole.
-    await waitTap(q('.golf-field'));
+    if (demo) {
+      await runDemo();
+      if (!alive) return;
+      q('#hole').textContent = `Hole 1 of ${G.holes.length}`;
+      placeHole(G.holes[0], G.angles[0] || 0);
+      teeUp();
+    }
+    await waitTap(q('.golf-stage'));
     if (!alive) return;
+    view.focus(true);
     let score = 0, holesInOne = 0;
     const holes = [];
     // From Golf level 2, some holes become crazy-golf holes (round a wall).
-    const lvl = gameLevel('golf');
-    const doglegs = lvl >= 3 ? [1, 3, 4] : lvl >= 2 ? [2, 4] : [];
+    const doglegs = level >= 3 ? [1, 3, 4] : level >= 2 ? [2, 4] : [];
     for (let i = 0; i < G.holes.length && alive; i++) {
-      q('#hole').innerHTML = `Hole ${i + 1} <small>of ${G.holes.length}</small>`;
+      q('#hole').textContent = `Hole ${i + 1} of ${G.holes.length}`;
       const dog = doglegs.includes(i);
       const made = await playHole(i, dog ? (i % 2 ? 1 : -1) : 0);
       if (!alive) return;
@@ -259,5 +293,5 @@ export function golf(app, { cal }) {
     app.go('results', { game: 'golf', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); };
+  return () => { alive = false; unsub(); document.body.classList.remove('comic'); if (aahSound) aahSound.pause(); if (view) view.dispose(); };
 }
