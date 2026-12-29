@@ -19,6 +19,7 @@ body.comic .demo-banner { background: var(--card); color: var(--pen); border: 3p
 /* The cats, each in an inked panel: red for the one you copy, green for you */
 .comic-cat svg { display: block; width: 100%; height: 100%; }
 .cc-cat { height: 100%; }
+body.comic .cc-cat.nod svg { animation-duration: 1s; }
 body.comic .cc-stage { gap: .6rem; max-width: 32rem; }
 body.comic .cc-side { padding: 0; gap: 0; border: 4px solid var(--pen); border-radius: 0; overflow: hidden; align-items: stretch; background: var(--panel-c); transition: box-shadow .25s; }
 body.comic .cc-side.copy { --panel-c: #bd5444; }

@@ -179,8 +179,9 @@ function catSvg(id, kind) {
 
 // ---------- Movement
 const KEYS = ['smileL', 'smileR', 'open', 'frown', 'raise', 'pucker', 'tongue', 'turn'];
-const SPRING = { bouncy: { k: 270, d: 17 }, calm: { k: 150, d: 24.5 }, still: { k: 1, d: 1 } };
-const DIP_MS = 130; // the little dip before a big move ("anticipation")
+const SPRING = { bouncy: { k: 42, d: 8.4 }, calm: { k: 150, d: 24.5 }, still: { k: 1, d: 1 } };
+// Unhurried on purpose (Fiona, 29 Dec): each face takes the best part of a second to form, so it can be followed.
+const DIP_MS = 320; // the little dip before a big move ("anticipation")
 const REDUCED = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 export function createComicCat(kind = 'sandy', { label = '', motion = 'bouncy', cls = '' } = {}) {
@@ -281,16 +282,16 @@ export function createComicCat(kind = 'sandy', { label = '', motion = 'bouncy', 
     cur[k] += vel[k] * dt;
   }
   function step(dt) {
-    if (next && now >= dipUntil) { goal.squash = 0; vel.squash -= 9; apply(next); next = null; }
+    if (next && now >= dipUntil) { goal.squash = 0; vel.squash -= 2; apply(next); next = null; }
     const S = SPRING[motion], h = dt / 1000 / 4;
     for (let i = 0; i < 4; i++) {
-      for (const k of KEYS) k === 'turn' ? spring(k, h, 120, 21) : spring(k, h, S.k, S.d);
+      for (const k of KEYS) k === 'turn' ? spring(k, h, 30, 10.5) : spring(k, h, S.k, S.d);
       spring('lookX', h, 200, 26); spring('lookY', h, 200, 26);
-      spring('squash', h, 420, motion === 'bouncy' ? 20 : 40);
-      spring('ears', h, motion === 'bouncy' ? 170 : 110, motion === 'bouncy' ? 9 : 20);
+      spring('squash', h, 90, motion === 'bouncy' ? 12 : 19);
+      spring('ears', h, motion === 'bouncy' ? 34 : 60, motion === 'bouncy' ? 5.5 : 15);
       // The tongue and whiskers are the loosest parts: flung by the other movement, then they settle.
-      goal.flop = motion === 'bouncy' ? clamp((vel.tongue + vel.smileL - vel.pucker) * 0.12, -1, 1) : 0;
-      spring('flop', h, 210, 8);
+      goal.flop = motion === 'bouncy' ? clamp((vel.tongue + vel.smileL - vel.pucker) * 0.25, -1, 1) : 0;
+      spring('flop', h, 50, 4.5);
     }
   }
 

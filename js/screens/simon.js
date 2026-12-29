@@ -20,12 +20,14 @@ import { createComicCat } from '../ui/comic-cats.js';
 import { celebration } from '../ui/art.js';
 import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
-import { MOVES, MOVE_INFO, faceRaw, quantile, buildCalibration, createReader, extend, startLength, MAX_LENGTH, TRIES } from '../games/simon-logic.js';
+import { MOVES, MOVE_INFO, faceRaw, quantile, buildCalibration, createReader, extend, startLength, moveSettled, movePeak, MAX_LENGTH, TRIES } from '../games/simon-logic.js';
 
 const NOTES = [392, 494, 587, 698]; // one gentle note per move
 const note = (m) => tone({ freq: NOTES[MOVE_INFO[m].note], dur: 0.4, type: 'triangle', vol: 0.2 });
-const SHOW_MS = 1500, GAP_MS = 700;  // the copy cat holds each face this long, then relaxes
-const HINT_MS = 9000;               // after this long without a move, the needed move gently pulses
+// The pace (Fiona, 29 Dec): players need time to recognise a face and then more time to make it, so
+// everything the cat does is slow and well spaced, and nothing the player does is timed.
+const SHOW_MS = 3400, GAP_MS = 1600; // the copy cat shows each face this long, then relaxes
+const HINT_MS = 12000;              // after this long without a move, the needed move gently pulses
 
 // A pose for the face from move strengths (0..1 each).
 const poseFrom = (s) => ({ smileL: s.smile || 0, smileR: s.smile || 0, raise: Math.max(s.brows || 0, (s.lion || 0) * 0.5), pucker: s.kiss || 0, tongue: s.lion || 0 });
@@ -76,7 +78,7 @@ export function simon(app) {
         cancelAnimationFrame(anim);
         const from = turn, t0 = performance.now();
         const step = (now) => {
-          const k = Math.min(1, (now - t0) / 450);
+          const k = Math.min(1, (now - t0) / 900);
           turn = from + (target - from) * (1 - (1 - k) * (1 - k));
           draw();
           if (k < 1 && alive) anim = requestAnimationFrame(step);
@@ -162,6 +164,7 @@ export function simon(app) {
     await waitForFace();
     guidePose({}); turnTo(TURN); yourCatIsYou(); focus('you');
     say.textContent = 'Relax your face…';
+    await sleep(1800); // time to read it and settle
     const restVals = await collect(1600, (r) => r);
     rest = Object.fromEntries(MOVES.map((m) => [m, quantile(restVals.map((r) => r[m]), 0.5)]));
     if (!alive) return;
@@ -184,25 +187,20 @@ export function simon(app) {
       yourCatWatches(); turnTo(0);
       say.innerHTML = `Watch:<br><b>${info.name}</b>`;
       guidePose(info.face); focus('copy'); pads[m].classList.add('teach'); note(m);
-      await sleep(1600);
+      await sleep(SHOW_MS + 400);
       if (!alive) return;
       // ...then it keeps the face and turns to watch you do it.
       turnTo(TURN); yourCatIsYou(); focus('you');
       say.innerHTML = `Now you:<br><b>${info.name}</b>`;
-      // Up to 7 s, but moves on as soon as you've held a clear move for a moment.
-      const vals = await collect(7000, (r) => r[m] - rest[m], {
-        stopEarly: (v, t) => {
-          if (t < 2000) return false;
-          const best = Math.max(...v);
-          const recent = v.slice(-20);
-          return best > 0.12 && recent.length >= 20 && recent.every((x) => x > best * 0.6);
-        },
+      // Up to 20 s to get started, but moves on as soon as you've held a clear move for a moment.
+      const vals = await collect(20000, (r) => r[m] - rest[m], {
+        stopEarly: (v, t) => t > 2000 && moveSettled(v),
       });
       pads[m].classList.remove('teach');
-      peaks[m] = rest[m] + quantile(vals, 0.9);
+      peaks[m] = rest[m] + movePeak(vals);
       guidePose({}); focus(null);
       say.textContent = 'And relax';
-      await sleep(1400);
+      await sleep(2600);
     }
     el.classList.remove('cc-learning'); phaseEl.hidden = true;
     cal = buildCalibration(rest, peaks);
@@ -234,7 +232,7 @@ export function simon(app) {
     turnTo(0); guidePose({}); focus('copy'); yourCatWatches();
     say.textContent = 'Watch the cat';
     drawSeq(seq);
-    await sleep(900);
+    await sleep(2000);
     for (let i = 0; i < seq.length && alive; i++) {
       const m = seq[i];
       guidePose(MOVE_INFO[m].face); light(m, SHOW_MS); note(m); drawSeq(seq, i + 1);
@@ -259,7 +257,7 @@ export function simon(app) {
       if (got !== seq[i]) {
         sfx.miss();
         say.textContent = 'Not quite';
-        await sleep(1500);
+        await sleep(2800);
         return false;
       }
       drawSeq(seq, 0, i + 1, true);
@@ -278,7 +276,7 @@ export function simon(app) {
     party.innerHTML = celebration(text);
     party.hidden = false;
     sfx.yay();
-    await sleep(2000);
+    await sleep(2800);
     party.hidden = true; party.innerHTML = '';
   }
 
@@ -291,23 +289,23 @@ export function simon(app) {
     // Two cats: the left one shows the faces, then turns to watch the right one (you) copy them.
     const face = copyCat(), me = youCat();
     $(el, '#dcopy').replaceChildren(face.el); $(el, '#dyou').replaceChildren(me.el);
-    const seq = ['smile', 'brows', 'lion'];
+    const seq = ['smile', 'lion']; // two are enough to get the idea at this pace
     dsay.innerHTML = 'This cat shows some faces…';
     for (const m of seq) {
       if (!alive) return;
-      face.update(MOVE_INFO[m].face); await sleep(1300); face.update({}); await sleep(600);
+      face.update(MOVE_INFO[m].face); await sleep(SHOW_MS - 400); face.update({}); await sleep(GAP_MS);
     }
     if (!alive) return;
     dsay.innerHTML = 'This cat is <b>you</b>.<br>Copy the faces back.';
     face.update({ turn: TURN, look: { x: 0.5, y: 0 } });
-    await sleep(900);
+    await sleep(2600);
     for (const m of seq) {
       if (!alive) return;
-      me.update(MOVE_INFO[m].face); await sleep(1100); me.update({}); await sleep(700);
+      me.update(MOVE_INFO[m].face); await sleep(2600); me.update({}); await sleep(1400);
     }
     if (!alive) return;
     dsay.innerHTML = 'Relax after each one.';
-    face.update({}); await sleep(2000);
+    face.update({}); await sleep(3000);
     endDemo();
     box.hidden = true; demoOn = false;
     app.store.saveProfile({ simonSeen: true });
@@ -327,11 +325,11 @@ export function simon(app) {
     const left = MOVES.filter((m) => !cal.moves.includes(m));
     if (left.length && !cal.fallback) {
       say.innerHTML = `We'll leave out<br><b>${left.map((m) => MOVE_INFO[m].name).join(', ')}</b> today`;
-      await sleep(2600);
+      await sleep(4000);
     }
     reader = createReader(cal);
     padsEl.classList.add('compact'); // the key of faces gets smaller once the game starts
-    await bigLine('How many faces<br>can you copy?', 2600);
+    await bigLine('How many faces<br>can you copy?', 3600);
     if (!alive) return;
     let seq = [];
     for (let i = 0; i < startLength(level); i++) seq = extend(seq, cal.moves);
@@ -339,7 +337,7 @@ export function simon(app) {
     let first = true;
     while (alive) {
       roundEl.textContent = '';
-      await bigLine(roundTitle(seq.length, first), 1500);
+      await bigLine(roundTitle(seq.length, first), 2600);
       first = false;
       if (!alive) return;
       await showSeq(seq);
@@ -354,7 +352,7 @@ export function simon(app) {
         if (seq.length >= MAX_LENGTH) break;
         seq = extend(seq, cal.moves);
       } else if (++tries >= TRIES) break;
-      else { say.textContent = 'Watch again'; drawSeq(seq); await sleep(1200); }
+      else { say.textContent = 'Watch again'; drawSeq(seq); await sleep(2400); }
     }
     if (!alive) return;
     mirror = false; focus(null);
