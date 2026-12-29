@@ -18,7 +18,7 @@ rm -rf "$out/js/muscles"            # the face-muscles page isn't part of any de
 case $game in
   aah)   media="aah-intro.mp4 aah-short.mp4" ;;
   smile) media="smile-intro.mp4 smile-short.mp4" ;;
-  golf)  media="sarah-aah.mp3 golf-cliffs.jpg golf-cliffs-soft.jpg" ;;
+  golf)  media="sarah-aah.mp3 golf-cliffs.jpg golf-cliffs-soft.jpg golf-plants.webp" ;;
   *)     media="" ;;
 esac
 # (The two small video posters always come along: the code fetches both as it loads.)

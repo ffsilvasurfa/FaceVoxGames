@@ -1,16 +1,20 @@
 // The 3D view for Golf, drawn like a clear-line comic album: flat soft colours and even ink outlines.
-// Only the green, kerb, wall, hole, flag and ball are 3D (three.js). The clifftop behind is a painted
-// picture that goes out of focus when play starts (Fiona, 29 Dec), so the eye stays on the ball and
-// phones have little to draw: no lights, no shadows, no live blur (the soft picture is a ready-made copy).
+// Only the green, its stone walls, the cup, flag, ball and a few plants are 3D (three.js). The clifftop
+// behind is a painted picture that goes out of focus when play starts (Fiona, 29 Dec), so the eye stays on
+// the ball and phones have little to draw: all light and shade is painted in, with no lights, no shadow
+// maps and no live blur (the soft picture is a ready-made copy).
 //
-// Golf's own rules stay in "green units" (300 wide x 520 long, y = 0 at the far end); this file maps them
-// to 3D: 100 units = 1 metre-ish, x across, -z away from the tee.
+// Golf's own rules stay in "green units" (see golf-holes.js); this file maps them to 3D:
+// 100 units = 1 metre-ish, x across, -z away from the tee.
 import { clamp } from '../ui/dom.js';
+import { onGreen } from './golf-holes.js';
 
 const S = 100, W = 300, TEE = 480;
 const X = (x) => (x - W / 2) / S, Z = (y) => (y - TEE) / S;
 const INK = '#1b1a17', PAPER = '#fbf4e2';
-const BALL_R = 0.115, KERB_H = 0.17, KERB_W = 0.17, WALL_H = 0.34;
+const BALL_R = 0.115, CUP_R = 0.205, CUP_DEPTH = 0.32;
+const EDGE_W = 0.2, GROUND = -0.13;  // thickness of the stone edge, and the rough ground outside it
+const SUN = [-0.62, 0.62, -0.48];    // direction to the sun: high, from the far left (as in the painting)
 
 export async function createGolfView(stage) {
   const THREE = await import('../vendor/three.js');
@@ -37,144 +41,254 @@ export async function createGolfView(stage) {
   // Something lying flat on the green, just above it (`lift` keeps the layers apart).
   const lay = (geo, mat, lift, parent = scene) => { const m = add(geo, mat, 0, lift, 0, parent); m.rotation.x = -Math.PI / 2; return m; };
 
-  // ---------- The green: mown stripes, with a low stone kerb round it ----------
-  const G0 = { x0: 10, x1: W - 10, y0: 10, y1: 510, r: 38 };
-  // Points round a rounded rectangle, `out` units outside the edge of the green.
-  function outline(out) {
-    const pts = [], r = G0.r + out, n = 9;
-    const corners = [[G0.x1 - G0.r, G0.y0 + G0.r, -90], [G0.x1 - G0.r, G0.y1 - G0.r, 0], [G0.x0 + G0.r, G0.y1 - G0.r, 90], [G0.x0 + G0.r, G0.y0 + G0.r, 180]];
-    for (const [cx, cy, a0] of corners) for (let i = 0; i <= n; i++) {
-      const a = (a0 + (i / n) * 90) * Math.PI / 180;
-      pts.push([X(cx + Math.cos(a) * r), Z(cy + Math.sin(a) * r)]);
-    }
-    pts.push(pts[0]);
-    return pts;
-  }
-  {
-    const pts = outline(2), pos = [], uv = [];
-    const cx = X(W / 2), cz = Z(260);
-    const put = ([x, z]) => { pos.push(x, 0, z); uv.push(x / 2.8 + 0.5, -z / 1.3); };
-    for (let i = 0; i < pts.length - 1; i++) { put([cx, cz]); put(pts[i + 1]); put(pts[i]); }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
-    const grass = tex(16, 128, (g) => { g.fillStyle = '#8fb062'; g.fillRect(0, 0, 16, 64); g.fillStyle = '#86a75a'; g.fillRect(0, 64, 16, 64); }, true);
-    add(geo, new THREE.MeshBasicMaterial({ map: grass, side: THREE.DoubleSide }));
-  }
-  // A strip of stones joining two outlines at two heights. Ink joints and edges are drawn in the picture.
-  const stones = (light) => tex(512, 64, (g, w, hh) => {
-    g.fillStyle = light; g.fillRect(0, 0, w, hh);
-    g.strokeStyle = INK; g.lineWidth = 5;
-    let x = 0; const sizes = [120, 88, 134, 76, 94];
-    sizes.forEach((s, i) => {
-      if (i % 2) { g.fillStyle = 'rgba(120,100,70,.14)'; g.fillRect(x, 0, s, hh); }
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, hh); g.stroke(); x += s;
-    });
-    g.lineWidth = 9; g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(0, hh - 2); g.lineTo(w, hh - 2); g.stroke();
-  }, true);
-  const kerbTop = new THREE.MeshBasicMaterial({ map: stones('#dccfae'), side: THREE.DoubleSide });
-  const kerbSide = new THREE.MeshBasicMaterial({ map: stones('#b8a785'), side: THREE.DoubleSide });
-  function strip(a, ya, b, yb, mat) {
-    const pos = [], uv = [];
-    let run = 0;
-    for (let i = 0; i < a.length - 1; i++) {
-      const L = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]), u0 = run / 1.5, u1 = (run + L) / 1.5; run += L;
-      const A = [a[i][0], ya, a[i][1]], B = [a[i + 1][0], ya, a[i + 1][1]], C = [b[i][0], yb, b[i][1]], D = [b[i + 1][0], yb, b[i + 1][1]];
-      pos.push(...A, ...B, ...C, ...B, ...D, ...C);
-      uv.push(u0, 0, u1, 0, u0, 1, u1, 0, u1, 1, u0, 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
-    add(geo, mat);
-  }
-  const inner = outline(0), outer = outline(KERB_W * S);
-  strip(inner, 0, inner, KERB_H, kerbSide);
-  strip(inner, KERB_H, outer, KERB_H, kerbTop);
-  strip(outer, KERB_H, outer, -0.12, kerbSide);
+  const geoOf = (pos, uv, col) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    if (uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+    if (col) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    return g;
+  };
+  // Repeatable "random" numbers, so a hole looks the same each time.
+  const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-  // ---------- Crazy-golf wall: red brick with a pale coping ----------
-  const wallGrp = new THREE.Group(); wallGrp.visible = false; scene.add(wallGrp);
-  const brickTex = (w, hh, cols) => tex(w, hh, (g) => {
-    g.fillStyle = '#b9543b'; g.fillRect(0, 0, w, hh);
-    g.strokeStyle = INK; g.lineWidth = 4;
-    const rows = 3, bh = hh / rows, bw = w / cols;
-    for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
-      const x = (c + (r % 2 ? 0.5 : 0)) * bw;
-      if ((c * 3 + r * 5) % 4 === 0) { g.fillStyle = 'rgba(60,20,10,.16)'; g.fillRect(x, r * bh, bw, bh); }
-      g.strokeRect(x, r * bh, bw, bh);
+  // ---------- Surfaces: a little grain in the grass, chips and scratches in the stone ----------
+  const speckle = (base, marks) => tex(256, 256, (g) => {
+    const r = dice(77); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    for (const [n, style, w, len, tilt] of marks) {
+      g.strokeStyle = style; g.lineWidth = w; g.lineCap = 'round';
+      for (let i = 0; i < n; i++) { const x = r() * 256, y = r() * 256, l = len * (0.5 + r()), t = tilt + (r() - 0.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); }
+    }
+  }, true);
+  const turfMat = new THREE.MeshBasicMaterial({ map: speckle('#859b4f', [[240, '#7b9148', 2, 5, 1.5], [120, '#8fa558', 2, 4, 1.5]]) });
+  const roughMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: speckle('#8d9150', [[120, '#6c743a', 3, 13, 1.5], [70, '#a3a45f', 3, 11, 1.5]]) });
+  const shadeMat = flat('#667f3d', { side: THREE.DoubleSide });
+  const stoneMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: speckle('#ffffff', [[70, '#d9d3c8', 3, 6, 0.4], [26, '#8f8676', 2, 13, 0.5]]) });
+
+  // ---------- Dry-stone walls: every stone is its own chunky block with a chamfered top ----------
+  const STONE = [[211, 192, 160], [201, 181, 148], [189, 171, 140], [178, 164, 140]].map((c) => { const k = new THREE.Color(`rgb(${c})`); return [k.r, k.g, k.b]; });
+  function stonework() {
+    const pos = [], uv = [], col = [], hull = [];
+    const quad = (a, b, c, d, tone, k, u) => { // k = how much light it gets, u = which way the chips run
+      for (const p of [a, b, c, a, c, d]) { pos.push(...p); uv.push(p[u] * 0.9 + tone[3], (u === 1 ? p[0] + p[2] : p[2]) * 0.9); col.push(tone[0] * k, tone[1] * k, tone[2] * k); }
+    };
+    const light = (a, b, c) => { // stepped, like flat comic colouring
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...n) || 1;
+      const d = (n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2]) / L;
+      return d > 0.5 ? 1 : d > 0.15 ? 0.7 : d > -0.3 ? 0.5 : 0.38;
+    };
+    const box = (f, y0, y1, out) => { // f = four [x, z] corners, clockwise from above
+      const cx = (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4, cz = (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4;
+      const push = (p, d) => { const x = p[0] - cx, z = p[1] - cz, L = Math.hypot(x, z) || 1; return [p[0] + x / L * d, p[1] + z / L * d]; };
+      const g = f.map((p) => push(p, out));
+      return { lo: g.map((p) => [p[0], y0, p[1]]), hi: g.map((p) => [p[0], y1, p[1]]), push };
+    };
+    return {
+      stone(f, y0, y1, r, cap) {
+        const base = STONE[Math.floor(r() * STONE.length)], v = 0.92 + r() * 0.14, tone = [base[0] * v, base[1] * v, base[2] * v, r()];
+        const c = cap ? 0.022 : 0.012, { lo, hi } = box(f, y0, y1 - c, 0), top = box(f, y0, y1, -c * 1.5).hi;
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          quad(lo[i], lo[j], hi[j], hi[i], tone, light(lo[i], lo[j], hi[j]), 1);
+          quad(hi[i], hi[j], top[j], top[i], tone, Math.min(0.94, light(hi[i], hi[j], top[j]) + 0.12), 1);
+        }
+        quad(top[0], top[1], top[2], top[3], tone, cap ? 1.06 : 0.9, 0);
+        const h = box(f, y0 - 0.012, y1 + 0.008, 0.014);
+        const face = (a, b, d, e) => { for (const p of [a, b, d, a, d, e]) hull.push(...p); };
+        for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face(h.lo[i], h.lo[j], h.hi[j], h.hi[i]); }
+        face(...h.hi); face(h.lo[3], h.lo[2], h.lo[1], h.lo[0]);
+      },
+      build(parent) { add(geoOf(pos, uv, col), stoneMat, 0, 0, 0, parent); add(geoOf(hull), inkHull, 0, 0, 0, parent); },
+    };
+  }
+
+  // ---------- Plants and rocks just outside the wall (cut-outs that always face the camera) ----------
+  const plantImg = new Image(); plantImg.src = 'media/golf-plants.webp';
+  await plantImg.decode().catch(() => {});
+  const plantTex = new THREE.CanvasTexture(plantImg); plantTex.colorSpace = THREE.SRGBColorSpace;
+  const plantMat = new THREE.MeshBasicMaterial({ map: plantTex, alphaTest: 0.45, side: THREE.DoubleSide });
+  const plantGeo = [0, 1, 2, 3].map((i) => { // tall grass, daisies, rocks, bush
+    const g = new THREE.PlaneGeometry(1, 0.75), a = g.getAttribute('uv');
+    for (let k = 0; k < a.count; k++) a.setXY(k, (a.getX(k) + (i % 2)) / 2, (a.getY(k) * 0.975 + 0.004 + (i < 2 ? 1 : 0)) / 2);
+    return g;
+  });
+  let plants = [];
+
+  // ---------- A hole: turf with a real cup cut in it, stone edge, rough ground, and maybe a wall across ----------
+  const course = new THREE.Group(); scene.add(course);
+  let made = null;
+  function setCourse(c) {
+    if (made === c) return;
+    made = c;
+    for (const m of [...course.children]) { course.remove(m); if (!plantGeo.includes(m.geometry)) m.geometry.dispose(); }
+    plants = [];
+    const r = dice(1234), P = c.outline.map((p) => [X(p.x), Z(p.y)]), n = P.length;
+    let area = 0;
+    P.forEach((p, i) => { const q = P[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; });
+    if (area < 0) P.reverse(); // always clockwise seen from above
+    const N = P.map((_, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); return [dz / L, -dx / L]; });
+    const off = (i, d) => [P[i][0] + N[i][0] * d, P[i][1] + N[i][1] * d];
+
+    const shape = new THREE.Shape(), cup = new THREE.Shape(), hx = X(c.hole.x), hz = Z(c.hole.y);
+    P.forEach((_, i) => { const [x, z] = off(i, 0.05); if (i) shape.lineTo(x, -z); else shape.moveTo(x, -z); });
+    for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, x = hx + Math.cos(a) * CUP_R, y = -hz + Math.sin(a) * CUP_R; if (i) cup.lineTo(x, y); else cup.moveTo(x, y); }
+    shape.holes.push(cup);
+    lay(new THREE.ShapeGeometry(shape), turfMat, 0, course);
+
+    // Flat bands following the edge: the wall's shadow on the turf, then rough grass and its ink line outside.
+    const band = (d0, d1, y, mat) => {
+      const pos = [], uv = [];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n, q = [off(i, d0(i)), off(j, d0(j)), off(j, d1(j)), off(i, d1(i))];
+        for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(q[k][0], y, q[k][1]); uv.push(q[k][0], q[k][1]); }
+      }
+      add(geoOf(pos, uv), mat, 0, 0, 0, course);
+    };
+    const facing = (i) => Math.max(0, (N[i][0] * SUN[0] + N[i][1] * SUN[2]) / 0.784);
+    band(() => 0.02, (i) => -(0.035 + 0.15 * facing(i)), 0.004, shadeMat);
+    const bump = (i) => 0.68 + 0.08 * Math.sin(i * 0.9) + 0.05 * Math.sin(i * 0.37 + 2);
+    band(() => 0.02, bump, GROUND, roughMat);
+    band(() => 0.02, (i) => bump(i) + 0.025, GROUND - 0.02, flat(INK, { side: THREE.DoubleSide }));
+
+    // The stone edge: two courses and a cap that overhangs a little.
+    const cum = [0];
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const total = cum[n];
+    const along = (s, d) => {
+      s = ((s % total) + total) % total;
+      let i = Math.min(n - 1, Math.floor(s / total * n)); while (cum[i] > s) i--; while (cum[i + 1] < s) i++;
+      const t = (s - cum[i]) / (cum[i + 1] - cum[i]), a = off(i, d), b = off((i + 1) % n, d);
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    const S1 = stonework(), gap = 0.007;
+    const row = (d0, d1, y0, y1, size, cap) => {
+      const lens = []; let sum = 0;
+      while (sum < total) { const l = size * (0.7 + r() * 0.7); lens.push(l); sum += l; }
+      let s = 0;
+      for (const l0 of lens) {
+        const l = l0 * total / sum, j = () => (r() - 0.5) * 0.02;
+        S1.stone([along(s + gap, d0 + j()), along(s + l - gap, d0 + j()), along(s + l - gap, d1 + j()), along(s + gap, d1 + j())], y0, y1 + j() * 0.6, r, cap);
+        s += l;
+      }
+    };
+    row(0.01, EDGE_W, GROUND, -0.01, 0.34);
+    row(0, EDGE_W, 0, 0.085, 0.27);
+    row(0.005, EDGE_W, 0.095, 0.165, 0.3);
+    row(-0.02, EDGE_W + 0.02, 0.175, 0.24, 0.27, true);
+
+    if (c.wall) { // crazy golf: the same stones, three courses high, straight across
+      const w = c.wall, x0 = X(w.x), x1 = X(w.x + w.w), z0 = Z(w.y), z1 = Z(w.y + w.h);
+      for (const [y0, y1, d, size, cap] of [[0, 0.11, 0, 0.33], [0.12, 0.225, 0, 0.29], [0.235, 0.335, 0, 0.34], [0.345, 0.415, 0.025, 0.36, true]]) {
+        const k = Math.max(3, Math.round((x1 - x0) / size)), cuts = Array.from({ length: k + 1 }, (_, i) => x0 - d + (x1 - x0 + 2 * d) * (i + (i && i < k ? (r() - 0.5) * 0.5 : 0)) / k);
+        for (let i = 0; i < k; i++) {
+          const j = () => (r() - 0.5) * 0.02;
+          S1.stone([[cuts[i] + gap, z0 - d + j()], [cuts[i + 1] - gap, z0 - d + j()], [cuts[i + 1] - gap, z1 + d + j()], [cuts[i] + gap, z1 + d + j()]].reverse(), y0, y1, r, cap);
+        }
+      }
+      // its shadow falls towards you and to the right
+      const sx = 0.2, sz = 0.16, y = 0.006;
+      add(geoOf([[x0, z1], [x0 + sx, z1 + sz], [x1 + sx, z1 + sz], [x0, z1], [x1 + sx, z1 + sz], [x1, z1], [x1, z0], [x1, z1], [x1 + sx, z1 + sz], [x1, z0], [x1 + sx, z1 + sz], [x1 + sx, z0 + sz]].flatMap(([x, z]) => [x, y, z])), shadeMat, 0, 0, 0, course);
+    }
+    S1.build(course);
+
+    // Plants: never on the near side, where they would stand between you and the ball.
+    const clearOf = ([x, z]) => P.every((p) => Math.hypot(p[0] - x, p[1] - z) > EDGE_W + 0.1);
+    for (let s = 0.2, k = 0; s < total; s += 0.26 + r() * 0.34, k++) {
+      const i = Math.min(n - 1, Math.floor(s / total * n)), at = off(i, EDGE_W + 0.13 + r() * 0.1);
+      if (N[i][1] > 0.35 || !clearOf(at)) continue;
+      const kind = [0, 3, 1, 3, 2, 0, 3, 1][k % 8], size = [0.6, 0.62, 0.72, 0.78][kind] * (0.85 + r() * 0.35);
+      const m = add(plantGeo[kind], plantMat, at[0], GROUND + 0.375 * size - 0.01, at[1], course);
+      m.scale.set(r() < 0.5 && kind !== 1 ? -size : size, size, 1);
+      plants.push(m);
+    }
+  }
+
+  // ---------- The cup, its landing zone and the flag ----------
+  const holeGrp = new THREE.Group(); scene.add(holeGrp);
+  const zone = lay(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 0.008, holeGrp);
+  function setZone(r) { // a pale dashed ring round the cup: stop anywhere in it and the ball drops
+    if (zone.userData.r === r) return;
+    zone.userData.r = r;
+    if (zone.material.map) zone.material.map.dispose();
+    zone.material.map = tex(256, 256, (g) => {
+      g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fillStyle = 'rgba(238,226,150,.42)'; g.fill();
+      g.setLineDash([26, 21.5]); g.lineWidth = 7; g.strokeStyle = PAPER; g.beginPath(); g.arc(128, 128, 121, 0, 7); g.stroke();
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(128, 128, (CUP_R + 0.012) / r * 128, 0, 7); g.fill(); // clear of the cup itself
+    });
+    zone.material.needsUpdate = true;
+  }
+  // A real sunken cup: a white liner at the lip, then earth falling into shadow, darkest on the sun's side.
+  const cupTex = tex(512, 128, (g, w, hh) => {
+    const sunAt = Math.atan2(SUN[0], SUN[2]) / (Math.PI * 2) * w; // cylinder: u = 0 faces +z, turning to +x
+    const bands = ['#8c7650', '#6c5a3d', '#4b3f2d', '#2f281e', INK];
+    for (let x = 0; x < w; x++) {
+      const k = 0.5 + 0.5 * Math.cos((x - sunAt) / w * Math.PI * 2); // 1 on the shaded side
+      let y = 0; const step = (1 - 0.6 * k) * 13;
+      for (const b of bands) { g.fillStyle = b; g.fillRect(x, y, 1, hh); y += step; }
+      g.fillStyle = k > 0.62 ? '#cfc6b0' : '#fffaf0'; g.fillRect(x, 0, 1, 14);
+      g.fillStyle = INK; g.fillRect(x, 13, 1, 4);
     }
   });
-  let wallMade = '';
-  function setWall(w) {
-    wallGrp.visible = !!w;
-    if (!w) return;
-    const key = [w.x, w.y, w.w, w.h].join();
-    if (key === wallMade) return;
-    wallMade = key;
-    clear(wallGrp);
-    const lx = w.w / S, lz = w.h / S, cx = X(w.x + w.w / 2), cz = Z(w.y + w.h / 2), t = 0.022;
-    const front = new THREE.MeshBasicMaterial({ map: brickTex(512, 110, 6) }), end = new THREE.MeshBasicMaterial({ map: brickTex(100, 110, 1) });
-    add(new THREE.BoxGeometry(lx, WALL_H, lz), [end, end, ink, ink, front, front], cx, WALL_H / 2, cz, wallGrp);
-    add(new THREE.BoxGeometry(lx + 2 * t, WALL_H + 2 * t, lz + 2 * t), inkHull, cx, WALL_H / 2, cz, wallGrp);
-    add(new THREE.BoxGeometry(lx + 0.05, 0.055, lz + 0.07), flat('#e3d6b6'), cx, WALL_H + 0.03, cz, wallGrp);
-    add(new THREE.BoxGeometry(lx + 0.05 + 2 * t, 0.055 + 2 * t, lz + 0.07 + 2 * t), inkHull, cx, WALL_H + 0.03, cz, wallGrp);
-    const shade = lay(new THREE.PlaneGeometry(lx, 0.16), flat('#6d8b48'), 0.004, wallGrp);
-    shade.position.x = cx; shade.position.z = Z(w.y + w.h) + 0.08;
-  }
+  add(new THREE.CylinderGeometry(CUP_R, CUP_R * 0.96, CUP_DEPTH, 48, 1, true), new THREE.MeshBasicMaterial({ map: cupTex, side: THREE.BackSide }), 0, -CUP_DEPTH / 2, 0, holeGrp);
+  lay(new THREE.CircleGeometry(CUP_R, 40), ink, -CUP_DEPTH, holeGrp);
+  lay(new THREE.RingGeometry(CUP_R - 0.002, CUP_R + 0.016, 48), ink, 0.012, holeGrp);
+  // the turf dips a little towards the cup: shade on the sun's side, a bright lip opposite
+  const lipAt = Math.atan2(SUN[2], -SUN[0]); // direction away from the sun, in the flat ring's own plane
+  lay(new THREE.RingGeometry(CUP_R + 0.016, CUP_R + 0.046, 40, 1, lipAt - 1.25, 2.5), flat('#c3d08b'), 0.0115, holeGrp);
+  lay(new THREE.RingGeometry(CUP_R + 0.016, CUP_R + 0.05, 40, 1, lipAt + Math.PI - 1.3, 2.6), flat('#667f3d'), 0.0115, holeGrp);
 
-  // ---------- The hole, its landing zone and the flag ----------
-  const holeGrp = new THREE.Group(); scene.add(holeGrp);
-  const zone = lay(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(256, 256, (g) => {
-    g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fillStyle = 'rgba(236,186,72,.75)'; g.fill();
-    g.setLineDash([31, 22]); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
-  }) }), 0.008, holeGrp);
-  lay(new THREE.CircleGeometry(0.21, 40), flat(PAPER), 0.012, holeGrp);
-  lay(new THREE.CircleGeometry(0.18, 40), ink, 0.016, holeGrp);
   const flag = new THREE.Group(); holeGrp.add(flag);
-  add(new THREE.CylinderGeometry(0.02, 0.02, 1, 10), flat(PAPER), 0, 0.5, 0, flag);
-  add(new THREE.CylinderGeometry(0.036, 0.036, 1.03, 10), inkHull, 0, 0.515, 0, flag);
+  const OCHRE = '#e8b23a';
+  [[-0.3, 0.22, PAPER], [0.22, 0.34, INK], [0.34, 0.5, OCHRE], [0.5, 0.62, INK], [0.62, 1.04, PAPER]].forEach(([y0, y1, c]) => add(new THREE.CylinderGeometry(0.021, 0.021, y1 - y0, 10), flat(c), 0, (y0 + y1) / 2, 0, flag));
+  add(new THREE.CylinderGeometry(0.034, 0.034, 1.37, 10), inkHull, 0, 0.38, 0, flag);
+  add(new THREE.SphereGeometry(0.036, 12, 8), ink, 0, 1.07, 0, flag);
   // Dark flag with ochre squares: stands out from the green by shade and pattern, not just colour.
-  add(new THREE.PlaneGeometry(0.44, 0.264), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: tex(200, 120, (g) => {
-    g.fillStyle = '#e8b23a'; g.fillRect(0, 0, 200, 120); g.fillStyle = INK;
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) if ((r + c) % 2) g.fillRect(c * 40, r * 40, 40, 40);
-    g.strokeStyle = INK; g.lineWidth = 12; g.strokeRect(0, 0, 200, 120);
-  }) }), 0.24, 0.86, 0, flag);
+  const cloth = new THREE.PlaneGeometry(0.48, 0.3, 12, 1);
+  { const p = cloth.getAttribute('position'); for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 0.24) / 0.48; p.setY(i, p.getY(i) * (1 - 0.12 * u) + 0.022 * Math.sin(u * 5.2)); } }
+  add(cloth, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: tex(256, 160, (g) => {
+    g.fillStyle = OCHRE; g.fillRect(0, 0, 256, 160); g.fillStyle = INK;
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) if ((r + c) % 2 === 0) g.fillRect(c * 64, r * 80, 64, 80);
+    g.fillStyle = 'rgba(70,40,0,.22)'; g.fillRect(104, 0, 62, 160); // a fold in the cloth
+    g.strokeStyle = INK; g.lineWidth = 11; g.strokeRect(0, 0, 256, 160);
+  }) }), 0.255, 0.88, 0, flag);
+  // The pole's shadow across the turf, away from the sun.
+  const poleShade = add(geoOf((() => {
+    const L = 0.92, dx = -SUN[0] / 0.784, dz = -SUN[2] / 0.784, w = 0.018, a = CUP_R + 0.05, P = (d, s) => [dx * d - dz * s, 0.0118, dz * d + dx * s];
+    return [P(a, -w), P(a, w), P(L, w), P(a, -w), P(L, w), P(L, -w)].flat();
+  })()), shadeMat, 0, 0, 0, holeGrp);
   let hole = { x: 150, y: 100 }, flagUp = 0, flagGoal = 0;
   function setHole(p, tolPx) {
     hole = p;
     holeGrp.position.set(X(p.x), 0, Z(p.y));
-    zone.userData.r = Math.max(tolPx, 26) / S;
+    setZone(Math.max(tolPx, 27) / S);
     flagUp = flagGoal = 0;
   }
 
-  // ---------- The aim line: paper-coloured dashes with an ink edge, and a ring at the tip ----------
-  const dashMat = flat(PAPER, { transparent: true }), dashInk = flat(INK, { transparent: true });
-  const dashes = Array.from({ length: 34 }, () => {
-    const g = new THREE.Group(); g.visible = false; scene.add(g);
-    lay(new THREE.PlaneGeometry(0.075, 0.15), dashInk, 0.02, g);
-    lay(new THREE.PlaneGeometry(0.043, 0.118), dashMat, 0.024, g);
-    return g;
-  });
+  // ---------- The aim line: ink dashes that follow the curve, and a ring at the tip ----------
+  const dashMat = flat(INK, { transparent: true });
+  const dashGeo = new THREE.CapsuleGeometry(0.02, 0.085, 3, 8);
+  const dashes = Array.from({ length: 36 }, () => { const m = lay(dashGeo, dashMat, 0.02); m.rotation.order = 'YXZ'; m.scale.z = 0.3; m.visible = false; return m; });
   const tip = new THREE.Group(); tip.visible = false; scene.add(tip);
   lay(new THREE.CircleGeometry(0.15, 32), ink, 0.028, tip);
   lay(new THREE.CircleGeometry(0.12, 32), flat(PAPER), 0.032, tip);
   lay(new THREE.CircleGeometry(0.05, 24), flat('#b9543b'), 0.036, tip);
-  // From `a` towards `b`. `live` is your aah growing the line; otherwise it is the faint guide.
-  function setAim(a, b, live) {
-    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), gap = 19, ang = Math.atan2(-dx, -dy);
-    dashMat.opacity = dashInk.opacity = live ? 1 : 0.5;
-    dashes.forEach((d, i) => {
-      const s = 24 + i * gap;
-      d.visible = s < L - (live ? 10 : 0);
-      if (!d.visible) return;
-      d.position.set(X(a.x + dx / L * s), 0, Z(a.y + dy / L * s));
-      d.rotation.y = ang;
+  // `at(d)` gives the point d units along the putt; the line is L long. `live` is your aah growing it;
+  // otherwise it is the faint guide.
+  function setAim(at, L, live) {
+    dashMat.opacity = live ? 1 : 0.55;
+    dashes.forEach((m, i) => {
+      const s = 24 + i * 17;
+      m.visible = s < L - (live ? 12 : 0);
+      if (!m.visible) return;
+      const a = at(s - 4), b = at(s + 4), p = at(s);
+      m.position.set(X(p.x), 0.02, Z(p.y));
+      m.rotation.y = Math.atan2(a.x - b.x, a.y - b.y);
     });
+    const b = at(L);
     tip.visible = live && L > 8;
     tip.position.set(X(b.x), 0, Z(b.y));
   }
-  function hideAim() { dashes.forEach((d) => { d.visible = false; }); tip.visible = false; }
+  function hideAim() { dashes.forEach((m) => { m.visible = false; }); tip.visible = false; }
 
   // ---------- The ball ----------
   const ballGrp = new THREE.Group(); scene.add(ballGrp);
@@ -184,8 +298,18 @@ export async function createGolfView(stage) {
     for (let r = 1; r < 8; r++) { const n = Math.round(14 * Math.sin(r / 8 * Math.PI)) + 2; for (let i = 0; i < n; i++) { g.beginPath(); g.ellipse((i + (r % 2) / 2) * 256 / n, r * 16, 3 / Math.sin(r / 8 * Math.PI), 3, 0, 0, 7); g.fill(); } }
   }) }), 0, BALL_R, 0, ballGrp);
   const ballInk = add(new THREE.SphereGeometry(BALL_R * 1.13, 24, 18), inkHull, 0, BALL_R, 0, ballGrp);
-  const ballShade = lay(new THREE.CircleGeometry(BALL_R * 1.25, 28), flat('#5f7d3e'), 0.03, ballGrp);
-  ballShade.position.x = 0.05; ballShade.scale.set(1.15, 0.8, 1);
+  // Light and shade that stay put while the ball turns: a stepped crescent on the side away from the sun.
+  const crescent = add(new THREE.SphereGeometry(BALL_R * 1.006, 64, 48), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }), 0, BALL_R, 0, ballGrp);
+  {
+    const g = crescent.geometry, p = g.getAttribute('position'), c = [];
+    for (let i = 0; i < p.count; i++) {
+      const d = (p.getX(i) * (SUN[0] - 0.1) + p.getY(i) * SUN[1] + p.getZ(i) * (SUN[2] + 0.75)) / (BALL_R * 0.99);
+      c.push(0.24, 0.2, 0.16, d < -0.42 ? 0.5 : d < 0.02 ? 0.26 : 0);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 4));
+  }
+  const ballShade = lay(new THREE.CircleGeometry(BALL_R * 1.25, 28), flat('#5d7538'), 0.014, ballGrp);
+  ballShade.position.x = 0.06; ballShade.position.z = 0.035; ballShade.scale.set(1.15, 0.85, 1);
   let ball = { x: 150, y: TEE };
   const axis = new THREE.Vector3(), turn = new THREE.Quaternion();
   // `sink` 0..1 lowers the ball into the cup.
@@ -194,14 +318,15 @@ export async function createGolfView(stage) {
     if (L > 1e-5 && L < 1) { axis.set(dz / L, 0, -dx / L); turn.setFromAxisAngle(axis, L / BALL_R); ballMesh.quaternion.premultiply(turn); }
     ball = { ...p };
     ballGrp.position.set(X(p.x), 0, Z(p.y));
-    ballMesh.position.y = ballInk.position.y = BALL_R - sink * BALL_R * 2.6;
+    ballMesh.position.y = ballInk.position.y = crescent.position.y = BALL_R - sink * (CUP_DEPTH + BALL_R);
     // no shadow over the cup (it would seem to float)
-    ballShade.visible = sink === 0 && Math.hypot(p.x - hole.x, p.y - hole.y) > 24;
+    ballShade.visible = sink === 0 && Math.hypot(p.x - hole.x, p.y - hole.y) > 27;
     ballGrp.visible = sink < 1;
   }
 
   // ---------- Camera: behind the ball, looking along the shot; it follows with a gentle lag ----------
   // So a putt rolls away and gets smaller, then the camera catches up; after a wall it swings round.
+  let lift = 0, wantLift = 0; // climbs higher when stones stand between the camera and the ball
   let heading = 0, wantHeading = 0, reach = 3, wantReach = 3, fx = X(150), fz = Z(TEE);
   const angleTo = (a, b) => Math.atan2(b.x - a.x, a.y - b.y); // 0 = straight up the green, + = right
   // Look from the ball towards one or two places, keeping them all in the picture.
@@ -209,7 +334,11 @@ export async function createGolfView(stage) {
     const as = targets.map((t) => angleTo(ball, t));
     wantHeading = as.reduce((s, a) => s + a, 0) / as.length;
     wantReach = Math.max(...targets.map((t) => Math.hypot(t.x - ball.x, t.y - ball.y) / S));
-    if (snap) { heading = wantHeading; reach = wantReach; fx = X(ball.x); fz = Z(ball.y); }
+    let room = 0;
+    const w = made && made.wall, clear = (x, y) => onGreen(made.outline, { x, y }, 0) && !(w && x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h);
+    while (made && room < 100 && clear(ball.x - Math.sin(wantHeading) * room, ball.y + Math.cos(wantHeading) * room)) room += 5;
+    wantLift = clamp((85 - room) / 50, 0, 1);
+    if (snap) { lift = wantLift; heading = wantHeading; reach = wantReach; fx = X(ball.x); fz = Z(ball.y); }
   }
   // While rolling, the camera also draws closer as the ball nears its target.
   function setReach(p) { wantReach = Math.hypot(p.x - ball.x, p.y - ball.y) / S; }
@@ -221,11 +350,13 @@ export async function createGolfView(stage) {
     const turnBy = Math.atan2(Math.sin(wantHeading - heading), Math.cos(wantHeading - heading));
     heading += turnBy * (calm ? 1 : k(0.7));
     reach += (wantReach - reach) * k(0.8);
+    lift += (wantLift - lift) * k(0.7);
     const sx = Math.sin(heading), cz = -Math.cos(heading);
-    const back = 1.75 + 0.2 * reach, up = 1.15 + 0.28 * reach, ahead = 0.55 + 0.42 * reach;
+    const back = 1.75 + 0.2 * reach - 0.45 * lift, up = 1.15 + 0.28 * reach + 0.75 * lift, ahead = 0.55 + 0.42 * reach;
     camera.position.set(fx - sx * back, up, fz - cz * back);
-    camera.lookAt(fx + sx * ahead, 0, fz + cz * ahead);
-    flag.rotation.y = -heading; // the flag always shows its face
+    camera.lookAt(fx + sx * ahead, clamp(camera.aspect - 0.75, 0, 0.3) * 0.7, fz + cz * ahead);
+    flag.rotation.y = -heading; // the flag and plants always show their faces
+    for (const m of plants) m.rotation.y = -heading;
     // The far-off picture slides a little the other way, like a real view does.
     backs.style.transform = `translate3d(${(-clamp(heading / 0.9, -1, 1) * 11).toFixed(2)}%,0,0)`;
   }
@@ -248,25 +379,19 @@ export async function createGolfView(stage) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     resize();
     placeCamera(dt);
-    const r = (zone.userData.r || 0.3) * (calm ? 1 : 1 + 0.05 * Math.sin(now / 260));
+    const r = (zone.userData.r || 0.3) * (calm ? 1 : 1.03 + 0.03 * Math.sin(now / 260));
     zone.scale.set(r, r, 1);
     flagUp += (flagGoal - flagUp) * (1 - Math.exp(-dt / 0.15));
     flag.position.y = flagUp * 1.4;
     flag.visible = flagUp < 0.97;
+    poleShade.visible = flagUp < 0.3;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
-  function clear(grp) {
-    for (const m of [...grp.children]) {
-      grp.remove(m); m.geometry.dispose();
-      for (const mt of [].concat(m.material)) if (mt.map) { mt.map.dispose(); mt.dispose(); }
-    }
-  }
-
   return {
-    setHole, setWall, setAim, hideAim, setBall, lookTowards, setReach,
+    setCourse, setHole, setAim, hideAim, setBall, lookTowards, setReach,
     liftFlag(up) { flagGoal = up ? 1 : 0; },
     // Play starts: the clifftop goes softly out of focus.
     focus(on) { stage.classList.toggle('in-play', on); },
