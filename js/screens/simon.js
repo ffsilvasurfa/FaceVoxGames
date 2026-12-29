@@ -1,4 +1,4 @@
-// Copycat (was Smile Simon; renamed 19 Dec). Two line-drawn cats side by side, both on screen from
+// Copycat (was Smile Simon; renamed 19 Dec). Two comic-album cats side by side, both on screen from
 // the start: the cat on the left shows a short run of face moves, and the cat on the right is YOU
 // (it copies your face live, so you can always see what you're doing). While it's your turn, the
 // left cat turns slightly to watch your cat. Each time you copy the whole run, it grows by one move.
@@ -16,7 +16,7 @@
 // Faces appear only to teach (the left cat shows each move; your cat mirrors you).
 import { h, $, sleep } from '../ui/dom.js';
 import { recordGame, gameLevel } from '../progress.js';
-import { createInkFace, ACCENT, BLUSH_YOU } from '../ui/inkfaces.js';
+import { createComicCat } from '../ui/comic-cats.js';
 import { celebration } from '../ui/art.js';
 import { waitTap, demoMode } from '../ui/ready.js';
 import { sfx, tone } from '../ui/sound.js';
@@ -32,7 +32,9 @@ const poseFrom = (s) => ({ smileL: s.smile || 0, smileR: s.smile || 0, raise: Ma
 // Before today's calibration exists, your cat follows rough typical resting values, so it moves from the start.
 const ROUGH = { rest: { smile: 0.05, brows: 0.15, kiss: 0.12, lion: 0.05 }, span: 0.35 };
 const TURN = 1; // how far the copy cat turns to watch your cat
-const cat = (blush, label) => { const c = createInkFace('cat', { blush, label }); c.el.classList.add('cc-cat'); return c; };
+// The two cats (js/ui/comic-cats.js): the sandy one shows the faces with cartoon bounce, the blue one is you.
+const copyCat = () => createComicCat('sandy', { label: 'The cat to copy', motion: 'bouncy', cls: 'cc-cat' });
+const youCat = () => createComicCat('blue', { label: 'Your cat', motion: 'calm', cls: 'cc-cat' });
 
 export function simon(app) {
   const level = gameLevel('simon');
@@ -59,8 +61,9 @@ export function simon(app) {
   const phaseEl = $(el, '#phase');
   const say = $(el, '#say'), seqEl = $(el, '#seq'), padsEl = $(el, '#pads'), lost = $(el, '#lost'), party = $(el, '#party'), roundEl = $(el, '#round');
 
-  // The copy cat (blue blush) shows the moves; your cat (red blush) copies what the camera sees.
-  const guide = cat(ACCENT, 'The cat to copy'), you = cat(BLUSH_YOU, 'Your cat');
+  document.body.classList.add('comic'); // the comic album look, only while this game is open
+  // The copy cat shows the moves; your cat copies what the camera sees.
+  const guide = copyCat(), you = youCat();
   $(el, '#copycat').append(guide.el); $(el, '#yourcat').append(you.el);
   const copySide = $(el, '#copyside'), youSide = $(el, '#youside');
   // Each cat has a pose and a head turn; turns ease smoothly.
@@ -97,7 +100,7 @@ export function simon(app) {
   for (const m of MOVES) {
     const info = MOVE_INFO[m];
     const p = h(`<div class="simon-pad" data-m="${m}" style="--pad:${info.colour}" aria-label="${info.name}"><div class="sp-face"></div><div class="sp-name">${info.name}</div><div class="mc-bar"><div></div></div></div>`);
-    const f = createInkFace('cat', { label: info.name }); f.update(info.face); p.querySelector('.sp-face').append(f.el);
+    const f = createComicCat('sandy', { label: info.name, motion: 'still' }); f.update(info.face); p.querySelector('.sp-face').append(f.el);
     padsEl.append(p); pads[m] = p;
   }
   const light = (m, ms = 700) => { const p = pads[m]; if (!p) return; p.classList.add('lit'); setTimeout(() => p.classList.remove('lit'), ms); };
@@ -286,7 +289,7 @@ export function simon(app) {
     box.hidden = false;
     const endDemo = demoMode(el);
     // Two cats: the left one shows the faces, then turns to watch the right one (you) copy them.
-    const face = cat(ACCENT, 'The cat to copy'), me = cat(BLUSH_YOU, 'Your cat');
+    const face = copyCat(), me = youCat();
     $(el, '#dcopy').replaceChildren(face.el); $(el, '#dyou').replaceChildren(me.el);
     const seq = ['smile', 'brows', 'lion'];
     dsay.innerHTML = 'This cat shows some faces…';
@@ -360,5 +363,5 @@ export function simon(app) {
     app.go('results', { game: 'simon', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); g.stop(); y.stop(); };
+  return () => { alive = false; document.body.classList.remove('comic'); unsub(); g.stop(); y.stop(); };
 }

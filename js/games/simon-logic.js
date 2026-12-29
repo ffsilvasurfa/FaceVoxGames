@@ -15,10 +15,10 @@
 export const MOVES = ['smile', 'brows', 'kiss', 'lion'];
 
 export const MOVE_INFO = {
-  smile: { name: 'Smile', face: { smileL: 1, smileR: 1 }, colour: '#f7c948', note: 0 },
-  brows: { name: 'Eyebrows up', face: { raise: 1 }, colour: '#7cc6f2', note: 1 },
-  kiss: { name: 'Kiss', face: { pucker: 1 }, colour: '#f29bb5', note: 2 },
-  lion: { name: 'Lion face', face: { tongue: 1, raise: 0.5 }, colour: '#9ad67e', note: 3 },
+  smile: { name: 'Smile', face: { smileL: 1, smileR: 1 }, colour: '#e8bd55', note: 0 },
+  brows: { name: 'Eyebrows up', face: { raise: 1 }, colour: '#8fb4c9', note: 1 },
+  kiss: { name: 'Kiss', face: { pucker: 1 }, colour: '#e0978a', note: 2 },
+  lion: { name: 'Lion face', face: { tongue: 1, raise: 0.5 }, colour: '#9db878', note: 3 },
 };
 
 const avg = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;

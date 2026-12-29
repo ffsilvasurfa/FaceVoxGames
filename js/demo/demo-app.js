@@ -18,6 +18,7 @@ import { golf } from '../screens/golf.js';
 import { golfDemo } from '../screens/golf-demo.js';
 import { tower } from '../screens/tower.js';
 import { crossword } from '../screens/crossword.js';
+import { simon } from '../screens/simon.js';
 
 export const WEBSITE = 'https://facevoxgames.research.londonmet.ac.uk/';
 const PLACE = 'Put your phone or computer about an arm’s length away, at face height, in a quiet room.';
@@ -41,6 +42,12 @@ export const DEMOS = {
     privacy: 'This demo saves nothing. Your browser turns your spoken answers into text, which may use Google’s or Apple’s speech service. Nothing else leaves your device.',
     start: ['crossword', {}],
   },
+  // Not on the public demos list: a quick way to try Copycat (demos/copycat/).
+  copycat: {
+    title: 'Copycat', icon: '🐱', uses: '📷 Camera',
+    how: ['The sandy cat pulls some faces.', 'The blue cat is you. Copy the faces back.', 'Each time you get them right, there is one more to remember.'],
+    start: ['simon', {}],
+  },
   aah: {
     title: 'Aah Warm-up', icon: '😮', uses: '🎤 Microphone',
     how: ['Sarah-Jane, a speech and language therapist, explains the exercise in a short video.', 'Then it’s your turn: a long, steady “aah”.', 'The bar shows your voice, and the dial shows how long you held it.'],
@@ -55,7 +62,7 @@ export const DEMOS = {
 
 // Which calibration each game screen needs. A game opened without one calibrates (just that half) first.
 const NEEDS = { stack: 'face', smile: 'face', golf: 'voice', golfDemo: 'voice', aah: 'voice' };
-const SCREENS = { welcome, intro, calibrate, aah, smile, results, golf, golfDemo, stack: tower, crossword };
+const SCREENS = { welcome, intro, calibrate, aah, smile, results, golf, golfDemo, stack: tower, crossword, simon };
 
 const which = DEMOS[globalThis.FACEVOX_DEMO_GAME] ? globalThis.FACEVOX_DEMO_GAME : 'tower';
 const info = DEMOS[which];

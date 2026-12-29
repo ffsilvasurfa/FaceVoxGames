@@ -1,0 +1,74 @@
+/* Copycat in the comic album look (Fiona, 29 Dec): cream paper, even ink lines, flat soft colours.
+   Loaded after styles.css. Everything here is scoped to body.comic, which a game adds while it is open.
+   The first block is the shared comic look, kept the same as the one Golf brings (PR 43). */
+@font-face { font-family: "Balsamiq Sans"; font-weight: 700; font-display: swap; src: url("fonts/balsamiq-sans-latin-700-normal.woff2") format("woff2"); }
+body.comic { --paper: #f8f0dc; --pen: #1b1a17; --card: #fffaf0; background: var(--paper); color: var(--pen); font-family: "Balsamiq Sans", "Fredoka", system-ui, sans-serif; font-weight: 700; }
+html:has(body.comic) { background: #f8f0dc; }
+body.comic .exit-btn, body.comic .skip-btn { top: .6rem; border: 3px solid var(--pen); background: var(--card); color: var(--pen); box-shadow: none; }
+body.comic .bottom-nav { background: var(--card); border-top: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
+body.comic .bottom-nav button { color: #8b8371; }
+body.comic .bottom-nav button.active { color: var(--pen); background: #ecdfbf; box-shadow: none; }
+body.comic .play-gate { background: rgba(27, 26, 23, .16); backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.comic .play-title { color: var(--pen); background: var(--card); border: 3px solid var(--pen); padding: .3rem 1rem; text-shadow: none; text-transform: uppercase; }
+body.comic .play-btn { background: #2f8f4a; border: 5px solid var(--pen); box-shadow: 0 0 0 7px var(--card), 0 0 0 11px var(--pen); animation: none; }
+body.comic .play-btn svg { filter: none; }
+body.comic .play-btn span { text-shadow: none; }
+body.comic .play-btn:active { transform: scale(.97); box-shadow: 0 0 0 7px var(--card), 0 0 0 11px var(--pen); }
+body.comic .demo-banner { background: var(--card); color: var(--pen); border: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
+
+/* The cats, each in an inked panel: red for the one you copy, green for you */
+.comic-cat svg { display: block; width: 100%; height: 100%; }
+.cc-cat { height: 100%; }
+body.comic .cc-stage { gap: .6rem; max-width: 32rem; }
+body.comic .cc-side { padding: 0; gap: 0; border: 4px solid var(--pen); border-radius: 0; overflow: hidden; align-items: stretch; background: var(--panel-c); transition: box-shadow .25s; }
+body.comic .cc-side.copy { --panel-c: #bd5444; }
+body.comic .cc-side.you { --panel-c: #8dab66; }
+body.comic .cc-side > div { width: 100%; aspect-ratio: 316 / 372; transition: background .3s; }
+body.comic .cc-side figcaption { order: -1; padding: .3rem .2rem .25rem; border: 0; border-bottom: 4px solid var(--pen); border-radius: 0; background: var(--card); color: var(--pen); text-align: center; text-transform: uppercase; font-size: 1.45rem; line-height: 1.1; }
+/* Whose go it is: that panel keeps its full colour and gets a thick frame; the other one goes pale. */
+body.comic .cc-stage:has(.focus) .cc-side:not(.focus) > div { background: color-mix(in srgb, var(--panel-c) 40%, var(--paper)); }
+body.comic .cc-side.focus { background: var(--panel-c); box-shadow: 0 0 0 4px var(--pen); }
+body.comic .cc-side.copy.focus, body.comic .cc-side.you.focus { border-color: var(--pen); }
+body.comic .cc-side.focus figcaption { background: var(--pen); color: var(--card); }
+
+body.comic .simon-say { text-transform: uppercase; line-height: 1.15; min-height: 2.35em; display: flex; flex-direction: column; justify-content: center; }
+body.comic .simon-say.cc-title { color: var(--pen); }
+body.comic .cc-phase { border-radius: 0; background: var(--pen); color: var(--card); text-transform: uppercase; }
+body.comic .simon-seq { border-radius: 0; }
+body.comic .simon-seq .sq { border-radius: 0; border-color: var(--pen); background: var(--card); color: var(--pen); }
+body.comic .simon-seq .sq.shown, body.comic .simon-seq .sq.done { background: var(--pad); }
+body.comic .simon-seq.your-turn { background: #dfe6c8; box-shadow: 0 0 0 3px var(--pen) inset; }
+body.comic .simon-seq .sq.next { border-color: var(--pen); color: var(--pen); }
+body.comic .simon-pad { border: 3px solid var(--pen); border-radius: 0; background: var(--card); }
+body.comic .simon-pad.lit { background: var(--pad); box-shadow: 0 0 0 3px var(--pen); }
+body.comic .simon-pad .mc-bar { border-radius: 0; }
+body.comic .simon-pad .mc-bar div { border-radius: 0; }
+body.comic .simon-demo { background: var(--paper); justify-content: flex-start; padding-top: 5.4rem; }
+body.comic .simon-demo .bd-say { color: var(--pen); text-transform: uppercase; }
+body.comic .cc-stage.small .cc-side > div { width: 100%; }
+body.comic .slots-party { background: rgba(248, 240, 220, .8); }
+body.comic .simon .icon-btn { border: 3px solid var(--pen); background: var(--card); color: var(--pen); box-shadow: none; }
+/* One screen, no scrolling: the ? sits level with the ✕, and the key of faces is a neat block. */
+body.comic .simon .sdk-head { height: 0; min-height: 0; margin-top: -.6rem; }
+body.comic .simon #help { position: fixed; top: .6rem; right: .8rem; z-index: 5; width: 3.6rem; height: 3.6rem; }
+body.comic .simon-seq:empty { display: none; }
+/* The key of faces is always one row of four, so the big cats stay the main thing. */
+body.comic .simon-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; max-width: 32rem; }
+body.comic .simon-pads .simon-pad { border-radius: 0; border-width: 3px; padding: .2rem .1rem .35rem; }
+body.comic .simon-pads .simon-pad .sp-face .comic-cat { width: 3.6rem; height: 3.6rem; }
+body.comic .simon-pads .simon-pad .sp-name { font-size: .78rem; min-height: 2.2em; display: grid; place-items: center; }
+body.comic .simon-pad .mc-bar { background: #e6dcc3; }
+/* The panels give way first on short or wide screens, so the words and boxes always show above the menu. */
+body.comic .screen.simon { padding-bottom: 6.4rem; }
+body.comic .cc-stage { max-width: min(32rem, calc((100dvh - 33.5rem) * 1.7)); }
+@media (max-height: 760px) {
+  body.comic .cc-stage { max-width: min(32rem, calc((100dvh - 28rem) * 1.7)); }
+  body.comic .simon-say { font-size: 1.6rem; }
+  body.comic .simon-say.cc-title { font-size: 1.7rem; }
+  body.comic .simon-seq .sq { width: 2.4rem; height: 2.4rem; }
+  body.comic .simon-seq { min-height: 2.9rem; padding: .25rem; }
+  body.comic .simon-pads .simon-pad .sp-face .comic-cat { width: 2.7rem; height: 2.7rem; }
+  body.comic .cc-side figcaption { font-size: 1.15rem; border-bottom-width: 3px; }
+}
+/* Laptops have a larger base text size; bring it down here so the cats keep their room. */
+@media (min-width: 700px) and (max-height: 900px) { html:has(body.comic .simon) { font-size: 16px; } }
