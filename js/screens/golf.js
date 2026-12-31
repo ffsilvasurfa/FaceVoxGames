@@ -192,7 +192,7 @@ export function golf(app, { cal, demo = false }) {
   let goalAt = null; // what this putt is heading for: the hole, or an open end on the way
   function aimNext() {
     if (course.path) { route = pathRoute(); goalAt = holePos; return 'hole'; }
-    goalAt = [holePos, ...course.corners.slice().reverse()].find((p) => !blocked(origin, p) && Math.hypot(p.x - origin.x, p.y - origin.y) > 8) || course.corners[0];
+    goalAt = [holePos, ...course.corners.slice().reverse()].find((p) => !blocked(origin, p) && Math.hypot(p.x - origin.x, p.y - origin.y) > 14) || course.corners[0];
     route = traceRoll(course, origin, goalAt, MAX_ROLL);
     return goalAt === holePos ? 'hole' : 'corner';
   }
@@ -201,7 +201,7 @@ export function golf(app, { cal, demo = false }) {
   // The camera looks along the next stretch of the hole, or at the open end of a wall and what lies past it.
   function look(goal, snap) {
     if (course.path) { const left = route.target; view.lookTowards([route.at(Math.min(left, 230)), route.at(Math.min(left, 400))], snap); return; }
-    const next = course.corners[course.corners.indexOf(goalAt) + 1] || holePos;
+    const next = course.corners[(Math.floor(course.corners.indexOf(goalAt) / 3) + 1) * 3 + 1] || holePos; // past the next open end
     view.lookTowards(goal === 'hole' ? [holePos] : [goalAt, next], snap);
   }
   // Ball on the tee for a new hole.

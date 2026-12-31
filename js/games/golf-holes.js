@@ -82,7 +82,9 @@ export function wallHole(sides) {
   });
   const outline = [...right, ...cap(right[right.length - 1], left[left.length - 1], -1), ...left.reverse(), ...cap(left[left.length - 1], right[0], 1)];
   const walls = sides.map((side, i) => ({ side, x: side > 0 ? 128 : 10, y: TEE.y - first - gap * i, w: 162, h: 26 }));
-  const corners = walls.map((w) => ({ x: 150 - w.side * 76, y: w.y - 52 }));
+  // Where to aim when the hole is out of sight, from the tee onwards: before, level with and just past each open end.
+  // From anywhere on the green at least one of the next ones is in a straight line.
+  const corners = walls.flatMap((w) => [82, 13, -52].map((d) => ({ x: 150 - w.side * 84, y: w.y + d })));
   const last = sides[n - 1];
   return { outline: even(outline), walls, hole: { x: 150 + last * 66, y: walls[n - 1].y - 168 }, corners, hills: [], tunnel: null, height: () => 0 };
 }
