@@ -1292,6 +1292,8 @@ body.comic .golf.is-demo .dial, body.comic .golf.is-demo .levelbar { filter: gra
 .golf-steps .cloth { fill: #e6dcc3; }
 .golf-steps text { font-family: inherit; font-weight: 700; fill: var(--pen); }
 .golf-steps b { display: none; font-size: min(1.25rem, calc(var(--wide) * .05)); }
+.golf-steps.warm li:nth-child(n+3) svg { width: min(1.6rem, calc(var(--wide) * .046)); height: min(1.6rem, calc(var(--wide) * .046)); }
+.golf-steps:not(.warm) li:nth-last-child(n+10) { display: none; } /* once you are playing, just the nine flags */
 .golf-steps .now svg { width: min(2.8rem, calc(var(--wide) * .11)); height: min(2.8rem, calc(var(--wide) * .11)); opacity: 1; }
 .golf-steps .now b { display: block; }
 .golf-steps .now .cloth { fill: #f3bd3a; }

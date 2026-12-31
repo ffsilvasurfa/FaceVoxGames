@@ -1,32 +1,39 @@
 // The shape of each golf hole, in green units (100 = 1 unit in the 3D view; y gets smaller away from the tee).
-// A green is a closed outline with a stone wall round it. On an ordinary hole it winds, and the ball rolls
-// along the middle of the curve, so holding your aah for `sec` seconds always reaches the hole.
+// A green is a closed outline with a stone wall round it.
 export const TEE = { x: 150, y: 480 };
 export const EDGE = 30;            // how close to the stone wall the ball can get
 const STEP = 2;
 
-// A winding hole: `len` along the curve from tee to cup, `angle` its general direction and `bend` how much
-// it winds (degrees). Returns { outline, path, tee, cup, hole }: tee and cup are positions along `path`.
-export function windingHole(len, angle, bend) {
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// A hole you follow: the ball rolls along the middle of the curve, so your aah only has to be long enough.
+//   len    units along the curve from tee to cup
+//   legs   [[distance, heading], …]: where it is pointing (degrees, 0 = straight up, + = right) as you go along
+//   hills  [[distance of the top, how far it is from the foot to the top, height in 3D units], …]
+//   tunnel [start, end]: a stone tunnel over the green (keep the heading steady there)
+// Returns { outline, path, tee, cup, hole, hills, tunnel, height }: tee and cup are positions along `path`.
+export function pathHole({ len, legs, hills = [], tunnel = null, half: w0 = 74 }) {
   const rad = Math.PI / 180, before = 47, past = 54;
-  const swing = Math.max(200, len * 0.95);
-  const head = (s) => (angle + bend * Math.sin(Math.min(1, Math.max(0, s / len)) * len / swing * Math.PI * 2)) * rad;
+  const head = (s) => {
+    let i = 0; while (i < legs.length - 1 && legs[i + 1][0] < s) i++;
+    const a = legs[i], b = legs[i + 1];
+    if (!b || s <= a[0]) return a[1] * rad;
+    const t = (s - a[0]) / (b[0] - a[0]);
+    return lerp(a[1], b[1], t * t * (3 - 2 * t)) * rad;
+  };
   const walk = (from, to) => { // points along the middle, starting at the tee
     const d = Math.sign(to - from), pts = [{ ...TEE, s: 0 }];
     for (let s = 0; Math.abs(s) < Math.abs(to); s += d * STEP) {
       const p = pts[pts.length - 1], a = head(s);
-      pts.push({ x: p.x + d * STEP * Math.sin(a), y: p.y - d * STEP * Math.cos(a), s: s + d * STEP, a });
+      pts.push({ x: p.x + d * STEP * Math.sin(a), y: p.y - d * STEP * Math.cos(a), s: s + d * STEP });
     }
     return pts;
   };
+  len = Math.round(len / STEP) * STEP;
   const path = [...walk(0, -before).slice(1).reverse(), ...walk(0, len + past)];
   path.forEach((p) => { p.a = head(p.s); });
-  // Broad at the tee, a waist in the middle, and a round end for the cup.
-  const half = (s) => {
-    const k = Math.min(1, Math.max(0, s / (len + 25)));
-    const waist = Math.sin(k * Math.PI) ** 2 * Math.min(1, len / 200);
-    return 82 - 8 * k - 27 * waist;
-  };
+  // Broad at the tee, gently in and out along the way, and a round end for the cup.
+  const half = (s) => w0 + 8 * Math.cos(s / Math.max(40, len / Math.max(1, Math.round(len / 330))) * Math.PI * 2);
   const left = [], right = [];
   for (const p of path) {
     if (p.s < -5 || p.s > len + 25) continue;
@@ -40,30 +47,44 @@ export function windingHole(len, angle, bend) {
   const L = left.length - 1;
   const outline = [...right, ...cap(right[L], left[L]), ...left.reverse(), ...cap(left[L], right[0])];
   const at = (s) => path.findIndex((p) => Math.abs(p.s - s) <= STEP / 2);
-  const cup = at(Math.round(len / STEP) * STEP);
-  return { outline: even(outline), path, tee: at(0), cup, hole: { x: path[cup].x, y: path[cup].y } };
+  const cup = at(len);
+  const ridges = hills.map(([s, w, h]) => { const p = path[at(s)]; return { s, w, h, x: p.x, y: p.y, ux: Math.sin(p.a), uy: -Math.cos(p.a) }; });
+  let tun = null;
+  if (tunnel) {
+    const m = path[at(Math.round((tunnel[0] + tunnel[1]) / 2 / STEP) * STEP)];
+    tun = { s0: tunnel[0], s1: tunnel[1], x: m.x, y: m.y, a: m.a, long: tunnel[1] - tunnel[0], wide: half(m.s) };
+  }
+  return { outline: even(outline), path, tee: at(0), cup, hole: { x: path[cup].x, y: path[cup].y }, hills: ridges, tunnel: tun, height: heightOf(ridges) };
 }
 
-// Crazy golf: a broad green with a wall across it and the cup tucked behind. side: 1 = wall from the right, -1 = left.
-export function wallHole(side) {
-  const pts = [[150, 548], [235, 532], [262, 455], [256, 385], [284, 313], [287, 210], [278, 105], [222, 38], [140, 42], [74, 112], [32, 205], [20, 300], [44, 385], [40, 460], [70, 532]];
-  const f = (x) => (side > 0 ? x : 300 - x);
-  const ctrl = pts.map(([x, y]) => ({ x: f(x), y }));
-  if (side < 0) ctrl.reverse();
-  const outline = [], n = ctrl.length;
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [ctrl[(i + n - 1) % n], ctrl[i], ctrl[(i + 1) % n], ctrl[(i + 2) % n]];
-    for (let k = 0; k < 14; k++) {
-      const t = k / 14, c = (a, b, cc, d) => 0.5 * (2 * b + (cc - a) * t + (2 * a - 5 * b + 4 * cc - d) * t * t + (3 * b - a - 3 * cc + d) * t ** 3);
-      outline.push({ x: c(p0.x, p1.x, p2.x, p3.x), y: c(p0.y, p1.y, p2.y, p3.y) });
+// How high the ground is at a point. A hill is a smooth ridge straight across the green.
+function heightOf(hills) {
+  if (!hills.length) return () => 0;
+  return (x, y) => {
+    let h = 0;
+    for (const r of hills) {
+      const t = ((x - r.x) * r.ux + (y - r.y) * r.uy) / r.w;
+      if (t > -1 && t < 1) h += r.h * (0.5 + 0.5 * Math.cos(t * Math.PI));
     }
-  }
-  const x0 = 132, x1 = 290;
-  return {
-    outline: even(outline),
-    wall: { x: side > 0 ? x0 : 300 - x1, y: 300, w: x1 - x0, h: 26 },
-    hole: { x: f(226), y: 120 }, corner: { x: f(72), y: 250 },
+    return h;
   };
+}
+
+// Crazy golf: a long, broad green with walls across it, and the cup tucked behind the last one. The ball goes
+// straight and bounces off the stones. `sides`: which side each wall comes from (1 = right, -1 = left).
+export function wallHole(sides) {
+  const n = sides.length, gap = 250, first = 235, half = 124, top = TEE.y - first - gap * (n - 1) - 215;
+  const left = [], right = [], wob = (y) => 9 * Math.sin(y / 62);
+  for (let y = TEE.y + 24; y >= top + 50; y -= 8) { right.push({ x: 150 + half + wob(y), y }); left.push({ x: 150 - half + wob(y + 90), y }); }
+  const cap = (a, b, dir) => Array.from({ length: 23 }, (_, i) => { // a rounded-off square end
+    const t = (i + 1) / 24 * Math.PI, c = Math.cos(t), s = Math.sin(t), r = (v) => Math.sign(v) * Math.abs(v) ** 0.62;
+    return { x: (a.x + b.x) / 2 + (a.x - b.x) / 2 * r(c), y: a.y + dir * 78 * r(s) };
+  });
+  const outline = [...right, ...cap(right[right.length - 1], left[left.length - 1], -1), ...left.reverse(), ...cap(left[left.length - 1], right[0], 1)];
+  const walls = sides.map((side, i) => ({ side, x: side > 0 ? 128 : 10, y: TEE.y - first - gap * i, w: 162, h: 26 }));
+  const corners = walls.map((w) => ({ x: 150 - w.side * 76, y: w.y - 52 }));
+  const last = sides[n - 1];
+  return { outline: even(outline), walls, hole: { x: 150 + last * 66, y: walls[n - 1].y - 168 }, corners, hills: [], tunnel: null, height: () => 0 };
 }
 
 // The same closed outline with evenly spaced points.
@@ -96,3 +117,18 @@ export function onGreen(outline, p, margin = EDGE) {
   }
   return inside && near >= margin;
 }
+
+// ---------- The course: nine holes, each longer than most of the ones before it (Fiona, 31 Dec) ----------
+// An aah rolls the ball about 63 units a second. par = putts for full marks; take as many as you need.
+export const PRACTICE_HOLE = () => pathHole({ len: 170, legs: [[0, -14], [170, 16]] });
+export const COURSE = [
+  { par: 1, make: () => pathHole({ len: 120, legs: [[0, -24], [120, -8]] }) },
+  { par: 1, make: () => pathHole({ len: 270, legs: [[0, 24], [90, 24], [250, -22]] }) },
+  { par: 2, make: () => pathHole({ len: 430, legs: [[0, -30], [80, -30], [260, 38], [400, -12]] }) },
+  { par: 2, make: () => pathHole({ len: 480, legs: [[0, 10], [320, 10], [470, -28]], hills: [[215, 95, 0.5]] }) },
+  { par: 2, make: () => wallHole([1]) },
+  { par: 2, make: () => pathHole({ len: 600, legs: [[0, 32], [80, 32], [230, -10], [420, -10], [580, 30]], tunnel: [255, 365] }) },
+  { par: 3, make: () => pathHole({ len: 720, legs: [[0, -8], [310, -8], [450, 34], [710, 34]], hills: [[190, 90, 0.46], [570, 95, 0.54]] }) },
+  { par: 3, make: () => wallHole([-1, 1]) },
+  { par: 3, make: () => pathHole({ len: 900, legs: [[0, -34], [60, -34], [230, 12], [430, 12], [560, -14], [780, -14], [890, 20]], hills: [[330, 90, 0.5]], tunnel: [590, 700] }) },
+];

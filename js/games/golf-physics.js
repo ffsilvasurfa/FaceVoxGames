@@ -22,7 +22,7 @@ function nearest(outline, p) {
 //   max     how long the line is (it ends in the cup if the ball gets that far)
 //   target  the distance at which it drops into the cup, or null if this line misses it
 //   bounces [{ d, x, y }] where it hits the stones
-export function traceRoll({ outline, wall, hole }, from, to, length) {
+export function traceRoll({ outline, walls = [], hole }, from, to, length) {
   const L = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   let vx = (to.x - from.x) / L, vy = (to.y - from.y) / L, p = { ...from }, target = null;
   const pts = [p], bounces = [];
@@ -34,7 +34,7 @@ export function traceRoll({ outline, wall, hole }, from, to, length) {
       const nx = (p.x - near.x), ny = (p.y - near.y), l = Math.hypot(nx, ny) || 1, dot = (vx * nx + vy * ny) / l;
       if (dot < 0) { vx -= 2 * dot * nx / l; vy -= 2 * dot * ny / l; hit = near; }
     }
-    if (wall && n.x > wall.x - GAP && n.x < wall.x + wall.w + GAP && n.y > wall.y - GAP && n.y < wall.y + wall.h + GAP) {
+    for (const wall of walls) if (n.x > wall.x - GAP && n.x < wall.x + wall.w + GAP && n.y > wall.y - GAP && n.y < wall.y + wall.h + GAP) {
       const side = p.x <= wall.x - GAP || p.x >= wall.x + wall.w + GAP;
       if (side) vx = (p.x < wall.x ? -1 : 1) * Math.abs(vx); else vy = (p.y < wall.y ? -1 : 1) * Math.abs(vy);
       hit = { x: side ? (p.x < wall.x ? wall.x : wall.x + wall.w) : p.x, y: side ? p.y : (p.y < wall.y ? wall.y : wall.y + wall.h) };
