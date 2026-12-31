@@ -31,9 +31,9 @@ export const DEMOS = {
     start: ['stack', { demo: true }],
   },
   golf: {
-    title: 'Aah Golf', icon: '⛳', uses: '🎤 Microphone',
-    how: ['Say a long, steady “aah” at your normal speaking level.', 'The longer you hold it, the further the ball rolls.', 'Stop when the ball reaches the hole.'],
-    start: ['golfDemo', {}],
+    title: 'Aah Golf', video: false, start: ['golfDemo', {}],
+    welcome: golfStart, // its own start screen, in Fiona's words
+    privacy: 'This game saves nothing. The microphone is only used live, on your device. Nothing is recorded or sent anywhere.',
   },
   crossword: {
     title: 'Spoken Crossword', icon: '✏️', uses: '🎤 Microphone',
@@ -54,8 +54,9 @@ export const DEMOS = {
 };
 
 // Which calibration each game screen needs. A game opened without one calibrates (just that half) first.
-const NEEDS = { stack: 'face', smile: 'face', golf: 'voice', golfDemo: 'voice', aah: 'voice' };
-const SCREENS = { welcome, intro, calibrate, aah, smile, results, golf, golfDemo, stack: tower, crossword };
+// (Golf doesn't: it learns your voice level on its practice hole, so "How to play" goes straight to the demo.)
+const NEEDS = { stack: 'face', smile: 'face', aah: 'voice' };
+const SCREENS = { welcome: DEMOS[globalThis.FACEVOX_DEMO_GAME]?.welcome || welcome, intro, calibrate, aah, smile, results, golf, golfDemo, stack: tower, crossword };
 
 const which = DEMOS[globalThis.FACEVOX_DEMO_GAME] ? globalThis.FACEVOX_DEMO_GAME : 'tower';
 const info = DEMOS[which];
@@ -82,12 +83,12 @@ const app = {
   async ensureEngine(onStatus = toast) {
     if (app.engine.running) return true;
     try {
-      await app.engine.start(onStatus);
+      await app.engine.start(onStatus, { video: info.video !== false });
       return true;
     } catch (err) {
       console.error(err);
       onStatus(err && err.name === 'NotAllowedError'
-        ? 'This demo needs the camera and microphone. Please allow them and press Start again.'
+        ? (info.video === false ? 'Please allow the microphone, then try again.' : 'This demo needs the camera and microphone. Please allow them and press Start again.')
         : 'Something went wrong starting the camera or microphone: ' + (err.message || err));
       return false;
     }
@@ -191,6 +192,36 @@ function welcome(app) {
     app.go(...info.start);
   };
   return () => { alive = false; };
+}
+
+// Golf's start screen: the picture, the name, one sentence, one button. The small print sits behind ⓘ.
+function golfStart(app) {
+  const el = h(`
+    <section class="screen golf-start">
+      <button class="gs-info" id="info" aria-label="About this game" aria-expanded="false">i</button>
+      <h1 class="gs-title">Aah Golf</h1>
+      <p class="gs-line">Use your voice to move the ball</p>
+      <div class="gs-go">
+        <button class="gs-btn" id="go">How to play <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9 L39 24 L15 39 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></button>
+        <p class="gs-status" id="status" role="status"></p>
+      </div>
+      <div class="gs-about" id="about" hidden>
+        <p>${info.privacy}</p>
+        <p><a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a>${globalThis.FACEVOX_STANDALONE ? '' : ' · <a href="demos/">More games</a>'}</p>
+      </div>
+    </section>`);
+  app.root.append(el);
+  document.body.classList.add('comic');
+  let alive = true;
+  const status = $(el, '#status'), go = $(el, '#go'), about = $(el, '#about'), i = $(el, '#info');
+  i.onclick = () => { about.hidden = !about.hidden; i.setAttribute('aria-expanded', String(!about.hidden)); };
+  go.onclick = async () => {
+    go.disabled = true;
+    const ok = await app.ensureEngine((t) => { status.textContent = t; });
+    go.disabled = false;
+    if (ok && alive) app.go(...info.start);
+  };
+  return () => { alive = false; document.body.classList.remove('comic'); };
 }
 
 window.app = app; // handy for debugging in the console

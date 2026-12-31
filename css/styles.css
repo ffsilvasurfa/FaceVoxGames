@@ -1256,30 +1256,66 @@ body.comic .play-btn span { text-shadow: none; }
 body.comic .play-btn:active { transform: scale(.97); box-shadow: 0 0 0 7px #fffaf0, 0 0 0 11px var(--pen); }
 body.comic .demo-banner { background: #fffaf0; color: var(--pen); border: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
 
-/* Golf: heading, one big inked panel, then the dial, voice bar and caption */
-body.has-skip .screen.golf { height: 100dvh; min-height: 0; padding: .6rem .8rem calc(6.1rem + env(safe-area-inset-bottom)); gap: .6rem; }
-.golf-top { height: 3.6rem; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 3.8rem; }
-.golf-hole { margin: 0; font-size: 1.7rem; line-height: 1; text-transform: uppercase; white-space: nowrap; }
-.golf-stage { position: relative; flex: 1; min-height: 12rem; border: 4px solid var(--pen, #1b1a17); overflow: hidden; background: #9ab35c; }
+/* Golf: the hole fills the whole (portrait) screen; the face, timer and voice bar sit over the foot of it */
+body.comic .screen.golf, body.comic .screen.golf-start { --wide: min(100vw, 62vh); --wide: min(100vw, 62dvh); position: relative; width: var(--wide); height: 100vh; height: 100dvh; min-height: 0; margin: 0 auto; padding: 0; overflow: hidden; }
+body.comic .screen.golf { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); } /* the app's bottom menu */
+.golf-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #9ab35c; }
 .golf-back { position: absolute; top: 0; bottom: 0; left: -16%; width: 132%; }
 .golf-back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .golf-back .soft { opacity: 0; transition: opacity 1.4s ease-in-out; }
 .golf-stage.in-play .soft { opacity: 1; }
 .golf-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.golf-shots { position: absolute; left: .5rem; top: .5rem; background: #fffaf0; border: 3px solid var(--pen); padding: .15rem .6rem; font-size: 1.15rem; text-transform: uppercase; }
-.golf-shots:empty { display: none; }
-.golf-skip { position: absolute; right: .5rem; top: .5rem; width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 3px solid var(--pen); background: #fffaf0; color: var(--pen); font-size: 1.5rem; cursor: pointer; padding: 0; }
+.golf-hole { position: absolute; top: .95rem; left: calc(50% + 1.9rem); transform: translateX(-50%); z-index: 2; margin: 0; background: #fffaf0; border: 3px solid var(--pen); padding: .35rem .8rem; font-size: 1.4rem; line-height: 1.1; text-transform: uppercase; white-space: nowrap; }
+.golf-hole:empty { display: none; }
+.golf-skip { position: absolute; right: .6rem; top: .6rem; z-index: 2; width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 3px solid var(--pen); background: #fffaf0; color: var(--pen); font-size: 1.5rem; cursor: pointer; padding: 0; }
 .golf-skip[hidden] { display: none; }
-.golf-guide { position: absolute; left: .5rem; bottom: .5rem; background: #fffaf0; border: 3px solid var(--pen); padding: .4rem; }
-.golf-guide[hidden] { display: none; }
-.golf-guide .character { width: 6.6rem; display: block; }
-.golf-guide .character svg { filter: none; }
-.golf-bar { flex: none; height: 6.4rem; display: flex; align-items: center; gap: .7rem; }
-.golf-bar .dial.small { width: 6.2rem; }
-.golf-lb { height: 5.6rem; display: flex; }
-.golf-lb .levelbar { width: 1.7rem; min-height: 0; }
+body.comic .exit-btn { left: max(.6rem, calc(50% - 31vh + .6rem)); left: max(.6rem, calc(50% - 31dvh + .6rem)); }
+.golf-bar { position: absolute; left: .7rem; right: .7rem; bottom: calc(6.2rem + env(safe-area-inset-bottom)); z-index: 2; height: 7.4rem; display: flex; align-items: flex-end; gap: .7rem; }
+.golf-face { width: 6.8rem; height: 7.4rem; margin-right: auto; }
+.golf-face .character, .golf-face svg { width: 100%; height: 100%; display: block; filter: none; }
+.golf-bar .dial.small { width: 6.6rem; margin: 0; display: block; }
+.golf-lb { height: 6.6rem; display: flex; }
+.golf-lb .levelbar { width: 1.9rem; min-height: 0; height: 100%; }
 .golf-lb .lb-icon { display: none; }
-.golf-bar .golf-say { flex: 1; min-width: 0; height: 5.2rem; margin: 0; padding: .3rem .6rem; display: flex; align-items: center; justify-content: center; text-align: center;
-  background: #fffaf0; border: 3px solid var(--pen); color: var(--pen); font-size: 1.45rem; line-height: 1.1; text-transform: uppercase; }
-.golf-bar .golf-say:empty { visibility: hidden; }
-body.comic .demo-banner { left: calc(50% + 2.2rem); padding: .35rem .7rem; font-size: 1rem; }
+/* Not your turn: the timer and voice bar are grey and still */
+.golf-bar .dial, .golf-bar .levelbar { transition: filter .25s, opacity .25s; }
+.golf-bar.idle .dial, .golf-bar.idle .levelbar { filter: grayscale(1); opacity: .7; }
+.golf-bar.idle .dial-face, .golf-bar.idle .levelbar { fill: #c9c5bb; background: #c9c5bb; stroke: #6f6c66; border-color: #6f6c66; }
+.golf-bar.idle .dial-fill { opacity: .45; }
+/* The speech bubble, just above the face, with its tail pointing down to it */
+.golf-say { position: absolute; left: 0; bottom: calc(100% + .9rem); margin: 0; background: #fffaf0; color: var(--pen); border: 4px solid var(--pen); border-radius: 1.6rem; padding: .5rem 1.3rem .55rem; font-size: 2.1rem; line-height: 1.1; white-space: nowrap; }
+.golf-say[hidden] { display: none; }
+.golf-say::before, .golf-say::after { content: ""; position: absolute; left: 2.6rem; top: 100%; border: solid transparent; border-bottom: 0; }
+.golf-say::before { border-width: 1.25rem 1rem 0 .5rem; border-top-color: var(--pen); }
+.golf-say::after { left: 2.95rem; top: calc(100% - 2px); border-width: .8rem .62rem 0 .32rem; border-top-color: #fffaf0; }
+.golf-say.pop { animation: golfsay .28s cubic-bezier(.2,1.5,.5,1) both; transform-origin: 3rem 100%; }
+@keyframes golfsay { from { transform: scale(.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .golf-say.pop { animation: none; } }
+body.comic .demo-banner { left: 50%; top: .9rem; padding: .35rem .9rem; font-size: 1.3rem; }
+body.comic .screen.golf.is-demo { padding-top: 0; }
+
+/* Golf's start screen (stand-alone version) */
+.golf-start { align-items: center; text-align: center; gap: 0; background: #7fb9dd url("../media/golf-start.jpg") 50% 100% / cover no-repeat; }
+.gs-title { margin: clamp(3.2rem, 10vh, 6rem) 0 0; font-size: clamp(3.4rem, 17vw, 5rem); font-size: min(5.4rem, calc(var(--wide) * .175)); line-height: 1; text-transform: uppercase; color: #fffaf0; -webkit-text-stroke: .14em var(--pen); paint-order: stroke fill; white-space: nowrap; }
+.gs-line { margin: 1rem 1rem 0; background: #fffaf0; border: 3px solid var(--pen); padding: .5rem 1.1rem; font-size: 1.55rem; line-height: 1.2; text-wrap: balance; }
+.gs-go { margin-top: auto; padding: 0 1rem calc(1.4rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column-reverse; align-items: center; gap: .7rem; }
+.gs-btn { font: inherit; font-size: 2rem; color: #fff; background: #2f8f4a; border: 5px solid var(--pen); box-shadow: 0 0 0 5px #fffaf0, 0 0 0 9px var(--pen); border-radius: 999px; padding: 1rem 1.7rem 1rem 2rem; display: flex; align-items: center; gap: .7rem; cursor: pointer; white-space: nowrap; }
+.gs-btn svg { width: 2.2rem; height: 2.2rem; }
+.gs-btn:active { transform: scale(.97); }
+.gs-btn:disabled { opacity: .75; }
+.gs-status { margin: 0; background: #fffaf0; border: 3px solid var(--pen); padding: .4rem .9rem; font-size: 1.2rem; }
+.gs-status:empty { display: none; }
+.gs-info { position: absolute; right: .7rem; top: .7rem; width: 2.8rem; height: 2.8rem; border-radius: 50%; border: 3px solid var(--pen); background: #fffaf0; color: var(--pen); font: inherit; font-size: 1.3rem; cursor: pointer; padding: 0; z-index: 3; }
+.gs-about { position: absolute; left: .7rem; right: .7rem; top: 4rem; z-index: 3; background: #fffaf0; border: 3px solid var(--pen); padding: .3rem 1rem; font-size: 1.1rem; line-height: 1.35; }
+.gs-about[hidden] { display: none; }
+.gs-about p { margin: .6rem 0; }
+.gs-about a { color: #1f5f8f; }
+
+/* The end-of-game screen, when it follows a comic-style game */
+body.comic .results .celebrate-text { color: var(--pen); text-transform: uppercase; }
+body.comic .results .stars-row span { color: #ddd0ae; -webkit-text-stroke: 3px var(--pen); paint-order: stroke fill; text-shadow: none; }
+body.comic .results .stars-row span.on { color: #e8b23a; }
+body.comic .results .stat { background: #fffaf0; border: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
+body.comic .results .round-btn, body.comic .results .go-btn { border: 4px solid var(--pen); border-radius: 50%; box-shadow: none; filter: none; color: var(--pen); background: #fffaf0; }
+body.comic .results .go-btn { color: #fff; background: #2f8f4a; }
+body.comic .results .go-btn::after, body.comic .results .round-btn::after { display: none; }

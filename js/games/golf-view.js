@@ -324,6 +324,19 @@ export async function createGolfView(stage) {
     ballGrp.visible = sink < 1;
   }
 
+  // ---------- "Your turn": a ring pulses out from the ball. And a knock mark where it hits the stones ----------
+  const ring = lay(new THREE.RingGeometry(0.86, 1, 48), flat(PAPER, { transparent: true, depthWrite: false }), 0.016, ballGrp);
+  const ringInk = lay(new THREE.RingGeometry(0.82, 1.04, 48), flat(INK, { transparent: true, depthWrite: false }), 0.015, ballGrp);
+  ring.renderOrder = 2; ringInk.renderOrder = 1;
+  let isReady = false, knockAt = -1e9;
+  const knock = add(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, map: tex(128, 128, (g) => {
+    g.translate(64, 64); g.beginPath();
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = i % 2 ? 27 : 56 - (i % 3) * 6; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.fillStyle = '#f2c14a'; g.fill(); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke();
+  }) }));
+  knock.visible = false; knock.renderOrder = 3;
+  function hit(p) { knock.position.set(X(p.x), 0.2, Z(p.y)); knockAt = performance.now(); }
+
   // ---------- Camera: behind the ball, looking along the shot; it follows with a gentle lag ----------
   // So a putt rolls away and gets smaller, then the camera catches up; after a wall it swings round.
   let lift = 0, wantLift = 0; // climbs higher when stones stand between the camera and the ball
@@ -370,6 +383,9 @@ export async function createGolfView(stage) {
     camera.aspect = w / hh;
     // Narrow (portrait) screens need a wider lens to keep the hole in the picture.
     camera.fov = clamp(40 / Math.min(1, camera.aspect) ** 0.6, 40, 62);
+    // The whole phone screen is the picture: lift the view, so the ball sits clear of the face and timer below.
+    const low = stage.parentElement.querySelector('.golf-bar');
+    camera.setViewOffset(w, hh, 0, low ? Math.round(low.offsetHeight * 0.62) : 0, w, hh);
     camera.updateProjectionMatrix();
   }
 
@@ -381,6 +397,13 @@ export async function createGolfView(stage) {
     placeCamera(dt);
     const r = (zone.userData.r || 0.3) * (calm ? 1 : 1.03 + 0.03 * Math.sin(now / 260));
     zone.scale.set(r, r, 1);
+    const beat = calm ? 0.5 : (now % 1300) / 1300, rr = BALL_R * (1.5 + 1.1 * beat);
+    ring.visible = ringInk.visible = isReady;
+    ring.scale.set(rr, rr, 1); ringInk.scale.set(rr, rr, 1);
+    ring.material.opacity = ringInk.material.opacity = 1 - beat * 0.9;
+    const kn = (now - knockAt) / 320;
+    knock.visible = kn >= 0 && kn < 1;
+    if (knock.visible) { knock.quaternion.copy(camera.quaternion); const z = 0.6 + 0.5 * Math.sqrt(kn); knock.scale.set(z, z, 1); knock.material.opacity = kn < 0.6 ? 1 : (1 - kn) / 0.4; }
     flagUp += (flagGoal - flagUp) * (1 - Math.exp(-dt / 0.15));
     flag.position.y = flagUp * 1.4;
     flag.visible = flagUp < 0.97;
@@ -391,7 +414,8 @@ export async function createGolfView(stage) {
   requestAnimationFrame(frame);
 
   return {
-    setCourse, setHole, setAim, hideAim, setBall, lookTowards, setReach,
+    setCourse, setHole, setAim, hideAim, setBall, lookTowards, setReach, hit,
+    setReady(on) { isReady = on; },
     liftFlag(up) { flagGoal = up ? 1 : 0; },
     // Play starts: the clifftop goes softly out of focus.
     focus(on) { stage.classList.toggle('in-play', on); },
