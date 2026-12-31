@@ -242,15 +242,28 @@ export async function createGolfView(stage) {
   [[-0.3, 0.22, PAPER], [0.22, 0.34, INK], [0.34, 0.5, OCHRE], [0.5, 0.62, INK], [0.62, 1.04, PAPER]].forEach(([y0, y1, c]) => add(new THREE.CylinderGeometry(0.021, 0.021, y1 - y0, 10), flat(c), 0, (y0 + y1) / 2, 0, flag));
   add(new THREE.CylinderGeometry(0.034, 0.034, 1.37, 10), inkHull, 0, 0.38, 0, flag);
   add(new THREE.SphereGeometry(0.036, 12, 8), ink, 0, 1.07, 0, flag);
-  // Dark flag with ochre squares: stands out from the green by shade and pattern, not just colour.
-  const cloth = new THREE.PlaneGeometry(0.48, 0.3, 12, 1);
-  { const p = cloth.getAttribute('position'); for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 0.24) / 0.48; p.setY(i, p.getY(i) * (1 - 0.12 * u) + 0.022 * Math.sin(u * 5.2)); } }
-  add(cloth, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: tex(256, 160, (g) => {
-    g.fillStyle = OCHRE; g.fillRect(0, 0, 256, 160); g.fillStyle = INK;
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) if ((r + c) % 2 === 0) g.fillRect(c * 64, r * 80, 64, 80);
-    g.fillStyle = 'rgba(70,40,0,.22)'; g.fillRect(104, 0, 62, 160); // a fold in the cloth
-    g.strokeStyle = INK; g.lineWidth = 11; g.strokeRect(0, 0, 256, 160);
-  }) }), 0.255, 0.88, 0, flag);
+  // The flag says which hole it is: a big number, or "Practice". Ochre with a dark edge and dark letters, so it
+  // stands out by shade, not just colour.
+  await document.fonts?.load('700 100px "Balsamiq Sans"').catch(() => {});
+  const FLAG_W = 0.6, FLAG_H = 0.4;
+  const cloth = add(new THREE.PlaneGeometry(FLAG_W, FLAG_H, 12, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 0, 0.83, 0, flag);
+  { const p = cloth.geometry.getAttribute('position'); for (let i = 0; i < p.count; i++) { const u = p.getX(i) / FLAG_W + 0.5; p.setY(i, p.getY(i) + 0.02 * Math.sin(u * Math.PI * 2)); } }
+  let flagText = null, flagWide = 1, flagSide = 1;
+  function setFlag(text) {
+    if (text === flagText) return;
+    flagText = text; flagWide = text.length > 2 ? 1.5 : 1;
+    if (cloth.material.map) cloth.material.map.dispose();
+    cloth.material.map = tex(Math.round(300 * flagWide), 200, (g, w, hh) => {
+      g.fillStyle = OCHRE; g.fillRect(0, 0, w, hh);
+      g.fillStyle = 'rgba(120,70,0,.2)'; g.fillRect(w * 0.62, 0, w * 0.2, hh); // a fold in the cloth
+      g.strokeStyle = INK; g.lineWidth = 14; g.strokeRect(0, 0, w, hh);
+      g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 ${text.length > 2 ? 100 : 176}px "Balsamiq Sans", sans-serif`;
+      g.fillText(text, w / 2, hh / 2 + 9);
+    });
+    cloth.material.needsUpdate = true;
+  }
+  setFlag('');
   // The pole's shadow across the turf, away from the sun.
   const poleShade = add(geoOf((() => {
     const L = 0.92, dx = -SUN[0] / 0.784, dz = -SUN[2] / 0.784, w = 0.018, a = CUP_R + 0.05, P = (d, s) => [dx * d - dz * s, 0.0118, dz * d + dx * s];
@@ -267,7 +280,7 @@ export async function createGolfView(stage) {
   // ---------- The aim line: ink dashes that follow the curve, and a ring at the tip ----------
   const dashMat = flat(INK, { transparent: true });
   const dashGeo = new THREE.CapsuleGeometry(0.02, 0.085, 3, 8);
-  const dashes = Array.from({ length: 36 }, () => { const m = lay(dashGeo, dashMat, 0.02); m.rotation.order = 'YXZ'; m.scale.z = 0.3; m.visible = false; return m; });
+  const dashes = Array.from({ length: 78 }, () => { const m = lay(dashGeo, dashMat, 0.02); m.rotation.order = 'YXZ'; m.scale.z = 0.3; m.visible = false; return m; });
   const tip = new THREE.Group(); tip.visible = false; scene.add(tip);
   lay(new THREE.CircleGeometry(0.15, 32), ink, 0.028, tip);
   lay(new THREE.CircleGeometry(0.12, 32), flat(PAPER), 0.032, tip);
@@ -374,6 +387,33 @@ export async function createGolfView(stage) {
     backs.style.transform = `translate3d(${(-clamp(heading / 0.9, -1, 1) * 11).toFixed(2)}%,0,0)`;
   }
 
+  // Keep the flag's number in view: near the right-hand edge it flies the other way, and close up (or on a
+  // short screen) it slides down the pole.
+  const flagW = () => FLAG_W * flagWide;
+  function placeFlag() {
+    const at = (dx, y) => axis.set(X(hole.x) + dx * Math.cos(heading), y, Z(hole.y) + dx * Math.sin(heading)).project(camera);
+    const pole = at(0, 0.8).x, wide = at(flagW() + 0.03, 0.8).x - pole;
+    if (pole > 0.45) flagSide = -1; else if (pole < 0.35) flagSide = 1;
+    const fit = clamp((flagSide > 0 ? 0.97 - pole : pole + 0.97) / wide, 0.4, 1); // close up, a wide flag shrinks to fit
+    cloth.scale.set(flagWide * fit, fit, 1);
+    cloth.position.x = flagSide * (flagW() * fit / 2 + 0.015);
+    const lim = flagSide < 0 ? 0.62 : 0.93, hi = at(0, 1.05).y, lo = at(0, 0.55).y; // (the ✕ is at the top left)
+    const k = clamp((hi - lim) / Math.max(0.01, hi - lo), 0, 1);
+    cloth.position.y = 0.83 + 0.2 * (1 - fit) - 0.5 * k;
+  }
+
+  // The hole fills the whole phone screen, with the face and timer over the foot of it: lift the view, so the
+  // ball always sits clear of them and of the speech bubble.
+  let barTop = 0, shift = -1;
+  const BUBBLE = 112; // px: the bubble, its tail and the ball's ring
+  function liftView(dt) {
+    if (!H0) return;
+    const y = (1 - axis.set(fx, 0, fz).project(camera).y) / 2 * H0 + Math.max(0, shift);
+    const want = Math.max((H0 - barTop) * 0.55, y - (barTop - BUBBLE));
+    shift = shift < 0 ? want : shift + (want - shift) * (1 - Math.exp(-dt / 0.5));
+    camera.setViewOffset(W0, H0, 0, shift, W0, H0);
+  }
+
   let W0 = 0, H0 = 0;
   function resize() {
     const w = canvas.clientWidth, hh = canvas.clientHeight;
@@ -383,9 +423,8 @@ export async function createGolfView(stage) {
     camera.aspect = w / hh;
     // Narrow (portrait) screens need a wider lens to keep the hole in the picture.
     camera.fov = clamp(40 / Math.min(1, camera.aspect) ** 0.6, 40, 62);
-    // The whole phone screen is the picture: lift the view, so the ball sits clear of the face and timer below.
     const low = stage.parentElement.querySelector('.golf-bar');
-    camera.setViewOffset(w, hh, 0, low ? Math.round(low.offsetHeight * 0.62) : 0, w, hh);
+    barTop = low ? low.getBoundingClientRect().top - stage.getBoundingClientRect().top : hh;
     camera.updateProjectionMatrix();
   }
 
@@ -395,6 +434,8 @@ export async function createGolfView(stage) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     resize();
     placeCamera(dt);
+    camera.updateMatrixWorld();
+    liftView(dt);
     const r = (zone.userData.r || 0.3) * (calm ? 1 : 1.03 + 0.03 * Math.sin(now / 260));
     zone.scale.set(r, r, 1);
     const beat = calm ? 0.5 : (now % 1300) / 1300, rr = BALL_R * (1.5 + 1.1 * beat);
@@ -404,6 +445,7 @@ export async function createGolfView(stage) {
     const kn = (now - knockAt) / 320;
     knock.visible = kn >= 0 && kn < 1;
     if (knock.visible) { knock.quaternion.copy(camera.quaternion); const z = 0.6 + 0.5 * Math.sqrt(kn); knock.scale.set(z, z, 1); knock.material.opacity = kn < 0.6 ? 1 : (1 - kn) / 0.4; }
+    placeFlag();
     flagUp += (flagGoal - flagUp) * (1 - Math.exp(-dt / 0.15));
     flag.position.y = flagUp * 1.4;
     flag.visible = flagUp < 0.97;
@@ -415,6 +457,7 @@ export async function createGolfView(stage) {
 
   return {
     setCourse, setHole, setAim, hideAim, setBall, lookTowards, setReach, hit,
+    setFlag,
     setReady(on) { isReady = on; },
     liftFlag(up) { flagGoal = up ? 1 : 0; },
     // Play starts: the clifftop goes softly out of focus.

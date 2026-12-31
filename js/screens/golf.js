@@ -3,12 +3,15 @@
 // The ball always drops when it reaches the hole, bounces off stone walls, and otherwise stays where it
 // stops for the next putt (js/games/golf-physics.js).
 // Score per hole: 3 points at par (1 putt, or 2 round a wall), one less for each extra putt, at
-// least 1 for getting it in, 0 if skipped.
+// least 1 for getting it in, 0 if skipped. (A hole in one off the wall still counts 3.)
 // Gentle on volume: any aah at normal speaking level counts.
 // Turn-taking (Fiona, 31 Dec): on your turn the guide says so in a speech bubble, a soft note sounds, the
 // timer and voice bar wake up and the ball has a ring round it. At any other time they are grey and still,
 // nothing is listening, and with nothing to say there is no bubble.
-// With { demo: true } the guide face shows one putt first, in grey, then there is a practice hole, then the game.
+// Hold on past a full turn of the timer and it goes round again in a new colour, with the ball still driven on:
+// round a wall, a really long aah bounces off the stones and into the hole.
+// With { demo: true } the light blue demo face shows one putt first, in grey, then there is a practice hole, then
+// the game. The yellow face is always you. A bar along the bottom shows how far you have got.
 import { waitTap, demoMode } from '../ui/ready.js';
 import { createCharacter } from '../ui/character.js';
 import { createGolfView } from '../games/golf-view.js';
@@ -23,7 +26,14 @@ import { createLevelBar } from '../ui/levelbar.js';
 import { sfx } from '../ui/sound.js';
 
 const PRACTICE = [2.7, -6, 24]; // the hole used for the demo and the practice: seconds, angle, bend
-const FIELD = 440; // green units covered by an aah of CONFIG.golf.fieldS seconds
+const FIELD = 440; // green units covered by an aah of CONFIG.golf.fieldS seconds (one turn of the timer)
+const MAX_ROLL = 1300; // about 20 seconds: in practice, as long as you like
+const BLUE = '#a9d6f5', YELLOW = '#f3bd3a'; // the demo face, and you
+
+// Progress bar icons: a face saying aah (on grey for the demo), and a numbered flag.
+const faceIcon = (fill, grey) => `<svg viewBox="0 0 60 60" aria-hidden="true">${grey ? '<rect x="1.5" y="1.5" width="57" height="57" rx="13" fill="#b9b6ae"/>' : ''}
+  <ellipse cx="30" cy="30" rx="20.5" ry="24" fill="${fill}" stroke="#1b1a17" stroke-width="3.5"/><ellipse cx="22.5" cy="25" rx="2.7" ry="3.8" fill="#1b1a17"/><ellipse cx="37.5" cy="25" rx="2.7" ry="3.8" fill="#1b1a17"/><ellipse cx="30" cy="41" rx="6" ry="7" fill="#1b1a17"/></svg>`;
+const flagIcon = (n) => `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M11 5 V56" stroke="#1b1a17" stroke-width="5" stroke-linecap="round"/><path class="cloth" d="M12 7 H55 V38 H12 Z" stroke="#1b1a17" stroke-width="3.5" stroke-linejoin="round"/><text x="33.5" y="33.5" text-anchor="middle" font-size="31">${n}</text></svg>`;
 
 export function golf(app, { cal, demo = false }) {
   const G = CONFIG.golf, A = CONFIG.aah;
@@ -47,7 +57,7 @@ export function golf(app, { cal, demo = false }) {
     return { at, max: target, target, bounces: [], along: (d) => from + d };
   }
   // How far the ball goes after `sec` seconds of aah.
-  const reachOf = (sec) => Math.min(sec * pxPerS, FIELD, route.max);
+  const reachOf = (sec) => Math.min(sec * pxPerS, route.max);
   // Is the straight line from a to b blocked by the wall?
   const blocked = (a, b) => {
     const L = Math.hypot(b.x - a.x, b.y - a.y);
@@ -58,13 +68,16 @@ export function golf(app, { cal, demo = false }) {
   const tol = Math.max(0.25, G.toleranceS - 0.04 * (level - 1));
   const tolPx = tol * pxPerS;
 
+  const steps = [
+    ...(demo ? [{ name: 'Demo', word: 'Demo', icon: faceIcon(BLUE, true) }, { name: 'Practice', word: 'Practice', icon: faceIcon(YELLOW) }] : []),
+    ...G.holes.map((_, i) => ({ name: `Hole ${i + 1}`, icon: flagIcon(i + 1) })),
+  ];
   const el = h(`
     <section class="screen golf">
       <div class="golf-stage">
         <div class="golf-back" aria-hidden="true"><img src="media/golf-cliffs.jpg" alt=""><img class="soft" src="media/golf-cliffs-soft.jpg" alt=""></div>
         <canvas aria-label="Golf green"></canvas>
       </div>
-      <h2 class="golf-hole" id="hole"></h2>
       <button class="golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button>
       <div class="golf-bar idle" id="bar">
         <p class="golf-say" id="say" aria-live="polite" hidden></p>
@@ -72,6 +85,7 @@ export function golf(app, { cal, demo = false }) {
         <div id="dialwrap"></div>
         <div id="lbwrap" class="golf-lb"></div>
       </div>
+      <ol class="golf-steps">${steps.map((s) => `<li aria-label="${s.name}">${s.icon}${s.word ? `<b>${s.word}</b>` : ''}</li>`).join('')}</ol>
     </section>`);
   app.root.append(el);
   document.body.classList.add('comic');
@@ -89,7 +103,13 @@ export function golf(app, { cal, demo = false }) {
     sayEl.classList.remove('pop'); void sayEl.offsetWidth; sayEl.classList.add('pop');
   }
   let face = null;
-  function showFace(kind) { face = createCharacter(kind); q('#face').replaceChildren(face.el); face.update({}); }
+  function showFace(kind) { face = createCharacter(kind === 'demo' ? 'mascot' : 'player', { fill: kind === 'demo' ? BLUE : YELLOW }); q('#face').replaceChildren(face.el); face.update({}); }
+
+  // Where we are on the bar: everything before it is ticked.
+  const stepEls = [...el.querySelectorAll('.golf-steps li')], lead = demo ? 2 : 0;
+  function setStep(k) {
+    stepEls.forEach((n, i) => { n.className = i < k ? 'done' : i === k ? 'now' : ''; if (i === k) n.setAttribute('aria-current', 'step'); else n.removeAttribute('aria-current'); });
+  }
 
   let view = null, alive = true, cur = null, turn = false;
   // Your turn or not: the timer, voice bar and ball all wake up together, or go grey and still together.
@@ -145,7 +165,7 @@ export function golf(app, { cal, demo = false }) {
   function aimNext() {
     if (course.path) { route = pathRoute(); return 'hole'; }
     const goal = blocked(origin, holePos) ? 'corner' : 'hole';
-    route = traceRoll(course, origin, goal === 'hole' ? holePos : course.corner, FIELD);
+    route = traceRoll(course, origin, goal === 'hole' ? holePos : course.corner, MAX_ROLL);
     return goal;
   }
   // A few faint dashes from the ball show which way the next putt will go.
@@ -254,8 +274,9 @@ export function golf(app, { cal, demo = false }) {
   // The demo: the player's face says 'aah' (Sarah-Jane's voice) while the line grows; it stops, and the ball rolls in.
   const aahSound = demo ? new Audio('media/sarah-aah.mp3') : null;
   async function runDemo() {
-    const endDemo = demoMode(el, { text: 'DEMO' });
-    showFace('player');
+    const endDemo = demoMode(el, { text: null }); // grey, with 'Demo' lit on the bar
+    setStep(0);
+    showFace('demo');
     placeHole(...PRACTICE);
     teeUp();
     showGuide();
@@ -284,7 +305,6 @@ export function golf(app, { cal, demo = false }) {
     endDemo();
   }
 
-  const title = (t) => { q('#hole').textContent = t; };
   const cheer = async (made) => { say(made === 1 ? 'Hole in one!' : made ? 'It’s in!' : ''); await sleep(2000); say(''); };
 
   (async () => {
@@ -292,11 +312,12 @@ export function golf(app, { cal, demo = false }) {
     if (!alive) { view.dispose(); return; }
     if (demo) { await runDemo(); if (!alive) return; }
     const first = demo ? () => placeHole(...PRACTICE) : () => holeNo(0);
-    title(demo ? 'Practice hole' : 'Hole 1');
-    showFace('mascot');
+    setStep(demo ? 1 : 0);
+    showFace('you');
+    view.setFlag(demo ? 'Practice' : '1');
     first();
     teeUp();
-    await waitTap(q('.golf-stage'));
+    await waitTap(q('.golf-stage'), { pill: demo ? 'Your turn!' : 'Play' });
     if (!alive) return;
     view.focus(true);
     if (demo) { // the practice hole doesn't score
@@ -308,15 +329,17 @@ export function golf(app, { cal, demo = false }) {
     // From Golf level 2, some holes become crazy-golf holes (round a wall).
     const doglegs = level >= 3 ? [1, 3, 4] : level >= 2 ? [2, 4] : [];
     for (let i = 0; i < G.holes.length && alive; i++) {
-      title(`Hole ${i + 1}`);
+      setStep(lead + i);
+      view.setFlag(String(i + 1));
       const dog = doglegs.includes(i);
       const made = await playHole(() => (dog ? placeDogleg(i % 4 ? 1 : -1) : holeNo(i)));
       if (!alive) return;
       const par = dog ? 2 : 1;
-      const pts = made ? Math.max(1, 3 - (made - par)) : 0;
+      const pts = made ? Math.min(3, Math.max(1, 3 - (made - par))) : 0;
       score += pts;
       if (made === 1) holesInOne++;
       holes.push({ target: dog ? 'crazy' : G.holes[i], tries: made || null, pts });
+      setStep(lead + i + 1);
       await cheer(made);
     }
     if (!alive) return;

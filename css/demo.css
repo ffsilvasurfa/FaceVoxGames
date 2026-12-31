@@ -31,5 +31,4 @@ body.has-skip .demo-banner { left: calc(50% + 2rem); } /* clear of the ✕ in th
 .demo-list small { color: var(--muted); font-size: .85rem; font-weight: 500; }
 /* Golf fills the screen: there is no bottom menu to clear */
 body.comic .screen.golf { padding-bottom: 0; }
-.golf-bar { bottom: calc(.8rem + env(safe-area-inset-bottom)); }
-body.has-skip.comic .demo-banner { left: 50%; }
+.screen.golf { --foot: calc(.7rem + env(safe-area-inset-bottom)); }

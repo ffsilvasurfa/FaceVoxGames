@@ -22,6 +22,7 @@ function hold() {
   return () => { if (done || gen !== screenGen) return; done = true; inputGate.held = Math.max(0, inputGate.held - 1); };
 }
 
+// (`text: null` shows no banner, for a game that marks its demo another way, like Golf's progress bar.)
 export function demoMode(screenEl, { text = 'DEMO · just watch' } = {}) {
   const release = hold();
   const gen = screenGen;
@@ -30,7 +31,7 @@ export function demoMode(screenEl, { text = 'DEMO · just watch' } = {}) {
   banner.className = 'demo-banner gate-layer';
   banner.setAttribute('role', 'status');
   banner.innerHTML = `<span class="demo-eye" aria-hidden="true">👀</span><span>${text}</span>`;
-  document.body.append(banner);
+  if (text) document.body.append(banner);
   let ended = false;
   return function end() {
     if (ended) return;
@@ -43,14 +44,16 @@ export function demoMode(screenEl, { text = 'DEMO · just watch' } = {}) {
 }
 
 // Shown right after a demo, the PLAY button says "Your turn" above it.
-export function waitTap(place, { label = 'Play', word = 'PLAY', title = null, onTap = null } = {}) {
+const ARROW = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9 L39 24 L15 39 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>';
+export function waitTap(place, { label = 'Play', word = 'PLAY', title = null, onTap = null, pill = null } = {}) {
   return new Promise((resolve) => {
     const release = hold();
     const afterDemo = performance.now() - demoEndedAt < 4000;
     const heading = title ?? (afterDemo ? 'Your turn!' : '');
     const veil = document.createElement('div');
     veil.className = 'play-gate gate-layer';
-    veil.innerHTML = `
+    // `pill`: the words and the arrow together in one wide button, with nothing above it (Golf, Fiona 31 Dec).
+    veil.innerHTML = pill ? `<button class="play-btn pill"><span>${pill}</span>${ARROW}</button>` : `
       ${heading ? `<p class="play-title">${heading}</p>` : ''}
       <button class="play-btn" aria-label="${label}">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11 L37 24 L17 37 Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>

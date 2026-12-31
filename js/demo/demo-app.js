@@ -198,8 +198,7 @@ function welcome(app) {
 function golfStart(app) {
   const el = h(`
     <section class="screen golf-start">
-      <button class="gs-info" id="info" aria-label="About this game" aria-expanded="false">i</button>
-      <h1 class="gs-title">Aah Golf</h1>
+      <div class="gs-top"><h1 class="gs-title">Aah Golf</h1><button class="gs-info" id="info" aria-label="About this game" aria-expanded="false">i</button></div>
       <p class="gs-line">Use your voice to move the ball</p>
       <div class="gs-go">
         <button class="gs-btn" id="go">How to play <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9 L39 24 L15 39 Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></button>
