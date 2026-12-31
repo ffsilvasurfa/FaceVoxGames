@@ -64,6 +64,7 @@ export async function createGolfView(stage) {
   }, true);
   const turfMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, map: speckle('#859b4f', [[240, '#7b9148', 2, 5, 1.5], [120, '#8fa558', 2, 4, 1.5]]) });
   const roughMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: speckle('#8d9150', [[120, '#6c743a', 3, 13, 1.5], [70, '#a3a45f', 3, 11, 1.5]]) });
+  const grassy = roughMat.map, sandy = speckle('#b3a86c', [[110, '#8b8a4c', 3, 13, 1.5], [90, '#cdc188', 3, 9, 1.5]]);
   const shadeMat = flat('#667f3d', { side: THREE.DoubleSide });
   const stoneMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: speckle('#ffffff', [[70, '#d9d3c8', 3, 6, 0.4], [26, '#8f8676', 2, 13, 0.5]]) });
 
@@ -124,15 +125,18 @@ export async function createGolfView(stage) {
   }
 
   // ---------- Plants and rocks just outside the wall (cut-outs that always face the camera) ----------
-  const plantImg = new Image(); plantImg.src = 'media/golf-plants.webp';
+  const plantImg = new Image(); plantImg.src = 'media/golf-plants.webp?v=2';
   await plantImg.decode().catch(() => {});
   const plantTex = new THREE.CanvasTexture(plantImg); plantTex.colorSpace = THREE.SRGBColorSpace;
   const plantMat = new THREE.MeshBasicMaterial({ map: plantTex, alphaTest: 0.45, side: THREE.DoubleSide });
-  const plantGeo = [0, 1, 2, 3].map((i) => { // tall grass, daisies, rocks, bush
+  // The picture holds eight, two to a row: tall grass, daisies / rocks, bush / sea pinks, sea holly / gorse, marram grass.
+  const PLANT_SIZE = { grass: 0.6, daisies: 0.62, rocks: 0.72, bush: 0.78, pinks: 0.62, holly: 0.62, gorse: 0.86, marram: 0.74 };
+  const plantGeo = Object.fromEntries(Object.keys(PLANT_SIZE).map((name, i) => {
     const g = new THREE.PlaneGeometry(1, 0.75), a = g.getAttribute('uv');
-    for (let k = 0; k < a.count; k++) a.setXY(k, (a.getX(k) + (i % 2)) / 2, (a.getY(k) * 0.975 + 0.004 + (i < 2 ? 1 : 0)) / 2);
-    return g;
-  });
+    for (let k = 0; k < a.count; k++) a.setXY(k, (a.getX(k) + (i % 2)) / 2, (a.getY(k) * 0.975 + 0.004 + 3 - Math.floor(i / 2)) / 4);
+    return [name, g];
+  }));
+  const plantShapes = Object.values(plantGeo);
   let plants = [];
 
   // The turf: flat, except that every hill cuts it into thin strips that rise and fall, shaded in a few flat steps.
@@ -173,7 +177,7 @@ export async function createGolfView(stage) {
 
   // A tunnel: a stone arch front and back, stone sides and a grassy top. The ball goes in one end and out of the other.
   const TUNNEL_H = 0.66, darkMat = flat('#33301f', { side: THREE.DoubleSide });
-  function buildTunnel(t, r) {
+  function buildTunnel(t, r, c) {
     const g = new THREE.Group(), L = t.long / S, w = t.wide / S + EDGE_W + 0.07, R = 0.31, RR = 0.47, H = TUNNEL_H, thick = 0.15, st = stonework();
     g.position.set(X(t.x), 0, Z(t.y)); g.rotation.y = -t.a; course.add(g);
     for (const z0 of [L / 2, -L / 2 + thick]) {
@@ -208,7 +212,7 @@ export async function createGolfView(stage) {
     const ww = t.wide / S;
     add(geoOf(flatQ([-ww, 0.007, L / 2], [ww, 0.007, L / 2], [ww, 0.007, L / 2 + 0.24], [-ww + 0.2, 0.007, L / 2 + 0.24])), shadeMat, 0, 0, 0, g);
     for (let i = 0; i < 5; i++) { // a few plants on top
-      const kind = [1, 0, 3, 0, 1][i], m = add(plantGeo[kind], plantMat, 0, H + 0.2, 0, course), k = -0.75 + i * 0.37, q = (i % 2 ? 0.2 : -0.15) * L;
+      const kind = c.plants[[1, 0, 2, 0, 1][i]], m = add(plantGeo[kind], plantMat, 0, H + 0.2, 0, course), k = -0.75 + i * 0.37, q = (i % 2 ? 0.2 : -0.15) * L;
       m.position.x = X(t.x) + Math.cos(t.a) * k * w - Math.sin(t.a) * q; m.position.z = Z(t.y) + Math.sin(t.a) * k * w + Math.cos(t.a) * q; m.scale.set(0.5, 0.5, 1); plants.push(m);
     }
   }
@@ -218,8 +222,8 @@ export async function createGolfView(stage) {
   function setCourse(c) {
     if (made === c) return;
     made = c;
-    for (const m of [...course.children]) { course.remove(m); m.traverse((o) => { if (o.geometry && !plantGeo.includes(o.geometry)) o.geometry.dispose(); }); }
-    plants = [];
+    for (const m of [...course.children]) { course.remove(m); m.traverse((o) => { if (o.geometry && !plantShapes.includes(o.geometry)) o.geometry.dispose(); }); }
+    plants = []; roughMat.map = c.sand ? sandy : grassy;
     const r = dice(1234), P = c.outline.map((p) => [X(p.x), Z(p.y)]), n = P.length;
     let area = 0;
     P.forEach((p, i) => { const q = P[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; });
@@ -299,18 +303,24 @@ export async function createGolfView(stage) {
     }
     if (c.hills.length) S1.drape();
     S1.build(course);
-    if (c.tunnel) buildTunnel(c.tunnel, r);
+    if (c.tunnel) buildTunnel(c.tunnel, r, c);
     const T = c.tunnel, inTunnel = ([x, z]) => { if (!T) return false; const dx = x - X(T.x), dz = z - Z(T.y); return Math.abs(dx * Math.sin(T.a) - dz * Math.cos(T.a)) < T.long / S / 2 + 0.2 && Math.hypot(dx, dz) < 1.8; };
 
     // Plants: never on the near side, where they would stand between you and the ball.
+    const plant = (kind, [x, z]) => {
+      const size = PLANT_SIZE[kind] * (0.85 + r() * 0.35), m = add(plantGeo[kind], plantMat, x, GROUND + 0.375 * size - 0.01 + up3(x, z), z, course);
+      m.scale.set(r() < 0.5 ? -size : size, size, 1);
+      plants.push(m);
+    };
     const clearOf = ([x, z]) => P.every((p) => Math.hypot(p[0] - x, p[1] - z) > EDGE_W + 0.1);
     for (let s = 0.2, k = 0; s < total; s += 0.26 + r() * 0.34, k++) {
-      const i = Math.min(n - 1, Math.floor(s / total * n)), at = off(i, EDGE_W + 0.13 + r() * 0.1);
+      const i = Math.min(n - 1, Math.floor(s / total * n)), kind = c.plants[k % c.plants.length], at = off(i, EDGE_W + 0.12 + Math.abs(N[i][0]) * PLANT_SIZE[kind] * 0.4 + r() * 0.08); // (clear of the stones beside the green)
       if (N[i][1] > 0.35 || !clearOf(at) || inTunnel(at)) continue;
-      const kind = [0, 3, 1, 3, 2, 0, 3, 1][k % 8], size = [0.6, 0.62, 0.72, 0.78][kind] * (0.85 + r() * 0.35);
-      const m = add(plantGeo[kind], plantMat, at[0], GROUND + 0.375 * size - 0.01 + up3(at[0], at[1]), at[1], course);
-      m.scale.set(r() < 0.5 && kind !== 1 ? -size : size, size, 1);
-      plants.push(m);
+      plant(kind, at);
+      if (k % 3 === 1) { // and a few further out, across the rough
+        const out = off(i, EDGE_W + 0.75 + r() * 0.3);
+        if (P.every((p) => Math.hypot(p[0] - out[0], p[1] - out[1]) > EDGE_W + 0.6)) plant(c.plants[(k * 2 + 1) % c.plants.length], out);
+      }
     }
   }
 
@@ -411,6 +421,9 @@ export async function createGolfView(stage) {
     const b = at(L);
     tip.visible = live && L > 8;
     tip.position.set(X(b.x), upAt(b), Z(b.y));
+    // By the hole it lies on the green, so the flagpole stands through it.
+    const seeThrough = Math.hypot(b.x - hole.x, b.y - hole.y) > 45;
+    for (const m of tip.children) m.material.depthTest = !seeThrough;
     if (tip.visible) { const p = at(L - 6), q = at(L + 6), dx = (q.x - p.x) / S, dz = (q.y - p.y) / S; tip.rotation.set((upAt(q) - upAt(p)) * dz / (dx * dx + dz * dz + 1e-6), 0, -(upAt(q) - upAt(p)) * dx / (dx * dx + dz * dz + 1e-6)); const down = upAt(q) < upAt(p) ? 0.2 : 1; tip.rotation.x *= -down; tip.rotation.z *= -down; if (down < 1) tip.position.y += 0.05; } // (past the top of a hill it stays nearly level, so you can still see it)
   }
   function hideAim() { dashes.forEach((m) => { m.visible = false; }); tip.visible = false; }

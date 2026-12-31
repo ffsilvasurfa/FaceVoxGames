@@ -122,15 +122,21 @@ export function onGreen(outline, p, margin = EDGE) {
 
 // ---------- The course: nine holes, each longer than most of the ones before it (Fiona, 31 Dec) ----------
 // An aah rolls the ball about 63 units a second. par = putts for full marks; take as many as you need.
-export const PRACTICE_HOLE = () => pathHole({ len: 170, legs: [[0, -14], [170, 16]] });
+// The planting changes along the way, as on a real links course (Fiona, 31 Dec): sea pinks on the clifftop turf,
+// then gorse, then sandy ground with sea holly and marram grass. The last hole has a bit of everything.
+const CLIFFTOP = { plants: ['pinks', 'grass', 'pinks', 'rocks', 'daisies', 'pinks', 'marram'] };
+const HEATH = { plants: ['gorse', 'grass', 'gorse', 'bush', 'gorse', 'rocks', 'grass'] };
+const DUNES = { plants: ['holly', 'marram', 'holly', 'pinks', 'marram', 'rocks'], sand: true };
+const ALL = { plants: ['pinks', 'gorse', 'holly', 'marram', 'pinks', 'gorse', 'rocks'] };
+export const PRACTICE_HOLE = () => ({ ...pathHole({ len: 170, legs: [[0, -14], [170, 16]] }), ...CLIFFTOP });
 export const COURSE = [
-  { par: 1, make: () => pathHole({ len: 120, legs: [[0, -24], [120, -8]] }) },
-  { par: 1, make: () => pathHole({ len: 270, legs: [[0, 24], [90, 24], [250, -22]] }) },
-  { par: 2, make: () => pathHole({ len: 430, legs: [[0, -30], [80, -30], [260, 38], [400, -12]] }) },
-  { par: 2, make: () => pathHole({ len: 480, legs: [[0, 10], [320, 10], [470, -28]], hills: [[215, 95, 0.5]] }) },
-  { par: 2, make: () => wallHole([1]) },
-  { par: 2, make: () => pathHole({ len: 600, legs: [[0, 32], [80, 32], [230, -10], [420, -10], [580, 30]], tunnel: [255, 365] }) },
-  { par: 3, make: () => pathHole({ len: 720, legs: [[0, -8], [310, -8], [450, 34], [710, 34]], hills: [[190, 90, 0.46], [570, 95, 0.54]] }) },
-  { par: 3, make: () => wallHole([-1, 1]) },
-  { par: 3, make: () => pathHole({ len: 900, legs: [[0, -34], [60, -34], [230, 12], [430, 12], [560, -14], [780, -14], [890, 20]], hills: [[330, 90, 0.5]], tunnel: [590, 700] }) },
+  { par: 1, make: () => ({ ...pathHole({ len: 120, legs: [[0, -24], [120, -8]] }), ...CLIFFTOP }) },
+  { par: 1, make: () => ({ ...pathHole({ len: 270, legs: [[0, 24], [90, 24], [250, -22]] }), ...CLIFFTOP }) },
+  { par: 2, make: () => ({ ...pathHole({ len: 430, legs: [[0, -30], [80, -30], [260, 38], [400, -12]] }), ...CLIFFTOP }) },
+  { par: 2, make: () => ({ ...pathHole({ len: 480, legs: [[0, 10], [320, 10], [470, -28]], hills: [[215, 95, 0.5]] }), ...HEATH }) },
+  { par: 2, make: () => ({ ...wallHole([1]), ...HEATH }) },
+  { par: 2, make: () => ({ ...pathHole({ len: 600, legs: [[0, 32], [80, 32], [230, -10], [420, -10], [580, 30]], tunnel: [255, 365] }), ...HEATH }) },
+  { par: 3, make: () => ({ ...pathHole({ len: 720, legs: [[0, -8], [310, -8], [450, 34], [710, 34]], hills: [[190, 90, 0.46], [570, 95, 0.54]] }), ...DUNES }) },
+  { par: 3, make: () => ({ ...wallHole([-1, 1]), ...DUNES }) },
+  { par: 3, make: () => ({ ...pathHole({ len: 900, legs: [[0, -34], [60, -34], [230, 12], [430, 12], [560, -14], [780, -14], [890, 20]], hills: [[330, 90, 0.5]], tunnel: [590, 700] }), ...ALL }) },
 ];
