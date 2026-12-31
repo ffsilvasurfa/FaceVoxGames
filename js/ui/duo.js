@@ -10,7 +10,7 @@ import { createInkFace, BLUSH_YOU } from './inkfaces.js';
 const TURN = 1;        // how far a watching face turns
 const EASE_MS = 380;   // how quickly it turns
 
-export function createDuo({ guideLabel = 'Copy me', youLabel = 'You', cls = '' } = {}) {
+export function createDuo({ guideLabel = 'Copy me', youLabel = 'You', guideFill, youFill, cls = '' } = {}) {
   const el = document.createElement('div');
   el.className = `duo ${cls}`.trim();
   el.innerHTML = `
@@ -18,8 +18,8 @@ export function createDuo({ guideLabel = 'Copy me', youLabel = 'You', cls = '' }
     <figure class="duo-side you"><div class="duo-face"></div><figcaption>${youLabel}</figcaption></figure>`;
   const [gSlot, ySlot] = el.querySelectorAll('.duo-face');
   const sides = [
-    { face: createInkFace('pebble', { label: guideLabel }), dir: +1, fig: el.querySelector('.guide') }, // watches screen-right
-    { face: createInkFace('pebble', { label: youLabel, blush: BLUSH_YOU }), dir: -1, fig: el.querySelector('.you') }, // watches screen-left
+    { face: createInkFace('pebble', { label: guideLabel, ...(guideFill ? { fill: guideFill } : {}) }), dir: +1, fig: el.querySelector('.guide') }, // watches screen-right
+    { face: createInkFace('pebble', { label: youLabel, blush: BLUSH_YOU, ...(youFill ? { fill: youFill } : {}) }), dir: -1, fig: el.querySelector('.you') }, // watches screen-left
   ];
   gSlot.append(sides[0].face.el);
   ySlot.append(sides[1].face.el);

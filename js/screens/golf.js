@@ -13,7 +13,7 @@
 // With { demo: true } the light blue demo face shows one putt first, in grey, then there is a practice hole, then
 // the game. The yellow face is always you. A bar along the bottom shows how far you have got.
 import { waitTap, demoMode } from '../ui/ready.js';
-import { createCharacter } from '../ui/character.js';
+import { createDuo } from '../ui/duo.js';
 import { createGolfView } from '../games/golf-view.js';
 import { COURSE, PRACTICE_HOLE, TEE as TEE_AT } from '../games/golf-holes.js';
 import { traceRoll } from '../games/golf-physics.js';
@@ -21,7 +21,7 @@ import { h, $, sleep } from '../ui/dom.js';
 import { CONFIG } from '../config.js';
 import { recordGame, gameLevel } from '../progress.js';
 import { createDial } from '../ui/dial.js';
-import { voiceGate } from '../engine/voice.js';
+import { voiceGate, roomWatch } from '../engine/voice.js';
 import { createLevelBar } from '../ui/levelbar.js';
 import { sfx } from '../ui/sound.js';
 
@@ -65,7 +65,7 @@ export function golf(app, { cal, demo = false }) {
     const T = course.tunnel;
     if (!T || !route.along) return d;
     const s = route.along(d);
-    return s > T.s0 - 12 && s < T.s1 + 80 ? Math.min(route.target, d + T.s1 + 80 - s) : d;
+    return s > T.s0 - 12 && s < T.s1 + 92 ? Math.min(route.target, d + T.s1 + 92 - s) : d;
   }
   // On a hill the ball never rests on the slope: it rolls down one side or the other. Returns how far along the
   // hole it ends up, or null. (It only rolls back once per hill, so nobody gets stuck.)
@@ -102,7 +102,7 @@ export function golf(app, { cal, demo = false }) {
       <button class="golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button>
       <div class="golf-bar idle" id="bar">
         <p class="golf-say" id="say" aria-live="polite" hidden></p>
-        <div class="golf-face" id="face"></div>
+        <div class="golf-faces" id="faces"></div>
         <div id="dialwrap"></div>
         <div id="lbwrap" class="golf-lb"></div>
       </div>
@@ -123,8 +123,25 @@ export function golf(app, { cal, demo = false }) {
     sayEl.textContent = text;
     sayEl.classList.remove('pop'); void sayEl.offsetWidth; sayEl.classList.add('pop');
   }
-  let face = null;
-  function showFace(kind) { face = createCharacter(kind === 'demo' ? 'mascot' : 'player', { fill: kind === 'demo' ? BLUE : YELLOW }); q('#face').replaceChildren(face.el); face.update({}); }
+  // Two faces side by side: blue tells you what to do (or shows you, in the demo), yellow is you, copying your own
+  // face live (Fiona, 31 Dec). With no camera, the yellow mouth opens and shuts with your voice instead.
+  const duo = createDuo({ guideLabel: 'Guide', youLabel: 'You', guideFill: BLUE, youFill: YELLOW, cls: 'golf-duo' });
+  q('#faces').append(duo.el);
+  let blue = {};           // what the blue face is doing
+  let asking = false;      // blue is showing the aah it is asking for
+  let live = false;        // the yellow face copies you
+  let seen = 0;
+  function guide(expr = {}) { blue = expr; asking = false; duo.guide.set(blue); }
+  function mirror(f, voiced) {
+    if (asking) { const t = (f.now % 2600) / 2600; duo.guide.set({ open: t < 0.5 ? 0.85 * Math.sin(t * 2 * Math.PI) ** 0.5 : 0 }); }
+    if (!live) return;
+    seen = f.facePresent && f.faceReady && !f.held ? f.now : seen;
+    if (seen && f.now - seen < 600) {
+      if (!f.facePresent) return;
+      const jaw = f.blend?.jawOpen ?? 0, up = (v) => Math.min(1, Math.max(0, (v || 0) * 1.4));
+      duo.you.set({ open: jaw < 0.06 ? 0 : Math.min(1, jaw * 1.7), smileL: up(f.smileLeft), smileR: up(f.smileRight) });
+    } else duo.you.set({ open: voiced ? 0.85 + 0.08 * Math.sin(f.now / 90) : 0 });
+  }
 
   // Where we are on the bar: everything before it is ticked.
   const stepEls = [...el.querySelectorAll('.golf-steps li')], lead = demo ? 2 : 0;
@@ -133,7 +150,6 @@ export function golf(app, { cal, demo = false }) {
     stepEls.forEach((n, i) => { n.className = i < k ? 'done' : i === k ? 'now' : ''; if (i === k) n.setAttribute('aria-current', 'step'); else n.removeAttribute('aria-current'); });
   }
 
-  let noisy = 0;
   let view = null, alive = true, cur = null, turn = false;
   // Your turn or not: the timer, voice bar and ball all wake up together, or go grey and still together.
   function setTurn(on) {
@@ -142,41 +158,40 @@ export function golf(app, { cal, demo = false }) {
     view.setReady(on);
     if (!on) lb.update({ db: -100 }, -50);
   }
+  const room = roomWatch(app);
   const unsub = app.engine.onFrame((f) => {
-    if (!turn) {
-      // Not your turn, yet something has been loud for 4 seconds: that's the room, so take it as the new background.
-      noisy = gate.voiced(f) ? noisy + f.dt : 0;
-      if (noisy > 4000) { noisy = 0; app.engine.audio.ambientDb = app.engine.audio.smoothDb; app.engine.audio.loudMs = 0; }
-      return;
-    }
-    noisy = 0;
+    room.hear(f.dt, cur && cur.phase === 'voicing');
+    const voiced = gate.voiced({ ...f, ambientDb: app.engine.audio.ambientDb });
+    mirror(f, voiced && (!cur || cur.phase === 'voicing' || cur.pre > 60));
+    if (!turn) return;
     lb.update(f, gate.threshold(f));
-    if (cur) track(cur, f);
+    if (cur) track(cur, f, voiced);
   });
 
-  function track(s, f) {
-    const voiced = gate.voiced(f);
+  function track(s, f, voiced) {
+    const note = room.hasNote;
     if (s.phase === 'waiting') {
-      if (cal.learn && !voiced) { // a steady sound just under the line: a soft voice, so listen more closely
+      if (cal.learn && !voiced) { // a steady note just under the line: a soft voice, so listen more closely
         const amb = f.ambientDb ?? cal.noiseDb;
-        s.soft = f.db > amb + 4.5 ? (s.soft || 0) + f.dt : 0;
+        s.soft = f.db > amb + 4.5 && note ? (s.soft || 0) + f.dt : Math.max(0, (s.soft || 0) - f.dt);
         if (s.soft > 600) cal.aahDb = amb + 10;
       }
-      if (!voiced) { s.pre = 0; return; }
-      // Every moment of the aah counts from its very start, but the ball only stirs once it is clearly an aah:
-      // the little "your turn" note coming out of the speaker is over sooner than that.
-      s.pre = (s.pre || 0) + f.dt;
-      if (s.pre < (f.now - noteAt < 500 ? 380 : 90)) return;
+      if (!voiced) { s.pre = s.notes = 0; return; }
+      // Every moment of the aah counts from its very start, but the line only grows once it is clearly an aah:
+      // a sound with a note to it, that has gone on longer than the little "your turn" sound from the speaker.
+      s.pre = (s.pre || 0) + f.dt; s.notes = (s.notes || 0) + (note ? f.dt : 0);
+      const sure = s.notes > s.pre * 0.4;
+      if (s.pre < (f.now - noteAt < 700 ? 600 : sure ? 200 : 700)) return;
       s.phase = 'voicing'; s.lastVoiced = f.now; s.ms = s.pre - f.dt;
-      say('');
+      say(''); guide(); duo.turn('you');
       view.setReady(false);
     }
     if (s.phase !== 'voicing') return;
     if (voiced) {
       s.lastVoiced = f.now;
-      s.ms += f.dt;
+      s.ms += f.dt; s.notes += note ? f.dt : 0;
     }
-    face.update({ open: voiced ? 0.85 + 0.08 * Math.sin(f.now / 90) : 0.15 });
+    if (s.ms > 1300 && s.notes < s.ms * 0.12) { room.isRoom(); s.ms = 0; s.phase = 'ended'; return; } // no note at all: that's the room
     view.setAim(route.at, settle(reachOf(s.ms / 1000)), true);
     dial.update(s.ms / 1000, voiced ? 'good' : 'low');
     if (f.now - s.lastVoiced > A.endAfterSilenceMs) s.phase = 'ended';
@@ -233,7 +248,7 @@ export function golf(app, { cal, demo = false }) {
       d = Math.min(end, d + speed * dt * Math.max(0.06, Math.sqrt(Math.max(0, 1 - d / D))) * Math.min(1.5, Math.max(0.45, 1 - slope)));
       view.setBall(at(d));
       while (hits.length && d >= hits[0].d) { sfx.knock(); view.hit(hits.shift()); }
-      face.update({ look: { x: 0, y: -1 } }); // the guide watches the ball
+      duo.guide.set({ look: { x: 0, y: -1 } }); // the guide watches the ball
       if (along) view.lookTowards([at(Math.min(target, d + 230)), at(Math.min(target, d + 400))]);
       // Going round a wall, the camera starts to swing towards the hole as the ball comes past.
       else if (goal === 'corner' && d > end * 0.6) { if (sink) { view.lookTowards([holePos]); view.liftFlag(true); } } else view.setReach(goalAt);
@@ -267,8 +282,9 @@ export function golf(app, { cal, demo = false }) {
   // saying aah by then, it counts from there (Fiona, 31 Dec: no wait between being told and being heard).
   let noteAt = 0;
   async function listen(words) {
-    say(words);
-    face.update({});
+    const ask = () => { say(words); guide(); duo.turn('both'); asking = true; };
+    ask();
+    live = true;
     cur = { phase: 'waiting', ms: 0 };
     setTurn(true);
     const f = app.engine.lastFrame;
@@ -279,9 +295,9 @@ export function golf(app, { cal, demo = false }) {
       const sec = cur.ms / 1000;
       cur = null;
       if (!alive) return 0;
-      if (skipped || sec >= 0.3) { say(''); setTurn(false); face.update({}); return skipped ? 0 : sec; }
+      if (skipped || sec >= 0.3) { say(''); setTurn(false); guide(); return skipped ? 0 : sec; }
       // a cough or a click doesn't count as a putt: it is still your turn
-      dial.update(0); showGuide(); say(words); view.setReady(true); face.update({});
+      dial.update(0); showGuide(); ask(); view.setReady(true);
     }
   }
 
@@ -308,8 +324,8 @@ export function golf(app, { cal, demo = false }) {
       if (!alive) return 0;
       if (sink) {
         skipBtn.hidden = true;
-        face.update({ smileL: 1, smileR: 1 });
-        if (shots === 1) sfx.levelUp(); else sfx.yay();
+        duo.turn('both'); guide({ smileL: 1, smileR: 1 });
+        sfx.yay(); // (short, so it is over before the next hole starts to listen)
         return shots;
       }
     }
@@ -322,7 +338,7 @@ export function golf(app, { cal, demo = false }) {
   async function runDemo() {
     const endDemo = demoMode(el, { text: null }); // grey, with 'Demo' lit on the bar
     setStep(0);
-    showFace('demo');
+    duo.turn('guide'); // yellow watches blue
     place(PRACTICE_HOLE());
     teeUp();
     showGuide();
@@ -334,7 +350,7 @@ export function golf(app, { cal, demo = false }) {
     for (let sec = 0; sec < hold;) {
       await tick(); if (!alive) return;
       sec = Math.min(hold, (performance.now() - t0) / 1000);
-      face.update({ open: Math.min(1, sec * 2) * (0.9 + 0.05 * Math.sin(performance.now() / 90)) });
+      duo.guide.set({ open: Math.min(1, sec * 2) * (0.9 + 0.05 * Math.sin(performance.now() / 90)) });
       view.setAim(route.at, reachOf(sec), true);
       dial.update(sec, 'good');
       lb.update({ db: -38 + 2 * Math.sin(performance.now() / 130) }, -50);
@@ -343,11 +359,12 @@ export function golf(app, { cal, demo = false }) {
     lb.update({ db: -100 }, -50);
     q('#bar').classList.add('idle');
     say('');
-    face.update({});
+    guide();
     await sleep(500); if (!alive) return;
     await roll(route.target, true); if (!alive) return;
-    face.update({ smileL: 1, smileR: 1 });
+    guide({ smileL: 1, smileR: 1 });
     await sleep(1500);
+    guide(); duo.turn('both');
     endDemo();
   }
 
@@ -359,13 +376,13 @@ export function golf(app, { cal, demo = false }) {
     if (demo) { await runDemo(); if (!alive) return; }
     const first = demo ? () => place(PRACTICE_HOLE()) : () => place(COURSE[from].make());
     setStep(demo ? 1 : from);
-    showFace('you');
     view.setFlag(demo ? 'Practice' : String(from + 1));
     first();
     teeUp();
     await waitTap(q('.golf-stage'), { pill: demo ? 'Your turn!' : 'Play' });
     if (!alive) return;
     view.focus(true);
+    live = true;
     if (demo) { // the practice hole doesn't score
       await cheer(await playHole(first));
       if (!alive) return;
@@ -391,5 +408,5 @@ export function golf(app, { cal, demo = false }) {
     app.go('results', { game: 'golf', summary, progress });
   })();
 
-  return () => { alive = false; unsub(); document.body.classList.remove('comic'); if (aahSound) aahSound.pause(); if (view) view.dispose(); };
+  return () => { alive = false; unsub(); room.stop(); duo.stop(); document.body.classList.remove('comic'); if (aahSound) aahSound.pause(); if (view) view.dispose(); };
 }

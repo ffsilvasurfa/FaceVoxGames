@@ -31,9 +31,10 @@ export const DEMOS = {
     start: ['stack', { demo: true }],
   },
   golf: {
-    title: 'Aah Golf', video: false, start: ['golfDemo', {}],
+    title: 'Aah Golf', video: 'optional', // the camera is only for the yellow face, which copies yours
+    start: ['golfDemo', {}],
     welcome: golfStart, // its own start screen, in Fiona's words
-    privacy: 'This game saves nothing. The microphone is only used live, on your device. Nothing is recorded or sent anywhere.',
+    privacy: 'This game saves nothing. The microphone moves the ball, and the camera lets the yellow face copy yours. Both are only used live, on your device. Nothing is recorded or sent anywhere. You can play without a camera.',
   },
   crossword: {
     title: 'Spoken Crossword', icon: '✏️', uses: '🎤 Microphone',
@@ -83,12 +84,12 @@ const app = {
   async ensureEngine(onStatus = toast) {
     if (app.engine.running) return true;
     try {
-      await app.engine.start(onStatus, { video: info.video !== false });
+      await app.engine.start(onStatus, { video: info.video ?? true });
       return true;
     } catch (err) {
       console.error(err);
       onStatus(err && err.name === 'NotAllowedError'
-        ? (info.video === false ? 'Please allow the microphone, then try again.' : 'This demo needs the camera and microphone. Please allow them and press Start again.')
+        ? (info.video === 'optional' ? 'Please allow the microphone, then try again.' : 'This demo needs the camera and microphone. Please allow them and press Start again.')
         : 'Something went wrong starting the camera or microphone: ' + (err.message || err));
       return false;
     }

@@ -246,13 +246,14 @@ export async function createGolfView(stage) {
     band(() => 0.02, (i) => -(0.035 + 0.15 * facing(i)), 0.004, shadeMat);
     // Rough ground all round: overlapping discs along the edge make one clean shape, with an ink line round it.
     {
-      const pos = [], uv = [], ink2 = [], disc = (cx, cz, R, y, a, u) => {
-        const rings = c.hills.length ? 5 : 1, m = 26, q = (k, i) => { const t = (i % m) / m * Math.PI * 2, d = R * k / rings, x = cx + Math.cos(t) * d, z = cz + Math.sin(t) * d; return [x, y + up3(x, z), z]; };
+      const pos = [], uv = [], ink2 = [], disc = (cx, cz, R, y, a, u, level) => {
+        const rings = c.hills.length ? 5 : 1, m = 26, q = (k, i) => { const t = (i % m) / m * Math.PI * 2, d = R * k / rings, x = cx + Math.cos(t) * d, z = cz + Math.sin(t) * d; return [x, y + (level ? 0 : up3(x, z)), z]; };
         for (let k = 0; k < rings; k++) for (let i = 0; i < m; i++) for (const p of k ? [q(k, i), q(k + 1, i), q(k + 1, i + 1), q(k, i), q(k + 1, i + 1), q(k, i + 1)] : [q(0, 0), q(1, i), q(1, i + 1)]) { a.push(...p); if (u) u.push(p[0], p[2]); }
       };
       for (let i = 0; i < n; i += 5) {
         const [x, z] = off(i, 0.1), R = 1.0 + 0.16 * Math.sin(i * 0.31) + 0.09 * Math.sin(i * 0.83 + 2);
-        disc(x, z, R, GROUND, pos, uv); disc(x, z, R + 0.03, GROUND - 0.03, ink2);
+        disc(x, z, R, GROUND, pos, uv); disc(x, z, R + 0.03, GROUND - 0.042, ink2, null, true);
+        if (z > -0.4) { disc(x, z, R * 3.2, GROUND - 0.012, pos, uv, true); } // plenty of level ground round the tee, where the camera stands
       }
       add(geoOf(pos, uv), roughMat, 0, 0, 0, course); add(geoOf(ink2), flat(INK, { side: THREE.DoubleSide }), 0, 0, 0, course);
     }
@@ -392,9 +393,8 @@ export async function createGolfView(stage) {
   const dashGeo = new THREE.CapsuleGeometry(0.02, 0.085, 3, 8);
   const dashes = Array.from({ length: 120 }, () => { const m = lay(dashGeo, dashMat, 0.02); m.rotation.order = 'YXZ'; m.scale.z = 0.3; m.visible = false; return m; });
   const tip = new THREE.Group(); tip.visible = false; scene.add(tip);
-  lay(new THREE.CircleGeometry(0.15, 32), ink, 0.028, tip);
-  lay(new THREE.CircleGeometry(0.12, 32), flat(PAPER), 0.032, tip);
-  lay(new THREE.CircleGeometry(0.05, 24), flat('#b9543b'), 0.036, tip);
+  // (seen through the top of a hill or a tunnel, so you always know where the ball will get to)
+  [[0.15, INK], [0.12, PAPER], [0.05, '#b9543b']].forEach(([r, c], i) => { lay(new THREE.CircleGeometry(r, 32), flat(c, { depthTest: false, transparent: true }), 0.028 + i * 0.004, tip).renderOrder = 4 + i; });
   // `at(d)` gives the point d units along the putt; the line is L long. `live` is your aah growing it;
   // otherwise it is the faint guide.
   function setAim(at, L, live) {
@@ -411,7 +411,7 @@ export async function createGolfView(stage) {
     const b = at(L);
     tip.visible = live && L > 8;
     tip.position.set(X(b.x), upAt(b), Z(b.y));
-    if (tip.visible) { const p = at(L - 6), q = at(L + 6), dx = (q.x - p.x) / S, dz = (q.y - p.y) / S; tip.rotation.set((upAt(q) - upAt(p)) * dz / (dx * dx + dz * dz + 1e-6), 0, -(upAt(q) - upAt(p)) * dx / (dx * dx + dz * dz + 1e-6)); tip.rotation.x *= -1; tip.rotation.z *= -1; }
+    if (tip.visible) { const p = at(L - 6), q = at(L + 6), dx = (q.x - p.x) / S, dz = (q.y - p.y) / S; tip.rotation.set((upAt(q) - upAt(p)) * dz / (dx * dx + dz * dz + 1e-6), 0, -(upAt(q) - upAt(p)) * dx / (dx * dx + dz * dz + 1e-6)); const down = upAt(q) < upAt(p) ? 0.2 : 1; tip.rotation.x *= -down; tip.rotation.z *= -down; if (down < 1) tip.position.y += 0.05; } // (past the top of a hill it stays nearly level, so you can still see it)
   }
   function hideAim() { dashes.forEach((m) => { m.visible = false; }); tip.visible = false; }
 
@@ -467,6 +467,7 @@ export async function createGolfView(stage) {
   // On a long hole it looks along the next stretch only, and the rest runs on up the tall screen.
   const REACH = 3.8;
   let ground = 0; // the height of the hill the ball is on
+  let settle = false; // a new hole: find the right distance at once, not gradually
   let lift = 0, wantLift = 0; // climbs higher when stones stand between the camera and the ball
   let heading = 0, wantHeading = 0, reach = 3, wantReach = 3, fx = X(150), fz = Z(TEE);
   const angleTo = (a, b) => Math.atan2(b.x - a.x, a.y - b.y); // 0 = straight up the green, + = right
@@ -480,7 +481,7 @@ export async function createGolfView(stage) {
     while (made && room < 100 && clear(ball.x - Math.sin(wantHeading) * room, ball.y + Math.cos(wantHeading) * room)) room += 5;
     wantLift = clamp((85 - room) / 50, 0, 1);
     if (T) { const dx = ball.x - T.x, dy = ball.y - T.y, d = dx * Math.sin(T.a) - dy * Math.cos(T.a); if (d > -T.long / 2 && d < T.long / 2 + 130) wantLift = 1; } // just out of the tunnel: look over it
-    if (snap) { lift = wantLift; heading = wantHeading; reach = wantReach; fx = X(ball.x); fz = Z(ball.y); }
+    if (snap) { lift = wantLift; heading = wantHeading; reach = wantReach; fx = X(ball.x); fz = Z(ball.y); pull = 0; settle = true; }
   }
   // While rolling, the camera also draws closer as the ball nears its target.
   function setReach(p) { wantReach = Math.min(REACH, Math.hypot(p.x - ball.x, p.y - ball.y) / S); }
@@ -497,7 +498,7 @@ export async function createGolfView(stage) {
     const sx = Math.sin(heading), cz = -Math.cos(heading);
     // A tall screen has room to look down on the green; a short one looks along it from further back.
     const tall = clamp((H0 - 600) / 320, 0, 1);
-    const back = 1.75 + 0.2 * reach - 0.45 * lift + 0.5 * (1 - tall) * Math.min(1, reach / 3), up = 1.12 + (0.24 + 0.12 * tall) * reach + 0.75 * lift, ahead = 0.55 + 0.42 * reach;
+    const back = 2.05 + pull + 0.2 * reach - 0.75 * lift + 0.5 * (1 - tall) * Math.min(1, reach / 3), up = 1.3 + 0.3 * pull + (0.24 + 0.12 * tall) * reach + 0.75 * lift, ahead = 0.55 + 0.42 * reach;
     camera.position.set(fx - sx * back, up + ground, fz - cz * back);
     camera.lookAt(fx + sx * ahead, clamp(camera.aspect - 0.75, 0, 0.3) * 0.7 + ground, fz + cz * ahead);
     flag.rotation.y = -heading; // the flag and plants always show their faces
@@ -506,33 +507,38 @@ export async function createGolfView(stage) {
     backs.style.transform = `translate3d(${(-clamp(heading / 0.9, -1, 1) * 11).toFixed(2)}%,0,0)`;
   }
 
-  // Keep the flag's number in view: near the right-hand edge it flies the other way, and close up (or on a
-  // short screen) it slides down the pole.
+  // Near the right-hand edge the flag flies the other way, and close up a wide one shrinks to fit. It always stays
+  // at the top of its pole: if it would be off the screen, the camera moves back instead (fitFlag).
   const flagW = () => FLAG_W * flagWide;
+  let far = 1;
+  const flagAt = (dx, y) => axis.set(X(hole.x) + dx * far * Math.cos(heading), y * far + upAt(hole), Z(hole.y) + dx * far * Math.sin(heading)).project(camera);
   function placeFlag() {
-    const far = clamp(Math.hypot(camera.position.x - X(hole.x), camera.position.z - Z(hole.y)) / 5.2, 1, 1.6); // far off, a bigger flag, so the number can still be read
+    far = clamp(Math.hypot(camera.position.x - X(hole.x), camera.position.z - Z(hole.y)) / 5.2, 1, 1.7); // far off, a bigger flag, so the number can still be read
     flag.scale.setScalar(far);
-    cloth.material.depthTest = far < 1.3; cloth.renderOrder = far < 1.3 ? 0 : 2; // …even over a tunnel or a wall in front of it
-    const at = (dx, y) => axis.set(X(hole.x) + dx * far * Math.cos(heading), y * far + upAt(hole), Z(hole.y) + dx * far * Math.sin(heading)).project(camera);
-    const pole = at(0, 0.8).x, wide = at(flagW() + 0.03, 0.8).x - pole;
+    const pole = flagAt(0, 0.8).x, wide = flagAt(flagW() + 0.03, 0.8).x - pole;
     if (pole > 0.45) flagSide = -1; else if (pole < 0.35) flagSide = 1;
-    const fit = clamp((flagSide > 0 ? 0.97 - pole : pole + 0.97) / wide, 0.4, 1); // close up, a wide flag shrinks to fit
+    const fit = clamp((flagSide > 0 ? 0.97 - pole : pole + 0.97) / wide, 0.4, 1);
     cloth.scale.set(flagWide * fit, fit, 1);
     cloth.position.x = flagSide * (flagW() * fit / 2 + 0.015);
-    const lim = flagSide < 0 ? 0.62 : 0.93, hi = at(0, 1.05).y, lo = at(0, 0.45).y; // (the ✕ is at the top left)
-    const k = clamp((hi - lim) / Math.max(0.01, hi - lo), 0, 1);
-    cloth.position.y = 0.83 + 0.2 * (1 - fit) - 0.62 * k;
+    cloth.position.y = 1.03 - FLAG_H * fit / 2;
+  }
+  let pull = 0; // how much further back the camera has gone to get the whole flag in
+  function fitFlag(dt) {
+    const p = flagAt(0, 1.13), ahead = p.z < 1 && Math.abs(p.x) < 1.1;
+    const lim = p.x < -0.3 ? 1 - 170 / H0 : 0.97; // (the ✕ is at the top left)
+    const off = ahead && flagGoal === 0 ? p.y - lim : -0.1;
+    if (off > 0 || off < -0.06) pull = clamp(pull + clamp(off, -0.25, 0.6) * 7 * dt, 0, 6);
   }
 
   // The hole fills the whole phone screen, with the face and timer over the foot of it: lift the view, so the
   // ball always sits clear of them and of the speech bubble.
   let barTop = 0, shift = -1;
   const BUBBLE = 112; // px: the bubble, its tail and the ball's ring
-  function liftView(dt) {
+  function liftView(dt, snap) {
     if (!H0) return;
     const y = (1 - axis.set(fx, ground, fz).project(camera).y) / 2 * H0 + Math.max(0, shift);
     const want = Math.max((H0 - barTop) * 0.55, y - (barTop - BUBBLE));
-    shift = shift < 0 ? want : shift + (want - shift) * (1 - Math.exp(-dt / 0.5));
+    shift = shift < 0 || snap ? want : shift + (want - shift) * (1 - Math.exp(-dt / 0.5));
     camera.setViewOffset(W0, H0, 0, shift, W0, H0);
   }
 
@@ -555,6 +561,8 @@ export async function createGolfView(stage) {
     if (!alive) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     resize();
+    if (settle && H0) for (let i = 0; i < 80; i++) { placeCamera(0); camera.updateMatrixWorld(); liftView(0, true); placeFlag(); fitFlag(0.05); }
+    settle = settle && !H0;
     placeCamera(dt);
     camera.updateMatrixWorld();
     liftView(dt);
@@ -567,7 +575,7 @@ export async function createGolfView(stage) {
     const kn = (now - knockAt) / 320;
     knock.visible = kn >= 0 && kn < 1;
     if (knock.visible) { knock.quaternion.copy(camera.quaternion); const z = 0.6 + 0.5 * Math.sqrt(kn); knock.scale.set(z, z, 1); knock.material.opacity = kn < 0.6 ? 1 : (1 - kn) / 0.4; }
-    placeFlag();
+    placeFlag(); fitFlag(dt);
     flagUp += (flagGoal - flagUp) * (1 - Math.exp(-dt / 0.15));
     flag.position.y = flagUp * 1.4;
     flag.visible = flagUp < 0.97;

@@ -21,18 +21,25 @@ export class Engine {
 
   // Must be called from a tap (browsers require a user gesture for mic, camera, and audio).
   // { video: false } leaves the camera alone, for a stand-alone voice game.
+  // { video: 'optional' } asks for both, goes on with just the microphone if there is no camera (or no leave to
+  // use it), and loads face tracking behind the game, so nobody waits for it.
   async start(onStatus = () => {}, { video = true } = {}) {
     if (this.running) return; // already started (e.g. user went back to the start screen)
     onStatus(video ? 'Asking for camera and microphone…' : '');
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const optional = video === 'optional', ask = (camera) => navigator.mediaDevices.getUserMedia({
       audio: {
         // Turn off phone processing so volume readings reflect the user's real effort.
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
       },
-      video: video && { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: camera && { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
     });
+    try { this.stream = await ask(!!video); } catch (e) {
+      if (!optional) throw e;
+      video = false;
+      this.stream = await ask(false);
+    }
     if (video) {
       this.video.srcObject = this.stream;
       await this.video.play().catch(() => {});
@@ -43,6 +50,7 @@ export class Engine {
     this.last = performance.now();
     requestAnimationFrame(this.tick);
     if (!video) return;
+    if (optional) { this.face.start(this.video).then(() => { this.faceReady = true; }).catch((e) => console.warn('no face tracking', e)); return; }
     onStatus('Loading face tracking…');
     await this.face.start(this.video);
     this.faceReady = true;
