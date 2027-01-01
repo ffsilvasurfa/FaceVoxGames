@@ -69,9 +69,11 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
       </div>
     </section>`);
   app.root.append(el);
+  if (game === 'golf') document.body.classList.add('comic'); // the comic album look, like the game itself
   if (progress.levelUp) sfx.levelUp(); else sfx.fanfare();
   $(el, '#done').onclick = next;
   if (!noAgain) $(el, '#again').onclick = again;
+  return () => { if (game === 'golf') document.body.classList.remove('comic'); };
 }
 
 // Tower: two little brick walls side by side, this game's height next to your best before it.

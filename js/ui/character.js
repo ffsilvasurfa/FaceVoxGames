@@ -12,8 +12,8 @@ import { createInkFace, ACCENT, BLUSH_YOU } from './inkfaces.js';
 // Fiona (16 Dec): one face throughout, and faces only where they teach a movement.
 // Every demo/guide now gets the Pebble line-art face: blue blush for the guide, red for 'you'.
 // The 'lion face' (tongue) shows as a wide-open mouth with the tongue out.
-export function createCharacter(kind = 'mascot', { label = '' } = {}) {
-  const face = createInkFace('pebble', { label: label || (kind === 'mascot' ? 'FaceVox guide' : 'You'), blush: kind === 'mascot' ? ACCENT : BLUSH_YOU });
+export function createCharacter(kind = 'mascot', { label = '', fill } = {}) {
+  const face = createInkFace('pebble', { label: label || (kind === 'mascot' ? 'FaceVox guide' : 'You'), blush: kind === 'mascot' ? ACCENT : BLUSH_YOU, ...(fill ? { fill } : {}) });
   const update = (st = {}) => face.update(st);
   return { el: face.el, update };
 }

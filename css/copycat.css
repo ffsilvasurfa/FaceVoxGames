@@ -1,20 +1,7 @@
 /* Copycat in the comic album look (Fiona, 29 Dec): cream paper, even ink lines, flat soft colours.
    Loaded after styles.css. Everything here is scoped to body.comic, which a game adds while it is open.
-   The first block is the shared comic look, kept the same as the one Golf brings (PR 43). */
-@font-face { font-family: "Balsamiq Sans"; font-weight: 700; font-display: swap; src: url("fonts/balsamiq-sans-latin-700-normal.woff2") format("woff2"); }
-body.comic { --paper: #f8f0dc; --pen: #1b1a17; --card: #fffaf0; background: var(--paper); color: var(--pen); font-family: "Balsamiq Sans", "Fredoka", system-ui, sans-serif; font-weight: 700; }
-html:has(body.comic) { background: #f8f0dc; }
-body.comic .exit-btn, body.comic .skip-btn { top: .6rem; border: 3px solid var(--pen); background: var(--card); color: var(--pen); box-shadow: none; }
-body.comic .bottom-nav { background: var(--card); border-top: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
-body.comic .bottom-nav button { color: #8b8371; }
-body.comic .bottom-nav button.active { color: var(--pen); background: #ecdfbf; box-shadow: none; }
-body.comic .play-gate { background: rgba(27, 26, 23, .16); backdrop-filter: none; -webkit-backdrop-filter: none; }
-body.comic .play-title { color: var(--pen); background: var(--card); border: 3px solid var(--pen); padding: .3rem 1rem; text-shadow: none; text-transform: uppercase; }
-body.comic .play-btn { background: #2f8f4a; border: 5px solid var(--pen); box-shadow: 0 0 0 7px var(--card), 0 0 0 11px var(--pen); animation: none; }
-body.comic .play-btn svg { filter: none; }
-body.comic .play-btn span { text-shadow: none; }
-body.comic .play-btn:active { transform: scale(.97); box-shadow: 0 0 0 7px var(--card), 0 0 0 11px var(--pen); }
-body.comic .demo-banner { background: var(--card); color: var(--pen); border: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
+   The shared comic look (paper, lettering, PLAY, menu) is in styles.css. */
+body.comic { --card: #fffaf0; }
 
 /* The cats, each in an inked panel: red for the one you copy, green for you */
 .comic-cat svg { display: block; width: 100%; height: 100%; }
