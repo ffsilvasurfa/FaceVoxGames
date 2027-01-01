@@ -18,13 +18,14 @@ for w in 500 600 700; do cp $fonts/fredoka-latin-$w-normal.woff2 www/vendor/; do
 model=$(sed -n "s/.*faceModelUrl: '\(.*\)'.*/\1/p" ../../js/config.js)
 curl -fsSL --retry 3 "$model" -o www/vendor/face_landmarker.task
 
-sed -i -e "s#wasmBase: '.*'#wasmBase: '/vendor/wasm'#" \
-       -e "s#bundleUrl: '.*'#bundleUrl: '/vendor/vision_bundle.mjs'#" \
-       -e "s#faceModelUrl: '.*'#faceModelUrl: '/vendor/face_landmarker.task'#" www/js/config.js
+# (perl, because sed -i differs between Linux and the Mac)
+perl -pi -e "s#wasmBase: '.*'#wasmBase: '/vendor/wasm'#;" \
+         -e "s#bundleUrl: '.*'#bundleUrl: '/vendor/vision_bundle.mjs'#;" \
+         -e "s#faceModelUrl: '.*'#faceModelUrl: '/vendor/face_landmarker.task'#;" www/js/config.js
 cp app.css app.js www/
-sed -i -e '/fonts\.g/d' \
-       -e 's#</head>#  <link rel="stylesheet" href="app.css">\n</head>#' \
-       -e 's#</body>#  <script type="module" src="app.js"></script>\n</body>#' www/index.html
+perl -ni -e 'next if m#fonts\.g#;' \
+         -e 's#</head>#  <link rel="stylesheet" href="app.css">\n</head>#;' \
+         -e 's#</body>#  <script type="module" src="app.js"></script>\n</body>#; print;' www/index.html
 
 # Nothing may be fetched from the internet (the game's own link to the FaceVox website is fine).
 if grep -rnE "https?://" www/index.html www/app.* www/js www/css --include=*.html --include=*.js --include=*.css \
