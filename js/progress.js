@@ -1,7 +1,6 @@
 // Progression: every game earns 0-3 stars. Stars add up to the player's level, and levels
 // unlock new games. Each game also has its own level (from its stars) and a high score.
 import { store } from './store.js';
-import { triesStars } from './games/ships-logic.js';
 
 export const STARS_PER_LEVEL = 5;       // player level = 1 + total stars / 5
 export const GAME_STARS_PER_LEVEL = 6;  // a game's own level = 1 + its stars / 6
@@ -142,4 +141,12 @@ export function recordGame(id, summary) {
 export function pickDailyGame() {
   const pool = GAMES.filter((g) => g.kind === 'play' && isUnlocked(g));
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Stars from how many tries it took. Every round ends with everything found, so the score
+// is the number of tries, compared with the squares there were to find.
+function triesStars(tries, squares, size) {
+  const spare = tries - squares;                // looks that found empty sea
+  const sea = size * size - squares;            // empty squares there were
+  return spare <= sea * 0.4 ? 3 : spare <= sea * 0.65 ? 2 : 1;
 }
