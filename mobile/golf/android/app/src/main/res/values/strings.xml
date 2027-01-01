@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aah Golf trial</string>
+    <string name="title_activity_main">Aah Golf trial</string>
+    <string name="package_name">uk.co.thinkmakeplay.golftrial</string>
+    <string name="custom_url_scheme">uk.co.thinkmakeplay.golftrial</string>
+</resources>

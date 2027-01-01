@@ -1,0 +1,68 @@
+# Builds the Aah Golf trial app (mobile/golf). Nothing here goes to an app store.
+name: Golf phone app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['mobile/golf/**', '.github/workflows/golf-app.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: mobile/golf
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run www && npx cap sync android
+      - run: cd android && ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../aah-golf-trial.apk
+      - uses: actions/upload-artifact@v6
+        with: { name: android-app, path: mobile/golf/aah-golf-trial.apk }
+      - name: Let the emulator run at full speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open the app on a pretend phone and play the demo
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated
+          working-directory: mobile/golf
+          script: python3 check-android.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: android-check, path: mobile/golf/check/ }
+
+  # Checks the iPhone version compiles for a real iPhone, unsigned. Putting it on a phone needs an Apple
+  # developer account: see README.md here for what to add then.
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm ci && npm run www && npx cap sync ios
+      - run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Open the app on a pretend iPhone
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build -quiet
+          id=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$id" uk.co.thinkmakeplay.golftrial
+          sleep 20; mkdir -p check; xcrun simctl io "$id" screenshot check/start.png
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: iphone-check, path: mobile/golf/check/ }
