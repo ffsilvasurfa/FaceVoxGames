@@ -106,14 +106,6 @@ export function makeSea(size, ids, rnd) {
   };
 }
 
-// Stars from how many tries it took. Every round ends with everything found, so the score
-// is the number of tries, compared with the squares there were to find.
-export function triesStars(tries, squares, size) {
-  const spare = tries - squares;                // looks that found empty sea
-  const sea = size * size - squares;            // empty squares there were
-  return spare <= sea * 0.4 ? 3 : spare <= sea * 0.65 ? 2 : 1;
-}
-
 // ---------- Understanding a spoken grid reference ----------
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 // Sound-alikes the recogniser writes instead of a number. Only used when no real number was heard.
