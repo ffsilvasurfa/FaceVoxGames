@@ -15,10 +15,10 @@
 export const MOVES = ['smile', 'brows', 'kiss', 'lion'];
 
 export const MOVE_INFO = {
-  smile: { name: 'Smile', face: { smileL: 1, smileR: 1 }, colour: '#f7c948', note: 0 },
-  brows: { name: 'Eyebrows up', face: { raise: 1 }, colour: '#7cc6f2', note: 1 },
-  kiss: { name: 'Kiss', face: { pucker: 1 }, colour: '#f29bb5', note: 2 },
-  lion: { name: 'Lion face', face: { tongue: 1, raise: 0.5 }, colour: '#9ad67e', note: 3 },
+  smile: { name: 'Smile', face: { smileL: 1, smileR: 1 }, colour: '#e8bd55', note: 0 },
+  brows: { name: 'Eyebrows up', face: { raise: 1 }, colour: '#8fb4c9', note: 1 },
+  kiss: { name: 'Kiss', face: { pucker: 1 }, colour: '#e0978a', note: 2 },
+  lion: { name: 'Lion face', face: { tongue: 1, raise: 0.5 }, colour: '#9db878', note: 3 },
 };
 
 const avg = (b, a, c) => ((b[a] || 0) + (b[c] || 0)) / 2;
@@ -69,6 +69,7 @@ export const READER = {
   on: 0.45, margin: 0.12,          // expected move: 45% of your own biggest, and clearly the strongest
   wrongOn: 0.6, wrongMargin: 0.3,  // a different move must be much clearer before it counts as a mistake
   holdMs: 350,                     // held this long
+  wrongHoldMs: 1200,               // a wrong move must be held much longer: a slow start can pass through other faces
   off: 0.3, neutralMs: 300,        // then relax: every move below 30% for a moment
 };
 
@@ -98,7 +99,7 @@ export function createReader(cal, opts = {}) {
     // The expected move gets first look, even when another move is a touch stronger.
     const m = expect && ok(expect) ? expect : ok(top) && gap > 0 ? top : null;
     if (m && m === cand) {
-      if (now - since >= R.holdMs) { fired = m; phase = 'relax'; cand = null; }
+      if (now - since >= (expect && m !== expect ? R.wrongHoldMs : R.holdMs)) { fired = m; phase = 'relax'; cand = null; }
     } else if (m) { cand = m; since = now; phase = 'holding'; }
     else if (cand && strength[cand] < R.on * 0.8) { cand = null; phase = 'ready'; }
     return { strength, fired, phase: fired ? 'relax' : phase, holding: cand, heldFor: cand ? now - since : 0 };
@@ -116,3 +117,19 @@ export function extend(seq, moves, rnd = Math.random) {
 export const startLength = (level) => (level >= 5 ? 3 : level >= 3 ? 2 : 1);
 export const MAX_LENGTH = 8;   // a session ends when you copy 8 in a row...
 export const TRIES = 2;        // ...or after two goes at the same round
+
+// Learning a move from someone who may start late and build up slowly. `vals` is the change from their
+// relaxed face, frame by frame.
+// Settled: the face is clearly made, has been held for a moment, and has stopped growing.
+export function moveSettled(vals) {
+  const N = 45;
+  if (vals.length < N * 2) return false;
+  const recent = vals.slice(-N), best = Math.max(...vals), before = Math.max(...vals.slice(0, -N));
+  return best > 0.12 && recent.every((x) => x > best * 0.7) && before > best * 0.94;
+}
+// Their biggest version of it, counted only over the frames where they were making it, so the time
+// they took to get going doesn't pull it down.
+export function movePeak(vals) {
+  const best = Math.max(0, ...vals), active = vals.filter((x) => x > best * 0.5);
+  return active.length >= 10 ? quantile(active, 0.8) : quantile(vals, 0.9);
+}
