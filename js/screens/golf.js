@@ -60,12 +60,13 @@ export function golf(app, { cal, demo = false }) {
   }
   // How far the ball goes after `sec` seconds of aah.
   const reachOf = (sec) => Math.min(sec * pxPerS, route.max);
-  // Where a ball that has rolled `d` units ends up: one that stops inside the tunnel runs on out of the far end.
+  // Where a ball that has rolled `d` units ends up: one that stops inside the tunnel, or on the bridge, runs on past it.
   function settle(d) {
-    const T = course.tunnel;
-    if (!T || !route.along) return d;
+    const T = course.tunnel, M = course.moat;
+    if (!route.along) return d;
     const s = route.along(d);
-    return s > T.s0 - 12 && s < T.s1 + 92 ? Math.min(route.target, d + T.s1 + 92 - s) : d;
+    if (M && s > M.s - M.w - 26 && s < M.s + M.w + 44) return Math.min(route.target, d + M.s + M.w + 44 - s);
+    return T && s > T.s0 - 12 && s < T.s1 + 92 ? Math.min(route.target, d + T.s1 + 92 - s) : d;
   }
   // On a hill the ball never rests on the slope: it rolls down one side or the other. Returns how far along the
   // hole it ends up, or null. (It only rolls back once per hill, so nobody gets stuck.)
@@ -94,7 +95,7 @@ export function golf(app, { cal, demo = false }) {
     ...COURSE.map((_, i) => ({ name: `Hole ${i + 1}`, icon: flagIcon(i + 1) })),
   ];
   const el = h(`
-    <section class="screen golf">
+    <section class="screen golf${demo ? ' is-demo' : ''}">
       <div class="golf-stage">
         <div class="golf-back" aria-hidden="true"><img src="media/golf-cliffs.jpg" alt=""><img class="soft" src="media/golf-cliffs-soft.jpg" alt=""></div>
         <canvas aria-label="Golf green"></canvas>
@@ -340,9 +341,10 @@ export function golf(app, { cal, demo = false }) {
     setStep(0);
     duo.turn('guide'); // yellow watches blue
     place(PRACTICE_HOLE());
+    view.setAway(1.1); // a wider view, with more of the coast
     teeUp();
     showGuide();
-    await sleep(1100); if (!alive) return;
+    await sleep(1800); if (!alive) return; // hold still for a moment, in grey, before anything moves
     say('Aah…');
     q('#bar').classList.remove('idle');
     aahSound.play().catch(() => {});
@@ -378,6 +380,7 @@ export function golf(app, { cal, demo = false }) {
     setStep(demo ? 1 : from);
     view.setFlag(demo ? 'Practice' : String(from + 1));
     first();
+    view.setAway(0);
     teeUp();
     await waitTap(q('.golf-stage'), { pill: demo ? 'Your turn!' : 'Play' });
     if (!alive) return;

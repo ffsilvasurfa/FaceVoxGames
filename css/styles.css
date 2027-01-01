@@ -1256,18 +1256,23 @@ body.comic .play-btn span { text-shadow: none; }
 body.comic .play-btn:active { transform: scale(.97); box-shadow: 0 0 0 7px #fffaf0, 0 0 0 11px var(--pen); }
 body.comic .demo-banner { background: #fffaf0; color: var(--pen); border: 3px solid var(--pen); border-radius: 0; box-shadow: none; }
 
-/* Golf: the hole fills the whole (portrait) screen; the face, timer and voice bar sit over the foot of it */
-body.comic .screen.golf, body.comic .screen.golf-start { --wide: min(100vw, 62vh); --wide: min(100vw, 62dvh); position: relative; width: var(--wide); height: 100vh; height: 100dvh; min-height: 0; margin: 0 auto; padding: 0; overflow: hidden; }
+/* Golf is one tall frame, whatever the window (Fiona, 1 Jan): it shrinks and grows as a whole, text and all, so
+   everything inside keeps its place. A phone is filled edge to edge; any other window shows the same picture, centred. */
+html:has(.screen.golf), html:has(.screen.golf-start) { --wide: min(100vw, 53dvh); --high: min(100dvh, 236vw); --gap-top: calc((100dvh - var(--high)) / 2); font-size: min(calc(100dvh / 48.75), calc(100vw / 24.375)); }
+@media (pointer: coarse) and (max-width: 500px) { html:has(.screen.golf), html:has(.screen.golf-start) { --wide: min(100vw, 64dvh); } } /* (a short phone screen, with the browser's bars showing) */
+/* The hole fills the whole (portrait) frame; the face, timer and voice bar sit over the foot of it */
+body.comic .screen.golf, body.comic .screen.golf-start { position: relative; width: var(--wide); height: var(--high); min-height: 0; margin: var(--gap-top) auto 0; padding: 0; overflow: hidden; }
 body.comic .screen.golf { padding-bottom: calc(5.6rem + env(safe-area-inset-bottom)); } /* the app's bottom menu */
 .golf-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #9ab35c; }
 .golf-back { position: absolute; top: 0; bottom: 0; left: -16%; width: 132%; }
 .golf-back img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.golf-back img[hidden] { display: none; }
 .golf-back .soft { opacity: 0; transition: opacity 1.4s ease-in-out; }
 .golf-stage.in-play .soft { opacity: 1; }
 .golf-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .golf-skip { position: absolute; right: .6rem; top: .6rem; z-index: 2; width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 3px solid var(--pen); background: #fffaf0; color: var(--pen); font-size: 1.5rem; cursor: pointer; padding: 0; }
 .golf-skip[hidden] { display: none; }
-body.comic .exit-btn { left: max(.6rem, calc(50% - 31vh + .6rem)); left: max(.6rem, calc(50% - 31dvh + .6rem)); }
+body.comic:has(.screen.golf) .exit-btn { left: calc(50% - var(--wide) / 2 + .6rem); top: calc(var(--gap-top) + .6rem); }
 .golf { --foot: calc(5.9rem + env(safe-area-inset-bottom)); } /* clear of the app's bottom menu */
 .golf-bar { position: absolute; left: .7rem; right: .7rem; bottom: calc(var(--foot) + 4.5rem); z-index: 2; height: 7.4rem; display: flex; align-items: flex-end; gap: .5rem; }
 .golf-faces { margin-right: auto; }
@@ -1321,9 +1326,9 @@ body.comic .screen.golf.is-demo { padding-top: 0; }
 
 /* Golf's start screen (stand-alone version) */
 .gs-top { width: 100%; box-sizing: border-box; padding: .7rem .7rem 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.golf-start { align-items: center; text-align: center; gap: 0; background: #7fb9dd url("../media/golf-start.jpg") 50% 100% / cover no-repeat; }
+.golf-start { align-items: center; text-align: center; gap: 0; background: #7fb9dd url("../media/golf-start.jpg?v=2") 62% 100% / cover no-repeat; }
 .gs-title { margin: 0; font-size: 2.8rem; font-size: min(3.6rem, calc(var(--wide) * .135)); line-height: 1; text-transform: uppercase; color: #fffaf0; -webkit-text-stroke: .14em var(--pen); paint-order: stroke fill; white-space: nowrap; }
-.gs-line { margin: .7rem 1rem 0; background: #fffaf0; border: 3px solid var(--pen); border-radius: 1.2rem; padding: .4rem 1.3rem; font-size: 1.45rem; line-height: 1.2; text-wrap: balance; }
+.gs-line { margin: .7rem 1rem 0; background: #fffaf0; border: 3px solid var(--pen); border-radius: 1.2rem; padding: .4rem 1.2rem; font-size: 1.35rem; line-height: 1.2; text-wrap: balance; }
 .gs-go { margin-top: auto; padding: 0 1rem calc(1.4rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column-reverse; align-items: center; gap: .7rem; }
 .gs-btn, body.comic .play-btn.pill { width: auto; height: auto; font: inherit; font-size: 2rem; color: #fff; background: #2f8f4a; border: 5px solid var(--pen); box-shadow: 0 0 0 5px #fffaf0, 0 0 0 9px var(--pen); border-radius: 999px; padding: 1rem 1.7rem 1rem 2rem; display: flex; align-items: center; gap: .7rem; cursor: pointer; white-space: nowrap; }
 body.comic .play-btn.pill { flex-direction: row; font-size: 2.3rem; }

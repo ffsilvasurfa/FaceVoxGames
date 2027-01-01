@@ -19,8 +19,17 @@ const SUN = [-0.62, 0.62, -0.48];    // direction to the sun: high, from the far
 export async function createGolfView(stage) {
   let made = null; // the hole on show
   const up3 = (x, z) => (made ? made.height(x * S + W / 2, z * S + TEE) : 0); // ground height at a 3D spot
-  const upAt = (p) => (made ? made.height(p.x, p.y) : 0);                       // …and at a spot on the green
+  // The bridge over the moat: an arch of planks, and 0 everywhere else.
+  const BRIDGE_W = 0.43, BRIDGE_H = 0.2, PLANK = 0.045, bridgeLong = (m) => m.w / S + 0.16;
+  const arch = (x, z) => {
+    const m = made && made.moat; if (!m) return 0;
+    const t = ((x - X(m.x)) * m.ux + (z - Z(m.y)) * m.uy) / bridgeLong(m);
+    return Math.abs(t) < 1 ? BRIDGE_H * Math.cos(t * Math.PI / 2) : 0;
+  };
+  // …and at a spot on the green (on top of the bridge, if that is where it is)
+  const upAt = (p) => { if (!made) return 0; const k = arch(X(p.x), Z(p.y)); return made.height(p.x, p.y) + k + (k ? PLANK * Math.min(1, k / 0.03) : 0); };
   const THREE = await import('../vendor/three.js');
+  let W0 = 0, H0 = 0, unit = 1; // the size of the picture, and of the text in it (1 = the usual 16 px)
   const canvas = stage.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -70,7 +79,8 @@ export async function createGolfView(stage) {
 
   // ---------- Dry-stone walls: every stone is its own chunky block with a chamfered top ----------
   const STONE = [[211, 192, 160], [201, 181, 148], [189, 171, 140], [178, 164, 140]].map((c) => { const k = new THREE.Color(`rgb(${c})`); return [k.r, k.g, k.b]; });
-  function stonework() {
+  const WOOD = [[176, 128, 78], [164, 117, 70], [187, 139, 88]].map((c) => { const k = new THREE.Color(`rgb(${c})`); return [k.r, k.g, k.b]; });
+  function stonework(STONES = STONE) {
     const pos = [], uv = [], col = [], hull = [];
     const quad = (a, b, c, d, tone, k, u) => { // k = how much light it gets, u = which way the chips run
       for (const p of [a, b, c, a, c, d]) { pos.push(...p); uv.push(p[u] * 0.9 + tone[3], (u === 1 ? p[0] + p[2] : p[2]) * 0.9); col.push(tone[0] * k, tone[1] * k, tone[2] * k); }
@@ -89,7 +99,7 @@ export async function createGolfView(stage) {
     };
     return {
       stone(f, y0, y1, r, cap) {
-        const base = STONE[Math.floor(r() * STONE.length)], v = 0.92 + r() * 0.14, tone = [base[0] * v, base[1] * v, base[2] * v, r()];
+        const base = STONES[Math.floor(r() * STONES.length)], v = 0.92 + r() * 0.14, tone = [base[0] * v, base[1] * v, base[2] * v, r()];
         const c = cap ? 0.022 : 0.012, { lo, hi } = box(f, y0, y1 - c, 0), top = box(f, y0, y1, -c * 1.5).hi;
         for (let i = 0; i < 4; i++) {
           const j = (i + 1) % 4;
@@ -104,7 +114,7 @@ export async function createGolfView(stage) {
       },
       // A block of an upright wall: `f` = four corners [along, up] facing you, between depths z0 (near) and z1 (far).
       block(f, z0, z1, r) {
-        const base = STONE[Math.floor(r() * STONE.length)], v = 0.92 + r() * 0.14, tone = [base[0] * v, base[1] * v, base[2] * v, r()];
+        const base = STONES[Math.floor(r() * STONES.length)], v = 0.92 + r() * 0.14, tone = [base[0] * v, base[1] * v, base[2] * v, r()];
         const cx = f.reduce((a, p) => a + p[0], 0) / 4, cy = f.reduce((a, p) => a + p[1], 0) / 4;
         const grow = (d) => f.map(([x, y]) => { const L = Math.hypot(x - cx, y - cy) || 1; return [x + (x - cx) / L * d, y + (y - cy) / L * d]; });
         const at = (g, z) => g.map(([x, y]) => [x, y, z]), a = at(grow(-0.018), z0), a1 = at(f, z0 - 0.02), b1 = at(f, z1 + 0.02), b = at(grow(-0.018), z1);
@@ -119,7 +129,17 @@ export async function createGolfView(stage) {
         face(...H0); face(H1[3], H1[2], H1[1], H1[0]);
       },
       // The stones stand on the ground, so they rise and fall with the hills.
-      drape() { for (const a of [pos, hull]) for (let i = 0; i < a.length; i += 3) a[i + 1] += up3(a[i], a[i + 2]); },
+      drape(up = up3) { for (const a of [pos, hull]) for (let i = 0; i < a.length; i += 3) a[i + 1] += up(a[i], a[i + 2]); },
+      // A rounded boulder: rings of a lopsided shape, with a few flat faces of light and shade.
+      boulder(x, z, R, H, r) {
+        const m = 9, tone = [0.6, 0.57, 0.52, r()], lop = Array.from({ length: m }, () => 0.84 + r() * 0.3), turnBy = r() * 6;
+        const ring = (k, y, d = 0) => lop.map((l, i) => { const a = -i / m * Math.PI * 2 + turnBy; return [x + Math.cos(a) * (R * k * l + d), y, z + Math.sin(a) * (R * k * l + d)]; });
+        const shell = [[0.98, 0], [1, H * 0.3], [0.84, H * 0.68], [0.5, H * 0.94]], rows = shell.map(([k, y]) => ring(k, y)), out = shell.map(([k, y]) => ring(k, y + (y > H / 2 ? 0.014 : 0), 0.016));
+        const face = (p, q, t, u) => { for (const k of [p, q, t, p, t, u]) hull.push(...k); };
+        for (let k = 0; k < 3; k++) for (let i = 0; i < m; i++) { const j = (i + 1) % m; quad(rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i], tone, light(rows[k][i], rows[k][j], rows[k + 1][j]), 1); face(out[k][i], out[k][j], out[k + 1][j], out[k + 1][i]); }
+        const top = [x, H, z], topOut = [x, H + 0.014, z];
+        for (let i = 0; i < m; i++) { const j = (i + 1) % m; quad(rows[3][i], rows[3][j], top, top, tone, 1.05, 0); face(out[3][i], out[3][j], topOut, topOut); }
+      },
       build(parent) { add(geoOf(pos, uv, col), stoneMat, 0, 0, 0, parent); add(geoOf(hull), inkHull, 0, 0, 0, parent); },
     };
   }
@@ -139,6 +159,54 @@ export async function createGolfView(stage) {
   const plantShapes = Object.values(plantGeo);
   let plants = [];
 
+  const cut = (poly, t, lim, sign) => { // keep the part of a shape where sign * (t - lim) >= 0
+    const o = [];
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length], ta = sign * (t(a) - lim), tb = sign * (t(b) - lim);
+      if (ta >= 0) o.push(a);
+      if ((ta > 0 && tb < 0) || (ta < 0 && tb > 0)) { const k = ta / (ta - tb); o.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }
+    });
+    return o;
+  };
+
+  // A moat: a little channel of water right across the green and out into the rough, with stone banks and an arched
+  // wooden bridge. The ball always rolls over the bridge (Fiona, 1 Jan).
+  const waterMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: tex(256, 256, (g) => {
+    g.fillStyle = '#4f93bd'; g.fillRect(0, 0, 256, 256);
+    g.lineCap = 'round';
+    for (const [x, y, l, col] of [[20, 40, 70, '#e6f0ee'], [130, 74, 54, '#8fc0da'], [200, 120, 44, '#e6f0ee'], [40, 138, 50, '#8fc0da'], [112, 176, 74, '#e6f0ee'], [14, 222, 46, '#8fc0da'], [196, 226, 40, '#8fc0da'], [214, 22, 30, '#8fc0da']]) {
+      g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 4, y - 9, x + l / 2, y); g.quadraticCurveTo(x + l * 0.75, y + 9, x + l, y); g.stroke();
+    }
+  }, true) });
+  const deepMat = flat('#33708f', { side: THREE.DoubleSide });
+  function buildMoat(m, r) {
+    const w = m.w / S, out = m.wide / S + EDGE_W + 0.62, sx = -m.uy, sz = m.ux; // (sx, sz) points to the right, (ux, uy) onwards
+    const at = (side, on) => [X(m.x) + sx * side + m.ux * on, Z(m.y) + sz * side + m.uy * on];
+    const shape = (d) => [1, -1].flatMap((e) => Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * Math.PI; return at(e * (out + Math.cos(a) * (w + d)), e * Math.sin(a) * (w + d)); })); // round ends
+    const fan = (pts, y, mat) => { const pos = [], uv = []; for (let i = 1; i < pts.length - 1; i++) for (const [x, z] of [pts[0], pts[i], pts[i + 1]]) { pos.push(x, y, z); const dx = x - X(m.x), dz = z - Z(m.y); uv.push((dx * sx + dz * sz) * 1.1, (dx * m.ux + dz * m.uy) * 1.1); } add(geoOf(pos, uv), mat, 0, 0, 0, course); };
+    fan(shape(0.075), GROUND + 0.008, shadeMat); fan(shape(0.03), GROUND + 0.014, flat(INK, { side: THREE.DoubleSide })); fan(shape(0), GROUND + 0.02, waterMat);
+    const half = m.wide / S;
+    fan([at(-half, w), at(half, w), at(half, w - 0.1), at(-half, w - 0.1)], GROUND + 0.026, deepMat); // the far bank's shadow, and the bridge's
+    fan([at(-BRIDGE_W + 0.06, w), at(BRIDGE_W + 0.2, w), at(BRIDGE_W + 0.2, -w), at(-BRIDGE_W + 0.06, -w)], GROUND + 0.028, deepMat);
+    const st = stonework(); // stone banks, where the turf stops
+    for (const sd of [-1, 1]) {
+      const n = Math.round(half * 2 / 0.26);
+      for (let i = 0; i < n; i++) {
+        const a = -half + i * 2 * half / n + 0.007, b = -half + (i + 1) * 2 * half / n - 0.007, o0 = sd > 0 ? w - 0.01 : -w - 0.1, o1 = sd > 0 ? w + 0.1 : -w + 0.01;
+        st.stone([at(a, o1), at(b, o1), at(b, o0), at(a, o0)].reverse(), GROUND, 0.028 + r() * 0.012, r, true);
+      }
+    }
+    st.build(course);
+    const wd = stonework(WOOD), L = bridgeLong(m), n = Math.round(2 * L / 0.11); // planks across, and a rail on posts each side
+    for (let i = 0; i < n; i++) { const a = -L + i * 2 * L / n + 0.005, b = a + 2 * L / n - 0.01, j = (r() - 0.5) * 0.03; wd.stone([at(-BRIDGE_W + j, b), at(BRIDGE_W + j, b), at(BRIDGE_W + j, a), at(-BRIDGE_W + j, a)].reverse(), 0.008, PLANK, r, true); }
+    for (const sd of [-1, 1]) {
+      const a = sd * BRIDGE_W - 0.03, b = sd * BRIDGE_W + 0.03, k = 6;
+      for (const t of [-0.86, 0, 0.86]) wd.stone([at(a - 0.008, t * L + 0.04), at(b + 0.008, t * L + 0.04), at(b + 0.008, t * L - 0.04), at(a - 0.008, t * L - 0.04)].reverse(), PLANK, 0.235, r, true);
+      for (let i = 0; i < k; i++) { const p = (-0.95 + 1.9 * i / k) * L, q = (-0.95 + 1.9 * (i + 1) / k) * L; wd.stone([at(a, q + 0.004), at(b, q + 0.004), at(b, p - 0.004), at(a, p - 0.004)].reverse(), 0.17, 0.215, r, true); }
+    }
+    wd.drape(arch); wd.build(course);
+  }
+
   // The turf: flat, except that every hill cuts it into thin strips that rise and fall, shaded in a few flat steps.
   function turfGeo(flatGeo, c) {
     const p = flatGeo.getAttribute('position'), ix = flatGeo.getIndex(), polys = [];
@@ -147,15 +215,7 @@ export async function createGolfView(stage) {
     let list = polys.map((poly) => ({ poly, tone: 1 }));
     for (const r of c.hills) {
       const cx = X(r.x), cz = Z(r.y), w = r.w / S, t = (q) => ((q[0] - cx) * r.ux + (q[1] - cz) * r.uy) / w, n = 36, out = [];
-      const clip = (poly, lim, sign) => { // keep the part where sign * (t - lim) >= 0
-        const o = [];
-        poly.forEach((a, i) => {
-          const b = poly[(i + 1) % poly.length], ta = sign * (t(a) - lim), tb = sign * (t(b) - lim);
-          if (ta >= 0) o.push(a);
-          if ((ta > 0 && tb < 0) || (ta < 0 && tb > 0)) { const k = ta / (ta - tb); o.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }
-        });
-        return o;
-      };
+      const clip = (poly, lim, sign) => cut(poly, t, lim, sign);
       for (const it of list) {
         const ts = it.poly.map(t);
         if (Math.max(...ts) <= -1 || Math.min(...ts) >= 1) { out.push(it); continue; }
@@ -169,6 +229,10 @@ export async function createGolfView(stage) {
         }
       }
       list = out;
+    }
+    if (c.moat) { // no turf where the water is
+      const m = c.moat, t = (q) => ((q[0] - X(m.x)) * m.ux + (q[1] - Z(m.y)) * m.uy) / (m.w / S);
+      list = list.flatMap(({ poly, tone }) => [-1, 1].map((sd) => ({ poly: cut(poly, t, sd, sd), tone })).filter((it) => it.poly.length > 2));
     }
     const pos = [], uv = [], col = [];
     for (const { poly, tone } of list) for (let i = 1; i < poly.length - 1; i++) for (const [x, z] of [poly[0], poly[i], poly[i + 1]]) { pos.push(x, up3(x, z), z); uv.push(x, -z); col.push(tone, tone, tone); }
@@ -223,7 +287,7 @@ export async function createGolfView(stage) {
     if (made === c) return;
     made = c;
     for (const m of [...course.children]) { course.remove(m); m.traverse((o) => { if (o.geometry && !plantShapes.includes(o.geometry)) o.geometry.dispose(); }); }
-    plants = []; roughMat.map = c.sand ? sandy : grassy;
+    setScene(c.scene || 'cliffs'); plants = []; roughMat.map = c.sand ? sandy : grassy;
     const r = dice(1234), P = c.outline.map((p) => [X(p.x), Z(p.y)]), n = P.length;
     let area = 0;
     P.forEach((p, i) => { const q = P[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; });
@@ -237,10 +301,12 @@ export async function createGolfView(stage) {
     shape.holes.push(cup);
     add(turfGeo(new THREE.ShapeGeometry(shape), c), turfMat, 0, 0, 0, course);
 
+    const inMoat = ([x, z], more) => !!c.moat && Math.abs((x - X(c.moat.x)) * c.moat.ux + (z - Z(c.moat.y)) * c.moat.uy) < c.moat.w / S + more;
     // Flat bands following the edge: the wall's shadow on the turf, then rough grass and its ink line outside.
     const band = (d0, d1, y, mat) => {
       const pos = [], uv = [];
       for (let i = 0; i < n; i++) {
+        if (inMoat(off(i, 0), 0.03)) continue;
         const j = (i + 1) % n, q = [off(i, d0(i)), off(j, d0(j)), off(j, d1(j)), off(i, d1(i))];
         for (const k of [0, 1, 2, 0, 2, 3]) { const [x, z] = q[k]; pos.push(x, y + up3(x, z), z); uv.push(x, z); }
       }
@@ -279,7 +345,7 @@ export async function createGolfView(stage) {
       let s = 0;
       for (const l0 of lens) {
         const l = l0 * total / sum, j = () => (r() - 0.5) * 0.02;
-        S1.stone([along(s + gap, d0 + j()), along(s + l - gap, d0 + j()), along(s + l - gap, d1 + j()), along(s + gap, d1 + j())], y0, y1 + j() * 0.6, r, cap);
+        if (!inMoat(along(s + l / 2, 0), 0.1)) S1.stone([along(s + gap, d0 + j()), along(s + l - gap, d0 + j()), along(s + l - gap, d1 + j()), along(s + gap, d1 + j())], y0, y1 + j() * 0.6, r, cap);
         s += l;
       }
     };
@@ -302,7 +368,14 @@ export async function createGolfView(stage) {
       add(geoOf([[x0, z1], [x0 + sx, z1 + sz], [x1 + sx, z1 + sz], [x0, z1], [x1 + sx, z1 + sz], [x1, z1], [x1, z0], [x1, z1], [x1 + sx, z1 + sz], [x1, z0], [x1 + sx, z1 + sz], [x1 + sx, z0 + sz]].flatMap(([x, z]) => [x, y, z])), shadeMat, 0, 0, 0, course);
     }
     if (c.hills.length) S1.drape();
+    for (const b of c.rocks || []) { // boulders on the turf, each with its shadow
+      const x = X(b.x), z = Z(b.y), R = b.r / S, pos = [], m = 20, q = (i) => { const a = i / m * Math.PI * 2; return [x + R * 0.42 + Math.cos(a) * R * 1.2, 0.007, z + R * 0.34 + Math.sin(a) * R]; };
+      for (let i = 0; i < m; i++) pos.push(x + R * 0.42, 0.007, z + R * 0.34, ...q(i), ...q(i + 1));
+      add(geoOf(pos), flat('#667f3d', { side: THREE.DoubleSide }), 0, 0, 0, course);
+      S1.boulder(x, z, R, R * 1.15, r);
+    }
     S1.build(course);
+    if (c.moat) buildMoat(c.moat, r);
     if (c.tunnel) buildTunnel(c.tunnel, r, c);
     const T = c.tunnel, inTunnel = ([x, z]) => { if (!T) return false; const dx = x - X(T.x), dz = z - Z(T.y); return Math.abs(dx * Math.sin(T.a) - dz * Math.cos(T.a)) < T.long / S / 2 + 0.2 && Math.hypot(dx, dz) < 1.8; };
 
@@ -315,11 +388,11 @@ export async function createGolfView(stage) {
     const clearOf = ([x, z]) => P.every((p) => Math.hypot(p[0] - x, p[1] - z) > EDGE_W + 0.1);
     for (let s = 0.2, k = 0; s < total; s += 0.26 + r() * 0.34, k++) {
       const i = Math.min(n - 1, Math.floor(s / total * n)), kind = c.plants[k % c.plants.length], at = off(i, EDGE_W + 0.12 + Math.abs(N[i][0]) * PLANT_SIZE[kind] * 0.4 + r() * 0.08); // (clear of the stones beside the green)
-      if (N[i][1] > 0.35 || !clearOf(at) || inTunnel(at)) continue;
+      if (N[i][1] > 0.35 || !clearOf(at) || inTunnel(at) || inMoat(at, 0.16)) continue;
       plant(kind, at);
       if (k % 3 === 1) { // and a few further out, across the rough
         const out = off(i, EDGE_W + 0.75 + r() * 0.3);
-        if (P.every((p) => Math.hypot(p[0] - out[0], p[1] - out[1]) > EDGE_W + 0.6)) plant(c.plants[(k * 2 + 1) % c.plants.length], out);
+        if (P.every((p) => Math.hypot(p[0] - out[0], p[1] - out[1]) > EDGE_W + 0.6) && !inMoat(out, 0.25)) plant(c.plants[(k * 2 + 1) % c.plants.length], out);
       }
     }
   }
@@ -446,7 +519,7 @@ export async function createGolfView(stage) {
     }
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 4));
   }
-  const ballShade = lay(new THREE.CircleGeometry(BALL_R * 1.25, 28), flat('#5d7538'), 0.014, ballGrp);
+  const ballShade = lay(new THREE.CircleGeometry(BALL_R * 1.25, 28), flat('#1f2a0c', { transparent: true, opacity: 0.36, depthWrite: false }), 0.014, ballGrp);
   ballShade.position.x = 0.06; ballShade.position.z = 0.035; ballShade.scale.set(1.15, 0.85, 1);
   let ball = { x: 150, y: TEE };
   const axis = new THREE.Vector3(), turn = new THREE.Quaternion();
@@ -500,6 +573,9 @@ export async function createGolfView(stage) {
   function setReach(p) { wantReach = Math.min(REACH, Math.hypot(p.x - ball.x, p.y - ball.y) / S); }
 
   const backs = stage.querySelector('.golf-back');
+  // Three views of the coast, a sharp and a soft copy of each (the first is in the page already).
+  for (const name of ['bay', 'dunes']) backs.insertAdjacentHTML('beforeend', `<img src="media/golf-${name}.jpg" data-scene="${name}" alt="" hidden><img class="soft" src="media/golf-${name}-soft.jpg" data-scene="${name}" alt="" hidden>`);
+  const setScene = (name) => { for (const i of backs.children) i.hidden = (i.dataset.scene || 'cliffs') !== name; };
   function placeCamera(dt) {
     const k = (tau) => 1 - Math.exp(-dt / tau);
     fx += (X(ball.x) - fx) * k(0.45); fz += (Z(ball.y) - fz) * k(0.45);
@@ -510,8 +586,8 @@ export async function createGolfView(stage) {
     ground += (upAt(ball) - ground) * k(0.5);
     const sx = Math.sin(heading), cz = -Math.cos(heading);
     // A tall screen has room to look down on the green; a short one looks along it from further back.
-    const tall = clamp((H0 - 600) / 320, 0, 1);
-    const back = 2.05 + pull + 0.2 * reach - 0.75 * lift + 0.5 * (1 - tall) * Math.min(1, reach / 3), up = 1.3 + 0.3 * pull + (0.24 + 0.12 * tall) * reach + 0.75 * lift, ahead = 0.55 + 0.42 * reach;
+    const tall = clamp((H0 / unit - 600) / 320, 0, 1);
+    const back = 2.05 + pull + away + 0.2 * reach - 0.75 * lift + 0.5 * (1 - tall) * Math.min(1, reach / 3), up = 1.3 + 0.3 * (pull + away) + (0.24 + 0.12 * tall) * reach + 0.75 * lift, ahead = 0.55 + 0.42 * reach;
     camera.position.set(fx - sx * back, up + ground, fz - cz * back);
     camera.lookAt(fx + sx * ahead, clamp(camera.aspect - 0.75, 0, 0.3) * 0.7 + ground, fz + cz * ahead);
     flag.rotation.y = -heading; // the flag and plants always show their faces
@@ -535,10 +611,11 @@ export async function createGolfView(stage) {
     cloth.position.x = flagSide * (flagW() * fit / 2 + 0.015);
     cloth.position.y = 1.03 - FLAG_H * fit / 2;
   }
+  let away = 0; // further back still, to take in more of the coast (the demo)
   let pull = 0; // how much further back the camera has gone to get the whole flag in
   function fitFlag(dt) {
     const p = flagAt(0, 1.13), ahead = p.z < 1 && Math.abs(p.x) < 1.1;
-    const lim = p.x < -0.3 ? 1 - 170 / H0 : 0.97; // (the ✕ is at the top left)
+    const lim = p.x < -0.3 ? 1 - 170 * unit / H0 : 0.97; // (the ✕ is at the top left)
     const off = ahead && flagGoal === 0 ? p.y - lim : -0.1;
     if (off > 0 || off < -0.06) pull = clamp(pull + clamp(off, -0.25, 0.6) * 7 * dt, 0, 6);
   }
@@ -546,20 +623,19 @@ export async function createGolfView(stage) {
   // The hole fills the whole phone screen, with the face and timer over the foot of it: lift the view, so the
   // ball always sits clear of them and of the speech bubble.
   let barTop = 0, shift = -1;
-  const BUBBLE = 112; // px: the bubble, its tail and the ball's ring
+  const BUBBLE = 112; // the bubble, its tail and the ball's ring (in px at the usual text size; `unit` scales it)
   function liftView(dt, snap) {
     if (!H0) return;
     const y = (1 - axis.set(fx, ground, fz).project(camera).y) / 2 * H0 + Math.max(0, shift);
-    const want = Math.max((H0 - barTop) * 0.55, y - (barTop - BUBBLE));
+    const want = Math.max((H0 - barTop) * 0.55, y - (barTop - BUBBLE * unit));
     shift = shift < 0 || snap ? want : shift + (want - shift) * (1 - Math.exp(-dt / 0.5));
     camera.setViewOffset(W0, H0, 0, shift, W0, H0);
   }
 
-  let W0 = 0, H0 = 0;
   function resize() {
     const w = canvas.clientWidth, hh = canvas.clientHeight;
     if (!w || !hh || (w === W0 && hh === H0)) return;
-    W0 = w; H0 = hh;
+    W0 = w; H0 = hh; unit = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
     renderer.setSize(w, hh, false);
     camera.aspect = w / hh;
     // Narrow (portrait) screens need a wider lens to keep the hole in the picture.
@@ -603,6 +679,7 @@ export async function createGolfView(stage) {
     setFlag,
     setReady(on) { isReady = on; },
     liftFlag(up) { flagGoal = up ? 1 : 0; },
+    setAway(d) { away = d; },
     // Play starts: the clifftop goes softly out of focus.
     focus(on) { stage.classList.toggle('in-play', on); },
     dispose() { alive = false; renderer.dispose(); renderer.forceContextLoss(); },

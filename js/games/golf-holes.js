@@ -11,8 +11,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 //   legs   [[distance, heading], …]: where it is pointing (degrees, 0 = straight up, + = right) as you go along
 //   hills  [[distance of the top, how far it is from the foot to the top, height in 3D units], …]
 //   tunnel [start, end]: a stone tunnel over the green (keep the heading steady there)
-// Returns { outline, path, tee, cup, hole, hills, tunnel, height }: tee and cup are positions along `path`.
-export function pathHole({ len, legs, hills = [], tunnel = null, half: w0 = 74 }) {
+//   moat   [middle, half its width]: a little channel of water across the green, with a wooden bridge the ball always takes
+//   rocks  [[distance, how far to the side (+ = right), radius], …]: boulders on the green that the curve goes round
+// Returns { outline, path, tee, cup, hole, hills, tunnel, moat, rocks, height }: tee and cup are positions along `path`.
+export function pathHole({ len, legs, hills = [], tunnel = null, moat = null, rocks = [], half: w0 = 74 }) {
   const rad = Math.PI / 180, before = 47, past = 54;
   const head = (s) => {
     let i = 0; while (i < legs.length - 1 && legs[i + 1][0] < s) i++;
@@ -54,7 +56,11 @@ export function pathHole({ len, legs, hills = [], tunnel = null, half: w0 = 74 }
     const m = path[at(Math.round((tunnel[0] + tunnel[1]) / 2 / STEP) * STEP)];
     tun = { s0: tunnel[0], s1: tunnel[1], x: m.x, y: m.y, a: m.a, long: tunnel[1] - tunnel[0], wide: half(m.s) };
   }
-  return { outline: even(outline), path, tee: at(0), cup, hole: { x: path[cup].x, y: path[cup].y }, hills: ridges, tunnel: tun, height: heightOf(ridges) };
+  const spot = (s) => path[at(Math.round(s / STEP) * STEP)];
+  let water = null;
+  if (moat) { const p = spot(moat[0]); water = { s: moat[0], w: moat[1], x: p.x, y: p.y, ux: Math.sin(p.a), uy: -Math.cos(p.a), a: p.a, wide: half(p.s) }; }
+  const boulders = rocks.map(([s, side, r]) => { const p = spot(s); return { x: p.x + Math.cos(p.a) * side, y: p.y + Math.sin(p.a) * side, r }; });
+  return { outline: even(outline), path, tee: at(0), cup, hole: { x: path[cup].x, y: path[cup].y }, hills: ridges, tunnel: tun, moat: water, rocks: boulders, height: heightOf(ridges) };
 }
 
 // How high the ground is at a point. A hill is a smooth ridge straight across the green.
@@ -124,19 +130,21 @@ export function onGreen(outline, p, margin = EDGE) {
 // An aah rolls the ball about 63 units a second. par = putts for full marks; take as many as you need.
 // The planting changes along the way, as on a real links course (Fiona, 31 Dec): sea pinks on the clifftop turf,
 // then gorse, then sandy ground with sea holly and marram grass. The last hole has a bit of everything.
-const CLIFFTOP = { plants: ['pinks', 'grass', 'pinks', 'rocks', 'daisies', 'pinks', 'marram'] };
-const HEATH = { plants: ['gorse', 'grass', 'gorse', 'bush', 'gorse', 'rocks', 'grass'] };
-const DUNES = { plants: ['holly', 'marram', 'holly', 'pinks', 'marram', 'rocks'], sand: true };
-const ALL = { plants: ['pinks', 'gorse', 'holly', 'marram', 'pinks', 'gorse', 'rocks'] };
+// Each stretch has its own view of the sea too, and the early holes each bring something new: a bridge over a moat,
+// then boulders, then a hill (Fiona, 1 Jan).
+const CLIFFTOP = { scene: 'cliffs', plants: ['pinks', 'grass', 'pinks', 'rocks', 'daisies', 'pinks', 'marram'] };
+const HEATH = { scene: 'bay', plants: ['gorse', 'grass', 'gorse', 'bush', 'gorse', 'rocks', 'grass'] };
+const DUNES = { scene: 'dunes', plants: ['holly', 'marram', 'holly', 'pinks', 'marram', 'rocks'], sand: true };
+const ALL = { plants: ['pinks', 'gorse', 'holly', 'marram', 'pinks', 'gorse', 'rocks'], scene: 'dunes', sand: true };
 export const PRACTICE_HOLE = () => ({ ...pathHole({ len: 170, legs: [[0, -14], [170, 16]] }), ...CLIFFTOP });
 export const COURSE = [
   { par: 1, make: () => ({ ...pathHole({ len: 120, legs: [[0, -24], [120, -8]] }), ...CLIFFTOP }) },
-  { par: 1, make: () => ({ ...pathHole({ len: 270, legs: [[0, 24], [90, 24], [250, -22]] }), ...CLIFFTOP }) },
-  { par: 2, make: () => ({ ...pathHole({ len: 430, legs: [[0, -30], [80, -30], [260, 38], [400, -12]] }), ...CLIFFTOP }) },
+  { par: 1, make: () => ({ ...pathHole({ len: 300, legs: [[0, 14], [190, 14], [290, -24]], moat: [130, 34] }), ...CLIFFTOP }) },
+  { par: 2, make: () => ({ ...pathHole({ len: 430, half: 86, legs: [[0, -34], [70, -34], [240, 42], [290, 42], [420, -20]], rocks: [[150, 54, 27], [176, 62, 18], [300, -52, 26]] }), ...CLIFFTOP }) },
   { par: 2, make: () => ({ ...pathHole({ len: 480, legs: [[0, 10], [320, 10], [470, -28]], hills: [[215, 95, 0.5]] }), ...HEATH }) },
   { par: 2, make: () => ({ ...wallHole([1]), ...HEATH }) },
   { par: 2, make: () => ({ ...pathHole({ len: 600, legs: [[0, 32], [80, 32], [230, -10], [420, -10], [580, 30]], tunnel: [255, 365] }), ...HEATH }) },
-  { par: 3, make: () => ({ ...pathHole({ len: 720, legs: [[0, -8], [310, -8], [450, 34], [710, 34]], hills: [[190, 90, 0.46], [570, 95, 0.54]] }), ...DUNES }) },
+  { par: 3, make: () => ({ ...pathHole({ len: 720, legs: [[0, -8], [310, -8], [450, 34], [710, 34]], hills: [[190, 90, 0.46]], moat: [540, 38] }), ...DUNES }) },
   { par: 3, make: () => ({ ...wallHole([-1, 1]), ...DUNES }) },
   { par: 3, make: () => ({ ...pathHole({ len: 900, legs: [[0, -34], [60, -34], [230, 12], [430, 12], [560, -14], [780, -14], [890, 20]], hills: [[330, 90, 0.5]], tunnel: [590, 700] }), ...ALL }) },
 ];
