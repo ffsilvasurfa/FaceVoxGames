@@ -116,7 +116,7 @@ export function sing(app) {
     await sleep(1600);
     if (!alive) return;
     cancelAnimationFrame(raf);
-    const summary = { song: song.id, verses: p.verses, lines: built.lines.length, level };
+    const summary = { song: song.id, icon: song.icon, verses: p.verses, lines: built.lines.length, level };
     const progress = recordGame('sing', summary);
     app.go('results', { game: 'sing', summary, progress });
   }

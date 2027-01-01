@@ -5,7 +5,6 @@ import { ICONS } from '../ui/icons.js';
 import { celebration } from '../ui/art.js';
 import { sfx } from '../ui/sound.js';
 import { game as gameInfo } from '../progress.js';
-import { SONGS } from '../games/songs.js';
 
 export function results(app, { game, summary: s, prevBest, progress = { stars: 0 } }) {
   const warmup = game === 'aah' || game === 'smile';
@@ -47,7 +46,7 @@ export function results(app, { game, summary: s, prevBest, progress = { stars: 0
     const week = app.store.sessions().filter((x) => x.type === 'ladder' && Date.now() - new Date(x.date) < 7 * 86400000);
     if (week.length && week.every((x) => !x.skips)) tiles.push(['🏅', '✔', 'No skips this week']);
   }
-  else if (game === 'sing') { const sg = SONGS.find((x) => x.id === s.song); tiles = [[sg ? sg.icon : '🎤', `${s.verses}`, 'Verses sung'], ['🎤', String(app.store.sessions().filter((x) => x.type === 'sing').length), 'Songs sung so far']]; }
+  else if (game === 'sing') { tiles = [[s.icon || '🎤', `${s.verses}`, 'Verses sung'], ['🎤', String(app.store.sessions().filter((x) => x.type === 'sing').length), 'Songs sung so far']]; }
   else if (game === 'ships') tiles = [['📸', `${s.found}/${s.total}`, 'Sea creatures snapped'], ['🎯', String(s.tries), 'Tries'], ...(s.best ? [['🏆', s.record ? 'New!' : String(s.best), s.record ? 'New best' : 'Best so far']] : [])];
   else if (game === 'words') tiles = [['🔤', `${s.words}/${s.total}`, 'Words found']];
   else if (game === 'bowling') tiles = [['🎳', `${s.score}/${s.maxScore}`, 'Pins'], ['💥', String(s.strikes), 'Strikes'], ['✨', String(s.spares), 'Spares']];
