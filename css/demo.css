@@ -29,3 +29,6 @@ body.has-skip .demo-banner { left: calc(50% + 2rem); } /* clear of the ✕ in th
 .demo-list .i { font-size: 2.2rem; }
 .demo-list b { display: block; font-size: 1.2rem; }
 .demo-list small { color: var(--muted); font-size: .85rem; font-weight: 500; }
+/* Golf fills the screen: there is no bottom menu to clear */
+body.comic .screen.golf { padding-bottom: 0; }
+.screen.golf { --foot: calc(.7rem + env(safe-area-inset-bottom)); }

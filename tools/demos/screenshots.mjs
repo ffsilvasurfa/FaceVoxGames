@@ -62,7 +62,7 @@ function stubEngine() {
   };
   e.pauseMic = () => {}; e.resumeMic = async () => {};
   window.setSmile = (v) => Object.assign(e.face, { smileRaw: v, smileLeft: v, smileRight: v });
-  window.setDb = (d) => Object.assign(e.audio, { db: d, smoothDb: d });
+  window.setDb = (d) => Object.assign(e.audio, { db: d, smoothDb: d, pitchConf: d > -60 ? 0.95 : 0 }); // (a loud sound here is an aah)
   // Calibrations as if the player had just done them.
   e.app = window.app;
   window.app.store.addCalibration('voice', { noiseDb: -62, aahDb: -30, voicedSec: 5 });

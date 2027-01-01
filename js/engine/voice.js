@@ -51,3 +51,31 @@ export async function waitForQuiet(app, gate, isAlive = () => true) {
     if (waitedMs > 2500) { app.engine.audio.ambientDb = app.engine.audio.smoothDb; app.engine.audio.loudMs = 0; waitedMs = 0; }
   }
 }
+
+// The room and your voice, told apart (Golf, Fiona 31 Dec: the ball moved when nobody had said a word).
+// The live background level can start far too low (many PC microphones fade in when they open), and then the room
+// itself sounds like a voice that never stops. So this keeps its own picture of the last five seconds:
+//   - whatever level was there for a good part of that time is the room, not you;
+//   - an aah has a note to it. A sound with no note at all (a fan, a car, a rustle) isn't one.
+// Call hear() on every frame, also while nothing is being listened for. `busy` = you are saying aah just now.
+export function roomWatch(app) {
+  const audio = app.engine.audio, bins = [];
+  audio.pitchOn = true;
+  let sum = 0, n = 0, ms = 0, since = 0;
+  return {
+    get hasNote() { return audio.pitchConf > 0; },
+    hear(dt, busy) {
+      if (busy || audio.db < -100) return;
+      since += dt;
+      if (since < 1000) return; // the microphone is still opening
+      sum += audio.smoothDb; n++; ms += dt;
+      if (ms >= 200) { bins.push(sum / n); if (bins.length > 25) bins.shift(); sum = n = ms = 0; }
+      if (bins.length < 4) { audio.ambientDb = Math.max(audio.ambientDb ?? -100, Math.min(audio.smoothDb, bins[0] ?? 0)); return; }
+      const room = [...bins].sort((a, b) => a - b)[Math.floor(bins.length * 0.3)];
+      if (audio.ambientDb == null || audio.ambientDb < room) { audio.ambientDb = room; audio.loudMs = 0; }
+    },
+    // That was the room after all: take it as the background from now on.
+    isRoom() { bins.fill(audio.smoothDb); audio.ambientDb = audio.smoothDb; audio.loudMs = 0; },
+    stop() { audio.pitchOn = false; },
+  };
+}

@@ -44,6 +44,8 @@ const sparkle = (delay = 0, n = 5) => { for (let i = 0; i < n; i++) tone({ freq:
 export const sfx = {
   putt: () => tone({ freq: 900, to: 300, dur: 0.06, type: 'triangle', vol: 0.4 }),     // club tock
   plop: () => { tone({ freq: 520, to: 120, dur: 0.18, vol: 0.5 }); tone({ freq: 180, to: 90, dur: 0.12, vol: 0.3, delay: 0.12 }); }, // ball drops in
+  knock: () => { tone({ freq: 240, to: 130, dur: 0.09, type: 'triangle', vol: 0.5 }); noise({ dur: 0.05, from: 1800, to: 900, vol: 0.12 }); }, // ball on stone
+  ready: () => { tone({ freq: 660, dur: 0.1, type: 'sine', vol: 0.16 }); tone({ freq: 990, dur: 0.14, type: 'sine', vol: 0.16, delay: 0.09 }); }, // your turn
   miss: () => tone({ freq: 300, to: 220, dur: 0.2, type: 'sine', vol: 0.15 }),
   cheer: () => [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.25, delay: 0.12 * i })),
   ding: () => tone({ freq: 880, dur: 0.25, type: 'triangle', vol: 0.2 }),
