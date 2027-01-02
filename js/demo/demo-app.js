@@ -18,11 +18,12 @@ export const WEBSITE = 'https://facevoxgames.research.londonmet.ac.uk/';
 const PLACE = 'Put your phone or computer about an arm’s length away, at face height, in a quiet room.';
 const PRIVATE = 'This demo saves nothing. The camera and microphone are only used live, on your device. Nothing is recorded or sent anywhere.';
 
-// Ways out of the game, on its title and score pages (Fiona, 2 Jan): the page with all the games, and the blog.
+// The way out of a game, on its title and score pages (Fiona, 2 Jan): back to the page with all the games.
+// That page links on to the blog, so people only go between the blog's Try some games page, that page and the games.
 // (While playing, ✕ goes back to the title page.) FACEVOX_HOME is where the games page is on other websites
 // (set by export-site.mjs). A copy of one game on its own has no games page, so no links.
 const HOME = globalThis.FACEVOX_HOME || (globalThis.FACEVOX_STANDALONE ? '' : 'demos/');
-const siteLinks = () => h(`<nav class="site-links" aria-label="FaceVox Games website"><a href="${HOME}">Demo Games</a><a href="${WEBSITE}">FaceVox blog</a></nav>`);
+const siteLinks = () => h(`<nav class="site-links" aria-label="FaceVox Games website"><a href="${HOME}">Demo Games</a></nav>`);
 
 // Set by startDemo: what this page's game is, its own screens, and which calibration each of those needs.
 // A game opened without one calibrates (just that half) first.
