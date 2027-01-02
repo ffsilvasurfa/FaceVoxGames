@@ -24,7 +24,7 @@ function golfStart(app) {
       </div>
       <div class="gs-about" id="about" hidden>
         <p>${info.privacy}</p>
-        <p><a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a>${globalThis.FACEVOX_STANDALONE ? '' : ' · <a href="demos/">More games</a>'}${globalThis.FACEVOX_HOME ? ` · <a href="${globalThis.FACEVOX_HOME}">All games</a>` : ''}</p>
+        <p><a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a></p>
       </div>
     </section>`);
   app.root.append(el);

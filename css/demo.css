@@ -32,3 +32,10 @@ body.has-skip .demo-banner { left: calc(50% + 2rem); } /* clear of the ✕ in th
 /* Golf fills the screen: there is no bottom menu to clear */
 body.comic .screen.golf { padding-bottom: 0; }
 .screen.golf { --foot: calc(.7rem + env(safe-area-inset-bottom)); }
+/* Links back to all the games and to the blog, on the title and score pages */
+.site-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin: .4rem 0 0; }
+.site-links a { padding: .55rem 1.1rem; border-radius: 999px; border: 3px solid var(--ink); background: #fff; color: var(--ink); font-size: 1.15rem; line-height: 1.2; text-decoration: none; }
+.site-links a:focus-visible { outline: 4px solid #1f5f8b; outline-offset: 3px; }
+body.comic .site-links a { border-color: var(--pen); background: #fffaf0; color: var(--pen); }
+.golf-start .gs-go { padding-bottom: 1.3rem; }
+.golf-start .site-links { margin: 0 .5rem calc(1rem + env(safe-area-inset-bottom)); }
