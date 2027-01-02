@@ -21,24 +21,25 @@ section { padding-top: 48px; }
 .blog { padding: 10px 0; }
 .intro { padding-top: 40px; }
 .intro p { font-size: 23px; max-width: 37em; margin-top: 14px; }
-.clips { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .clip { position: relative; margin-bottom: 14px; }
 .clip video { aspect-ratio: 16 / 9; background: #cfd6d0; }
 .start { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; }
 .start svg { position: absolute; left: 58%; top: 30%; width: 76px; margin: -38px; border-radius: 50%; background: var(--card); fill: var(--green); }
 .start:hover svg { background: #fff; }
 .start[hidden] { display: none; }
-.feature { display: grid; grid-template-columns: 1.2fr 1fr; background: var(--card); }
-.feature img { height: 100%; min-height: 420px; }
-.feature > div { padding: 40px; align-self: center; }
-.feature h3 { font-size: 44px; }
-.feature p { font-size: 22px; margin-top: 12px; }
-.feature .small { font-size: 18px; }
-.play { display: inline-block; margin: 24px 0 10px; padding: 14px 52px; border-radius: 6px; background: var(--green); color: #fff; font-weight: 700; font-size: 26px; text-decoration: none; }
+.pairs { display: grid; gap: 32px; }
+.pairs > li { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.cap { font-size: 20px; }
+.cap .small { white-space: nowrap; }
+.game { position: relative; display: grid; grid-template-columns: 42% 1fr; background: var(--card); align-self: start; aspect-ratio: 16 / 9; overflow: hidden; }
+.game img { height: 100%; object-position: 60% 0; }
+.game > div { padding: 20px 24px; align-self: center; }
+.game h3 { font-size: 30px; }
+.game p { margin-top: 8px; line-height: 1.4; }
+.play { display: inline-block; margin-top: 16px; padding: 10px 40px; border-radius: 6px; background: var(--green); color: #fff; font-weight: 700; font-size: 24px; text-decoration: none; }
 .play:hover { background: #28463a; }
-.next { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
-.next li { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; }
-.next img { height: 140px; object-position: 50% 0; }
+.game .soon { font-weight: 700; color: var(--soft); margin-top: 16px; }
+.note { margin-top: 24px; }
 .about { display: grid; grid-template-columns: 1fr 2.2fr; gap: 28px; }
 .about p { max-width: 38em; margin-bottom: 18px; }
 dl { margin-bottom: 20px; }
@@ -53,13 +54,12 @@ footer { color: var(--soft); }
   section { padding-top: 36px; }
   .intro { padding-top: 26px; }
   .intro p { font-size: 21px; }
-  .clips, .feature, .next, .about { grid-template-columns: 1fr; }
+  .pairs > li, .about { grid-template-columns: 1fr; }
   .about { gap: 0; }
-  .feature img { min-height: 0; height: 270px; }
-  .feature > div { padding: 24px; }
+  .pairs { gap: 44px; }
+  .pairs > li { gap: 14px; }
+  .game { aspect-ratio: auto; grid-template-columns: 130px 1fr; }
+  .game > div { padding: 16px 18px; }
+  .game h3 { font-size: 26px; }
   .play { display: block; text-align: center; }
-  .next { gap: 20px; }
-  .next li { grid-template-columns: 120px 1fr; gap: 16px; }
-  .next img { height: 120px; }
-  .next h3 { font-size: 23px; }
 }
