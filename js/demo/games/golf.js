@@ -15,7 +15,7 @@ const info = {
 // Golf's start screen: the picture, the name, one sentence, one button. The small print sits behind ⓘ.
 function golfStart(app) {
   const el = h(`
-    <section class="screen golf-start" style="background-image: url(media/golf-start.jpg?v=3)">
+    <section class="screen golf-start" style="background-image: url(media/golf-start.webp)">
       <div class="gs-top"><h1 class="gs-title">Aah Golf</h1><button class="gs-info" id="info" aria-label="About this game" aria-expanded="false">i</button></div>
       <p class="gs-line">Use your voice to move the ball</p>
       <div class="gs-go">
@@ -24,11 +24,12 @@ function golfStart(app) {
       </div>
       <div class="gs-about" id="about" hidden>
         <p>${info.privacy}</p>
-        <p><a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a>${globalThis.FACEVOX_STANDALONE ? '' : ' · <a href="demos/">More games</a>'}</p>
+        <p><a href="${WEBSITE}" target="_blank" rel="noopener">About FaceVox Games</a></p>
       </div>
     </section>`);
   app.root.append(el);
   document.body.classList.add('comic');
+  warmUp(app);
   let alive = true;
   const status = $(el, '#status'), go = $(el, '#go'), about = $(el, '#about'), i = $(el, '#info');
   i.onclick = () => { about.hidden = !about.hidden; i.setAttribute('aria-expanded', String(!about.hidden)); };
@@ -39,6 +40,17 @@ function golfStart(app) {
     if (ok && alive) app.go(...info.start);
   };
   return () => { alive = false; document.body.classList.remove('comic'); };
+}
+
+// While the start screen is read, fetch what comes next: first the hole's pictures, then the face tracking (about
+// 8 MB, by far the biggest part), so that neither arrives in the middle of the demo.
+let warm = false;
+async function warmUp(app) {
+  if (warm) return;
+  warm = true;
+  if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
+  await Promise.all(['golf-cliffs.webp', 'golf-cliffs-soft.jpg', 'golf-plants.webp?v=2'].map((f) => { const i = new Image(); i.src = 'media/' + f; return i.decode().catch(() => {}); }));
+  if (!navigator.connection?.saveData) app.engine.face.load().catch(() => {}); // (tried again when the game starts)
 }
 
 startDemo(info);

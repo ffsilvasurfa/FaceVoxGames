@@ -574,7 +574,7 @@ export async function createGolfView(stage) {
 
   const backs = stage.querySelector('.golf-back');
   // Three views of the coast, a sharp and a soft copy of each (the first is in the page already).
-  for (const name of ['bay', 'dunes']) backs.insertAdjacentHTML('beforeend', `<img src="media/golf-${name}.jpg" data-scene="${name}" alt="" hidden><img class="soft" src="media/golf-${name}-soft.jpg" data-scene="${name}" alt="" hidden>`);
+  for (const name of ['bay', 'dunes']) backs.insertAdjacentHTML('beforeend', `<img src="media/golf-${name}.webp" data-scene="${name}" alt="" hidden><img class="soft" src="media/golf-${name}-soft.jpg" data-scene="${name}" alt="" hidden>`);
   const setScene = (name) => { for (const i of backs.children) i.hidden = (i.dataset.scene || 'cliffs') !== name; };
   function placeCamera(dt) {
     const k = (tau) => 1 - Math.exp(-dt / tau);

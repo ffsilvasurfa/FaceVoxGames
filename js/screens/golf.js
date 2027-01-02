@@ -97,7 +97,7 @@ export function golf(app, { cal, demo = false }) {
   const el = h(`
     <section class="screen golf${demo ? ' is-demo' : ''}">
       <div class="golf-stage">
-        <div class="golf-back" aria-hidden="true"><img src="media/golf-cliffs.jpg" alt=""><img class="soft" src="media/golf-cliffs-soft.jpg" alt=""></div>
+        <div class="golf-back" aria-hidden="true"><img src="media/golf-cliffs.webp" alt=""><img class="soft" src="media/golf-cliffs-soft.jpg" alt=""></div>
         <canvas aria-label="Golf green"></canvas>
       </div>
       <button class="golf-skip" id="skip" aria-label="Skip this hole" hidden>⏭</button>

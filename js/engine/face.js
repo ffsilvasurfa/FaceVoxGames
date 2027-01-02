@@ -15,6 +15,15 @@ export class FaceInput {
 
   async start(video) {
     this.video = video;
+    await this.load();
+  }
+
+  // Fetches and sets up the face tracking. Needs no camera, so a page can call it early, before start().
+  load() {
+    return (this.loading ??= this.setUp().catch((e) => { this.loading = null; throw e; }));
+  }
+
+  async setUp() {
     const { FaceLandmarker, FilesetResolver } = await import(CONFIG.bundleUrl);
     const fileset = await FilesetResolver.forVisionTasks(CONFIG.wasmBase);
     const opts = (delegate) => ({

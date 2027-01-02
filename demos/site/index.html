@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e3e7e2">
+  <title>FaceVox Games</title>
+  <meta name="description" content="Free games that help people exercise their facial and vocal muscles, developed at London Metropolitan University with volunteers who experience Parkinson’s.">
+  <link rel="stylesheet" href="home/home.css">
+</head>
+<body>
+  <header class="w top">
+    <p class="name">FaceVox Games</p>
+    <a class="blog" href="https://facevoxgames.research.londonmet.ac.uk/try-games/">Back to our blog</a>
+  </header>
+  <main class="w">
+    <section class="intro">
+      <h1>Exercise your face and voice</h1>
+      <p>FaceVox Games is an app to help people exercise their facial and vocal muscles. Watch Sarah-Jane, our therapist, show you how, then try a game.</p>
+    </section>
+
+    <section aria-labelledby="games">
+      <h2 id="games">Watch, then play</h2>
+      <ul class="pairs">
+      <li>
+        <div>
+          <div class="clip"><video controls playsinline preload="none" poster="home/sarah-aah.webp" src="home/sarah-aah.mp4" aria-label="Sarah-Jane explains the long aah"></video></div>
+          <p class="cap">Sarah-Jane explains the long aah. <span class="small">15 seconds</span></p>
+        </div>
+        <div class="game">
+          <img src="home/golf.webp" alt="A small golf green with a bridge, above the sea">
+          <div><h3>Aah Golf</h3><p>Use your voice to move the ball around nine holes by the sea.</p><a class="play" href="golf/" aria-label="Play Aah Golf">Play</a></div>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="clip"><video controls playsinline preload="none" poster="home/sarah-smile.webp" src="home/sarah-smile.mp4" aria-label="Sarah-Jane explains the big smile"></video></div>
+          <p class="cap">Sarah-Jane explains the big smile. <span class="small">12 seconds</span></p>
+        </div>
+        <div class="game">
+          <img src="home/tower.webp" alt="A tall stack of coloured stone blocks by a harbour">
+          <div><h3>Smile Tower</h3><p>Smile to place each block, and build as high as you can.</p><p class="soon">Coming soon</p></div>
+        </div>
+      </li>
+      <li>
+        <div>
+          <div class="clip"><video controls playsinline preload="none" poster="home/sarah-articulation.webp" src="home/sarah-articulation.mp4" aria-label="Sarah-Jane explains clear speech"></video></div>
+          <p class="cap">Sarah-Jane explains clear speech. <span class="small">12 seconds</span></p>
+        </div>
+        <div class="game">
+          <img src="home/crossword.webp" alt="A crossword in a folded newspaper">
+          <div><h3>Spoken Crossword</h3><p>Say the answers out loud to fill the grid.</p><p class="soon">Coming soon</p></div>
+        </div>
+      </li>
+      </ul>
+      <p class="small note">The games play in your web browser, using your microphone and camera. Nothing is recorded or saved.</p>
+    </section>
+
+    <section class="about" aria-labelledby="about">
+      <h2 id="about">About the project</h2>
+      <div>
+        <p>The project was funded by Parkinson’s UK. The app has been developed at London Metropolitan University in conjunction with volunteers who experience Parkinson’s and a Speech and Language / Facial Therapist.</p>
+        <p>We’re a multi-disciplinary team:</p>
+        <dl>
+          <dt>School of Computing and Digital Media, London Met</dt><dd>Fiona French (Principal Investigator), Hiren Kacha, Bal Virdee and Dion Mariyanayagam</dd>
+          <dt>School of Human Sciences, London Met</dt><dd>Cassie Terry and Ben Hunter</dd>
+          <dt>SJL Speech &amp; Language Therapy</dt><dd>Sarah-Jane Lewis</dd>
+          <dt>Our PPI (Patient and Public Involvement) group</dt><dd>Members including Neil Morrison and players from Arsenal’s Walking Football Team</dd>
+        </dl>
+        <p>You can read more about our work on <a href="https://facevoxgames.research.londonmet.ac.uk/">our blog</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="w">
+    <!-- The London Met and Parkinson’s UK logos go here when they arrive. -->
+    <p>London Metropolitan University · Funded by Parkinson’s UK</p>
+  </footer>
+  <script>
+    // One clip at a time.
+    const clips = [...document.querySelectorAll('video')];
+    for (const v of clips) v.addEventListener('play', () => clips.forEach((o) => o !== v && o.pause()));
+    // A big play button over each clip (the browser's own controls appear once it plays).
+    for (const v of clips) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'start'; b.setAttribute('aria-label', 'Play: ' + v.getAttribute('aria-label'));
+      b.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 11 L37 24 L17 37 Z"/></svg>';
+      v.controls = false; v.after(b);
+      b.onclick = () => { b.hidden = true; v.controls = true; v.play(); v.focus(); };
+      v.addEventListener('ended', () => { v.load(); v.controls = false; b.hidden = false; }); // back to the picture
+    }
+  </script>
+</body>
+</html>

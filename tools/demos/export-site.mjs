@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Copy web games into a folder for a website, with the common parts kept apart (Fiona, 1 Jan):
 //
+//   index.html    the front page, with its pictures, clips and fonts in home/ (source: demos/site/)
 //   shared/        code, styles and fonts that more than one game uses (only what the games asked for need)
 //   golf/          one small folder per game: its page, its own code (js/) and its own pictures and sounds (media/)
 //   tower/ …
@@ -11,7 +12,7 @@
 // needs is worked out from its imports, and the imports are rewritten to match the new places. Where a file goes doesn't
 // depend on which games are asked for, so a game added later fits beside the ones already there: export it, and put
 // both its folder and the new shared/ on the website.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync, cpSync } from 'node:fs';
 import { join, dirname, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,7 +59,7 @@ function code(g, f) {
   }));
 }
 
-for (const d of ['shared', ...games]) rmSync(join(out, d), { recursive: true, force: true });
+for (const d of ['shared', 'home', ...games]) rmSync(join(out, d), { recursive: true, force: true });
 for (const g of games) for (const f of all[g]) if (!own(g, f)) code(g, f);
 for (const f of ['styles.css', 'demo.css', ...readdirSync(join(root, 'css/fonts')).map((n) => 'fonts/' + n)]) copy('css/' + f, 'shared/css/' + f);
 for (const g of games) {
@@ -68,7 +69,11 @@ for (const g of games) {
     .replace(/^\s*<base href[^\n]*\n/m, '')
     .replace(/href="css\//g, 'href="../shared/css/')
     .replace(`src="${entry(g)}"`, 'src="js/start.js"')
-    .replace('window.FACEVOX_DEMO = true;', 'window.FACEVOX_DEMO = true; window.FACEVOX_STANDALONE = true;'));
+    .replace('window.FACEVOX_DEMO = true;', 'window.FACEVOX_DEMO = true; window.FACEVOX_STANDALONE = true; window.FACEVOX_HOME = \'../\';')
+    // Ask for all the code at once: otherwise the browser finds each file only after reading the one before it.
+    .replace('</head>', [...all[g]].map((f) => `  <link rel="modulepreload" href="${relative(g, place(g, f))}">\n`).join('') + '</head>'));
 }
+// The front page (demos/site/): index.html at the top, and its own pictures, clips and fonts in home/.
+cpSync(join(root, 'demos/site'), out, { recursive: true });
 const count = (d) => readdirSync(join(out, d), { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(join(d, e.name)) : 1), 0);
-for (const d of ['shared', ...games]) console.log(`${d}/  ${count(d)} files`);
+for (const d of ['shared', 'home', ...games]) console.log(`${d}/  ${count(d)} files`);
