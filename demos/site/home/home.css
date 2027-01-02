@@ -1,0 +1,65 @@
+/* The FaceVox Games front page. Quiet and formal: the colour is in the pictures (Fiona, 1 Jan 2027). */
+@font-face { font-family: Atkinson; font-weight: 400; font-display: swap; src: url(fonts/atkinson-hyperlegible-latin-400-normal.woff2); }
+@font-face { font-family: Atkinson; font-weight: 700; font-display: swap; src: url(fonts/atkinson-hyperlegible-latin-700-normal.woff2); }
+@font-face { font-family: "Source Serif"; font-weight: 600; font-display: swap; src: url(fonts/source-serif-4-latin-600-normal.woff2); }
+:root { --ink: #2b3530; --soft: #50605a; --bg: #e3e7e2; --card: #f7f8f6; --green: #35594a; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 20px/1.5 Atkinson, system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+.w { width: min(1120px, 100% - 40px); margin-inline: auto; }
+h1, h2, h3, .name { font-family: "Source Serif", Georgia, serif; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.4vw, 54px); }
+h2 { font-size: 32px; margin-bottom: 18px; }
+h3 { font-size: 26px; }
+ul { list-style: none; padding: 0; }
+img, video { display: block; width: 100%; object-fit: cover; }
+a { color: var(--green); text-underline-offset: .15em; }
+a:focus-visible, button:focus-visible, video:focus-visible { outline: 4px solid #1f5f8b; outline-offset: 3px; }
+section { padding-top: 48px; }
+.small { font-size: 18px; color: var(--soft); }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 20px 0; border-bottom: 1.5px solid #c3cac4; }
+.name { font-size: 28px; }
+.blog { padding: 10px 0; }
+.intro { padding-top: 40px; }
+.intro p { font-size: 23px; max-width: 37em; margin-top: 14px; }
+.clips { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.clip { position: relative; margin-bottom: 14px; }
+.clip video { aspect-ratio: 16 / 9; background: #cfd6d0; }
+.start { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; }
+.start svg { position: absolute; left: 58%; top: 30%; width: 76px; margin: -38px; border-radius: 50%; background: var(--card); fill: var(--green); }
+.start:hover svg { background: #fff; }
+.start[hidden] { display: none; }
+.feature { display: grid; grid-template-columns: 1.2fr 1fr; background: var(--card); }
+.feature img { height: 100%; min-height: 420px; }
+.feature > div { padding: 40px; align-self: center; }
+.feature h3 { font-size: 44px; }
+.feature p { font-size: 22px; margin-top: 12px; }
+.feature .small { font-size: 18px; }
+.play { display: inline-block; margin: 24px 0 10px; padding: 14px 52px; border-radius: 6px; background: var(--green); color: #fff; font-weight: 700; font-size: 26px; text-decoration: none; }
+.play:hover { background: #28463a; }
+.next { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
+.next li { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; }
+.next img { height: 140px; object-position: 50% 0; }
+.about { display: grid; grid-template-columns: 1fr 2.2fr; gap: 28px; }
+.about p { max-width: 38em; margin-bottom: 18px; }
+dl { margin-bottom: 20px; }
+dt { font-weight: 700; }
+dd { margin: 0 0 14px; }
+footer { display: flex; flex-wrap: wrap; gap: 16px; padding: 40px 0 56px; }
+footer { color: var(--soft); }
+@media (max-width: 760px) {
+  .start svg { width: 64px; margin: -32px; }
+  .top { padding: 12px 0; }
+  .name { font-size: 24px; }
+  section { padding-top: 36px; }
+  .intro { padding-top: 26px; }
+  .intro p { font-size: 21px; }
+  .clips, .feature, .next, .about { grid-template-columns: 1fr; }
+  .about { gap: 0; }
+  .feature img { min-height: 0; height: 270px; }
+  .feature > div { padding: 24px; }
+  .play { display: block; text-align: center; }
+  .next { gap: 20px; }
+  .next li { grid-template-columns: 120px 1fr; gap: 16px; }
+  .next img { height: 120px; }
+  .next h3 { font-size: 23px; }
+}
